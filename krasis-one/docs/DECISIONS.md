@@ -29,3 +29,9 @@
 - **Model chosen at runtime** from `models.list()` (newest Opus), with low effort for chat latency and the server-side refusal fallback on. Streaming text goes straight into the bubble; each tool call shows as a step.
 - **Graceful fallback.** A rejected key is flagged and the scripted engine answers that message with a note; rate-limit and network errors fall back the same way.
 - **Purchases are their own approval kind** (`purchase`): approving a stock reorder no longer adds campaign revenue.
+
+## Live brain gets a backend (Dec 2026)
+- Owners shouldn't need an API key for the AI to work, so the chat now goes through `POST /api/agent` on Vercel. The route adds the fixed system prompt and tool list from `lib/ai/spec.ts`, calls Claude, and relays the SDK stream (`toReadableStream` → `MessageStream.fromReadableStream`). Tools still run in the browser against the demo store, so the server holds no business data.
+- Credentials: `ANTHROPIC_API_KEY` if set, otherwise Vercel AI Gateway authenticated by the deployment's OIDC token (or `AI_GATEWAY_API_KEY`). `KRASIS_MODEL` can pin a model; otherwise the newest Claude Opus listed is used.
+- Guard rails: callers can't change the prompt, tools or model; 60 requests per IP per 10 minutes (per instance); body and history caps; CORS only for the Pages origin, *.vercel.app and localhost. `GET /api/agent` is a health check the app uses to show "Live AI".
+- Route files are named `route.api.ts` and `pageExtensions` drops `api.ts` for the static Pages export, which instead calls the Vercel backend via `NEXT_PUBLIC_AGENT_URL`.

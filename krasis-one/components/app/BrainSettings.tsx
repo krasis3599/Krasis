@@ -1,15 +1,28 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Eye, EyeOff, KeyRound, ShieldCheck, Sparkles } from "lucide-react";
 import { GlassButton } from "@/components/glass/GlassButton";
 import { TextField } from "@/components/glass/Field";
 import { Popover } from "@/components/glass/Popover";
 import { useToast } from "@/components/glass/Toast";
 import { useAI, looksLikeKey } from "@/lib/ai/key";
-import { resetBrain } from "@/lib/ai/brain";
+import { backendReady, resetBrain } from "@/lib/ai/brain";
 import { useMounted } from "@/lib/hooks/useMounted";
 import { cn } from "@/lib/cn";
+
+/** True once the Krasis One server says live AI is available. */
+export function useServerBrain(): boolean {
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    void backendReady().then((r) => alive && setReady(r));
+    return () => {
+      alive = false;
+    };
+  }, []);
+  return ready;
+}
 
 /** Paste / replace / remove the owner's API key. Shared by Settings and the chat header popover. */
 export function BrainForm({ compact, onSaved }: { compact?: boolean; onSaved?: () => void }) {
@@ -19,6 +32,7 @@ export function BrainForm({ compact, onSaved }: { compact?: boolean; onSaved?: (
   const [show, setShow] = useState(false);
   const toast = useToast();
   const connected = mounted && Boolean(apiKey) && !invalid;
+  const server = useServerBrain();
   const err = draft && !looksLikeKey(draft) ? "That doesn't look like an Anthropic key (it starts with sk-ant-)." : undefined;
 
   const save = () => {
@@ -34,11 +48,12 @@ export function BrainForm({ compact, onSaved }: { compact?: boolean; onSaved?: (
     <div className="space-y-3">
       <div className="flex items-center gap-2 text-12">
         <span className={cn("size-2 rounded-full", connected ? "bg-success" : mounted && invalid ? "bg-danger" : "bg-white/30")} />
-        <span className="text-ink">{connected ? `Live AI · key ending ${apiKey.slice(-4)}` : mounted && invalid ? "Key rejected — add a new one" : "Built-in brain (scripted demo)"}</span>
+        <span className="text-ink">{connected ? `Live AI · your key ending ${apiKey.slice(-4)}` : mounted && invalid ? "Your key was rejected — add a new one or remove it" : server ? "Live AI · Krasis One server" : "Built-in brain (scripted demo)"}</span>
       </div>
       {!compact && (
         <p className="text-12 leading-relaxed text-ink-2">
-          With a key, the chat runs on Claude: it answers anything, in English, हिंदी, मराठी or Hinglish, and uses the app’s tools to read your numbers, hold tables, reply to chats and draft offers for your OK. Get a key at console.anthropic.com → API keys.
+          {server ? "Live AI is already on through the Krasis One server — no key needed. Optionally use your own Anthropic key instead. " : "Add a key to run the chat on Claude. "}
+          The chat answers anything, in English, हिंदी, मराठी or Hinglish, and uses the app’s tools to read your numbers, hold tables, reply to chats and draft offers for your OK. Get a key at console.anthropic.com → API keys.
         </p>
       )}
       <form
@@ -93,7 +108,9 @@ export function BrainForm({ compact, onSaved }: { compact?: boolean; onSaved?: (
 /** Small status pill in the chat header; opens the key form. */
 export function BrainBadge() {
   const mounted = useMounted();
-  const live = useAI((s) => Boolean(s.apiKey) && !s.invalid);
+  const own = useAI((s) => Boolean(s.apiKey) && !s.invalid);
+  const server = useServerBrain();
+  const live = own || server;
   const [open, setOpen] = useState(false);
   const on = mounted && live;
   return (

@@ -9,6 +9,8 @@ const basePath = pages ? (process.env.PAGES_BASE ?? "/krasis-one") : "";
 const nextConfig: NextConfig = {
   ...(pages ? { output: "export" as const, basePath, trailingSlash: true } : {}),
   env: { NEXT_PUBLIC_BASE_PATH: basePath },
+  // Server routes are named `route.api.ts`; the static Pages export leaves them out.
+  pageExtensions: pages ? ["tsx", "ts"] : ["tsx", "ts", "api.ts"],
   reactStrictMode: true,
   poweredByHeader: false,
   images: pages ? { unoptimized: true } : { formats: ["image/avif", "image/webp"] },
