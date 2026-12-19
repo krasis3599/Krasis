@@ -421,3 +421,24 @@
 /* ======================= Footer variants ======================= */
 .footer--compact { padding-top: 64px; }
 .footer--compact .footer__mark { margin-top: 24px; }
+
+/* ======================= FAQ ======================= */
+/* At a glance: short key facts in a hairline grid */
+.faq-facts { display: grid; grid-template-columns: 1fr; border-top: 1px solid var(--line); }
+@media (min-width: 640px) { .faq-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--gutter); } }
+@media (min-width: 1024px) { .faq-facts { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.faq-fact { padding: 22px 0 24px; border-bottom: 1px solid var(--line); }
+.faq-fact dd { margin: 10px 0 0; font-size: var(--fs-lead); font-weight: 300; line-height: 1.3; letter-spacing: -0.015em; color: var(--text); }
+
+/* Topic groups: label on the left, questions on the right (desktop); stacked on mobile */
+.faq-group__title { color: var(--text-mute); padding-top: 0.4em; }
+.faq-list { border-top: 1px solid var(--line); margin-top: 20px; }
+@media (min-width: 1024px) {
+  .faq-group__title { grid-column: 1 / 4 !important; }
+  .faq-list { grid-column: 4 / 13 !important; margin-top: 0; }
+}
+.faq-item { display: grid; grid-template-columns: 44px 1fr; gap: 16px; padding: 32px 0; border-bottom: 1px solid var(--line); }
+@media (min-width: 900px) { .faq-item { grid-template-columns: 56px 1fr; padding: 40px 0; } }
+.faq-item__n { padding-top: 0.55em; }
+.faq-item__q { color: var(--text); max-width: 26ch; }
+.faq-item__a { margin-top: 16px; max-width: 62ch; }

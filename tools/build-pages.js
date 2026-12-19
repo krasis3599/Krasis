@@ -7,7 +7,13 @@
     - index.html            title/description/canonical + readable home text (updated in place)
     - about/index.html, services/index.html, … one per page, same shell, own meta + text
     - 404.html              GitHub Pages' not-found page (same shell, noindex)
-    - sitemap.xml           every page address
+    - sitemap.xml           every page address, with today's date as lastmod
+    - llms.txt              short plain-text guide to Krasis for AI assistants (llmstxt.org format)
+    - llms-full.txt         the whole site's copy and every FAQ answer as one Markdown file
+
+  Every page also gets its own structured data (JSON-LD) between the PAGE-LD:START/END markers in <head>:
+  WebPage + breadcrumbs everywhere, plus FAQPage (/faq/), Service list (/services/), HowTo (/process/),
+  OfferCatalog with plans and add-ons (/pricing/), the project list (/work/), AboutPage and ContactPage.
 
   The readable text sits inside <main id="view"> between the SEO:START/END markers. Browsers with
   JavaScript replace it with the animated view on load; crawlers and no-JS visitors read it as is.
@@ -30,8 +36,9 @@ const write = (f, s) => {
 // ---------- Load the site's data files exactly as the browser does ----------
 const sandbox = { window: {} };
 vm.createContext(sandbox);
-["js/config.js", "js/data/seo.js", "js/data/copy.js", "js/data/projects.js"].forEach((f) => vm.runInContext(read(f), sandbox, { filename: f }));
+["js/config.js", "js/data/seo.js", "js/data/copy.js", "js/data/projects.js", "js/book/data.js"].forEach((f) => vm.runInContext(read(f), sandbox, { filename: f }));
 const K = sandbox.window.KRASIS;
+const QUOTE = sandbox.window.QUOTE; // the quote builder's packages and add-ons (book/data.js)
 const { seo, copy, projects, config } = K;
 const SITE = config.siteUrl.replace(/\/$/, "");
 
@@ -48,6 +55,10 @@ const brands = () => list(projects.map((x) => `${x.fullName} (${x.category}): ${
 const plans = () => copy.pricing.plans.map((pl) =>
   `<h3>${esc(pl.name)}: ₹${pl.price.toLocaleString("en-IN")}/-*</h3>${list(pl.features.concat(pl.extras))}${pl.note ? p(pl.note) : ""}`
 ).join("") + p(copy.pricing.footnote);
+const faqItems = () => copy.faq.groups.reduce((all, g) => all.concat(g.items), []);
+const faq = () =>
+  `<h2>Krasis at a glance</h2><dl>${copy.faq.facts.map((f) => `<dt>${esc(f.k)}</dt><dd>${esc(f.v)}</dd>`).join("")}</dl>` +
+  copy.faq.groups.map((g) => `<h2>${esc(g.title)}</h2>` + g.items.map((it) => `<h3>${esc(it.q)}</h3>${p(it.a)}`).join("")).join("");
 const contact = () =>
   `<p>Email: <a href="mailto:${esc(config.email)}">${esc(config.email)}</a><br>` +
   `Instagram: <a href="https://www.instagram.com/${esc(config.instagram)}">@${esc(config.instagram)}</a><br>` +
@@ -72,12 +83,108 @@ const BODY = {
   pricing: () => `<h1>${esc(copy.pricing.title)}</h1>` + plans(),
   about: () => `<h1>About</h1><h2>Overview</h2>` + p(copy.about.overview) + `<h2>Our Mission</h2>` + p(copy.about.mission) +
     `<h2>Vision</h2>` + p(copy.vision) + `<h2>Who you'll work with</h2>` + p(copy.why.principles[1]),
+  faq: () => `<h1>${esc(copy.faq.title)}</h1>` + p(copy.faq.lead) + faq(),
   contact: () => `<h1>${esc(copy.cta.title)}</h1>` + contact() + p(config.replyLine + "."),
   notfound: () => `<h1>404</h1>` + p(copy.notFound)
 };
 
 const navLinks = () =>
   `<nav aria-label="Site pages"><ul>${copy.nav.map((n) => `<li><a href="${href(n.route)}">${esc(n.label)}</a></li>`).join("")}</ul></nav>`;
+
+// ---------- Per-page structured data (JSON-LD) ----------
+const STUDIO = { "@id": SITE + "/#studio" };
+const WEBSITE = { "@id": SITE + "/#website" };
+const pageUrl = (page) => SITE + href(seo[page].path);
+const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
+
+function webPage(page, type, extra) {
+  const s = seo[page], url = pageUrl(page);
+  const node = Object.assign({
+    "@type": type || "WebPage",
+    "@id": url + "#webpage",
+    url, name: s.title, description: s.description,
+    isPartOf: WEBSITE, about: STUDIO, inLanguage: "en-IN",
+    primaryImageOfPage: { "@type": "ImageObject", url: SITE + "/assets/og/og-card.png" }
+  }, extra || {});
+  if (page !== "home") node.breadcrumb = { "@id": url + "#breadcrumb" };
+  return node;
+}
+function crumbs(page, label) {
+  const url = pageUrl(page);
+  return {
+    "@type": "BreadcrumbList", "@id": url + "#breadcrumb",
+    itemListElement: [
+      { "@type": "ListItem", position: 1, name: "Home", item: SITE + "/" },
+      { "@type": "ListItem", position: 2, name: label, item: url }
+    ]
+  };
+}
+const offer = (name, price, description, url) => ({
+  "@type": "Offer", name, price: String(price), priceCurrency: "INR", description,
+  url: url || SITE + "/pricing/", seller: STUDIO, availability: "https://schema.org/InStock",
+  itemOffered: { "@type": "Service", name, provider: STUDIO }
+});
+
+const LD = {
+  home: () => [webPage("home")],
+  work: () => [
+    webPage("work", "CollectionPage", { mainEntity: { "@id": pageUrl("work") + "#projects" } }), crumbs("work", "Work"),
+    {
+      "@type": "ItemList", "@id": pageUrl("work") + "#projects", name: "Websites built by Krasis",
+      itemListElement: projects.map((x, i) => ({
+        "@type": "ListItem", position: i + 1,
+        item: { "@type": "CreativeWork", name: txt(x.fullName) + " website", genre: x.category, description: txt(x.type) + " designed and built by Krasis", creator: STUDIO, dateCreated: txt(x.year), keywords: x.services.join(", ") }
+      }))
+    }
+  ],
+  services: () => [
+    webPage("services", "WebPage", { mainEntity: { "@id": pageUrl("services") + "#services" } }), crumbs("services", "Services"),
+    {
+      "@type": "ItemList", "@id": pageUrl("services") + "#services", name: "Krasis services",
+      itemListElement: copy.intro.services.map((x, i) => ({
+        "@type": "ListItem", position: i + 1,
+        item: { "@type": "Service", name: x.title, serviceType: x.title, description: cap(x.text) + ".", provider: STUDIO, areaServed: "Worldwide", url: pageUrl("services") }
+      }))
+    }
+  ],
+  process: () => [
+    webPage("process", "WebPage", { mainEntity: { "@id": pageUrl("process") + "#howto" } }), crumbs("process", "Process"),
+    {
+      "@type": "HowTo", "@id": pageUrl("process") + "#howto", name: "How Krasis builds a website",
+      description: "The six steps Krasis follows for every website, from the first conversation to launch and handover.",
+      step: copy.process.steps.map((x, i) => ({ "@type": "HowToStep", position: i + 1, name: x.title, text: x.text, url: pageUrl("process") + "#pp-" + i }))
+    }
+  ],
+  pricing: () => [
+    webPage("pricing", "WebPage", { mainEntity: { "@id": pageUrl("pricing") + "#plans" } }), crumbs("pricing", "Pricing"),
+    {
+      "@type": "OfferCatalog", "@id": pageUrl("pricing") + "#plans", name: "Krasis website plans and add-ons",
+      description: QUOTE.depositNote,
+      itemListElement: QUOTE.packages.map((pk) => offer(pk.name + " website", pk.price, pk.tagline + " Includes: " + pk.features.concat(pk.extras).join("; ") + "."))
+        .concat(QUOTE.categories.filter((c) => c.id !== "premium").map((c) => ({
+          "@type": "OfferCatalog", name: c.name,
+          itemListElement: c.items.map((it) => offer(it.name, it.price, it.desc + (it.unit ? " Price is " + it.unit + "." : ""), SITE + "/book/"))
+        })))
+    }
+  ],
+  about: () => [webPage("about", "AboutPage", { mainEntity: STUDIO }), crumbs("about", "About")],
+  faq: () => [
+    webPage("faq", "FAQPage", {
+      mainEntity: faqItems().map((it) => ({ "@type": "Question", name: it.q, acceptedAnswer: { "@type": "Answer", text: it.a } }))
+    }),
+    crumbs("faq", "FAQ")
+  ],
+  contact: () => [webPage("contact", "ContactPage", { mainEntity: STUDIO }), crumbs("contact", "Contact")],
+  notfound: () => null
+};
+
+function pageLd(page) {
+  const graph = LD[page] ? LD[page]() : null;
+  const open = "<!-- PAGE-LD:START (generated by tools/build-pages.js: this page's own structured data) -->";
+  if (!graph) return open + "\n  <!-- PAGE-LD:END -->";
+  const json = JSON.stringify({ "@context": "https://schema.org", "@graph": graph }, null, 2).replace(/<\//g, "<\\/").replace(/\n/g, "\n  ");
+  return open + `\n  <script type="application/ld+json">\n  ${json}\n  </script>\n  <!-- PAGE-LD:END -->`;
+}
 
 // ---------- Template handling ----------
 const template = read("index.html");
@@ -94,9 +201,14 @@ function setMeta(html, page) {
   rep(/<meta property="og:title" content="[^"]*">/, `<meta property="og:title" content="${esc(s.title)}">`);
   rep(/<meta property="og:description" content="[^"]*">/, `<meta property="og:description" content="${esc(s.description)}">`);
   rep(/<meta property="og:url" content="[^"]*">/, `<meta property="og:url" content="${url}">`);
+  rep(/<meta name="twitter:title" content="[^"]*">/, `<meta name="twitter:title" content="${esc(s.title)}">`);
+  rep(/<meta name="twitter:description" content="[^"]*">/, `<meta name="twitter:description" content="${esc(s.description)}">`);
   rep(/<link rel="canonical" href="[^"]*">/, `<link rel="canonical" href="${url}">`);
-  html = html.replace(/\n  <meta name="robots" content="noindex">/, "");
-  if (page === "notfound") html = html.replace(/<link rel="canonical"[^>]*>/, `<meta name="robots" content="noindex">`);
+  if (page === "notfound") {
+    rep(/<meta name="robots" content="[^"]*">/, `<meta name="robots" content="noindex">`);
+    html = html.replace(/\n  <link rel="canonical"[^>]*>/, "");
+  }
+  rep(/<!-- PAGE-LD:START[\s\S]*?<!-- PAGE-LD:END -->/, pageLd(page));
   return html;
 }
 
@@ -127,9 +239,45 @@ Object.keys(seo).forEach((page) => {
 write("404.html", rebase(setBody(setMeta(template, "notfound"), "notfound"), "/"));
 built.push("404.html");
 
+const today = new Date().toISOString().slice(0, 10);
 const urls = Object.values(seo).filter((s) => s.path !== null)
-  .map((s) => `  <url><loc>${SITE}${href(s.path)}</loc><changefreq>monthly</changefreq><priority>${s.path ? "0.8" : "1.0"}</priority></url>`);
+  .map((s) => `  <url><loc>${SITE}${href(s.path)}</loc><lastmod>${today}</lastmod><changefreq>monthly</changefreq><priority>${s.path ? "0.8" : "1.0"}</priority></url>`);
 write("sitemap.xml", `<?xml version="1.0" encoding="UTF-8"?>\n<!-- Generated by tools/build-pages.js -->\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join("\n")}\n</urlset>\n`);
 built.push("sitemap.xml");
+
+// ---------- llms.txt and llms-full.txt (plain Markdown for AI assistants; llmstxt.org) ----------
+const inr = (n) => "₹" + Number(n).toLocaleString("en-IN");
+const md = (t) => String(t).replace(/\s+/g, " ").trim();
+const pagesList = Object.keys(seo).filter((k) => seo[k].path !== null)
+  .map((k) => `- [${md(seo[k].title)}](${SITE}${href(seo[k].path)}): ${md(seo[k].description)}`).join("\n");
+const factsList = copy.faq.facts.map((f) => `- ${f.k}: ${f.v}`).join("\n");
+const addons = QUOTE.categories.filter((c) => c.id !== "premium")
+  .map((c) => `### ${c.name}\n\n` + c.items.map((it) => `- ${it.name}: ${inr(it.price)}${it.unit ? " " + it.unit : ""}. ${md(it.desc)}`).join("\n")).join("\n\n");
+const intro =
+  `# Krasis\n\n> ${md(seo.home.description)}\n\n` +
+  `Krasis (${SITE}) is a boutique web design and development studio based in Pune, Maharashtra, India. ` +
+  `It designs and hand-builds custom websites with cinematic, scroll-driven animation for restaurants, bars, retail brands, creative studios and growing businesses, and takes on projects from anywhere. ` +
+  `Contact: ${config.email}. Instagram: @${config.instagram} (https://www.instagram.com/${config.instagram}).\n\n` +
+  `## Key facts\n\n${factsList}\n- Clients include: ${projects.map((x) => txt(x.fullName)).join(", ")}\n\n`;
+
+write("llms.txt", intro +
+  `## Pages\n\n${pagesList}\n\n` +
+  `## Pricing\n\n` + QUOTE.packages.map((pk) => `- ${pk.name}: ${inr(pk.price)}. ${md(pk.tagline)}`).join("\n") + `\n- ${md(QUOTE.depositNote)}\n\n` +
+  `## Common questions\n\n` + faqItems().map((it) => `- ${it.q} ${md(it.a)}`).join("\n") + `\n\n` +
+  `## Optional\n\n- [Full site text and every FAQ answer](${SITE}/llms-full.txt): everything on krasis.in as one Markdown file\n`);
+built.push("llms.txt");
+
+write("llms-full.txt", intro +
+  `## About\n\n${md(copy.about.overview)}\n\n${md(copy.about.mission)}\n\n` +
+  `## Services\n\n${md(copy.intro.body)}\n\n` + copy.intro.services.map((x) => `- ${x.title}: ${cap(x.text)}.`).join("\n") + `\n\n${md(copy.intro.closing)}\n\n` +
+  `## Work\n\n` + projects.map((x) => `- ${txt(x.fullName)} (${x.category}, ${txt(x.year)}): ${txt(x.type)}. ${x.services.join(", ")}.`).join("\n") + `\n\n` +
+  `## Process\n\n` + copy.process.steps.map((x) => `${Number(x.n)}. ${x.title}: ${x.text}`).join("\n") + `\n\n` +
+  `## Pricing\n\n` + QUOTE.packages.map((pk) => `### ${pk.name}: ${inr(pk.price)}\n\n${md(pk.tagline)}\n\n` + pk.features.concat(pk.extras).map((f) => `- ${f}`).join("\n")).join("\n\n") +
+  `\n\n${md(QUOTE.depositNote)}\n\n## Add-ons (build a quote at ${SITE}/book/)\n\n${addons}\n\n` +
+  `## Why Krasis\n\n${md(copy.why.opening)}\n\n` + copy.why.contrasts.map(md).join("\n\n") + `\n\n${md(copy.why.pivot)}\n\n` + copy.why.principles.map((x) => `- ${x}`).join("\n") + `\n\n` +
+  `## Vision\n\n${md(copy.vision)}\n\n## Mission\n\n${md(copy.mission)}\n\n` +
+  `## Frequently asked questions\n\n` + copy.faq.groups.map((g) => `### ${g.title}\n\n` + g.items.map((it) => `**${it.q}**\n\n${it.a}`).join("\n\n")).join("\n\n") + `\n\n` +
+  `## Contact\n\n- Email: ${config.email}\n- Instagram: @${config.instagram}\n- Book: ${SITE}/book/\n- Location: ${config.location}\n`);
+built.push("llms-full.txt");
 
 console.log("Built:\n  " + built.join("\n  "));

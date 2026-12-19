@@ -91,7 +91,7 @@
   // ---------- Footer (appended to every view by the router) ----------
   ui.footer = function (compact) {
     var cfg = K.config;
-    var links = ["Work", "Services", "Pricing", "About", "Contact"].map(function (l) {
+    var links = ["Work", "Services", "Pricing", "About", "FAQ", "Contact"].map(function (l) {
       return '<a href="' + K.link(l.toLowerCase()) + '">' + l + "</a>";
     }).join("") + '<a href="' + K.link("book") + '">Book now</a>';
     // Compact footer (Home): the final CTA section already carries the headline

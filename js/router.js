@@ -1,6 +1,6 @@
 /*
   router.js — page router. On a web server pages have real addresses (/, /work/, /services/, /process/,
-  /pricing/, /about/, /contact/) driven by history.pushState; old #/about links are rewritten to /about/.
+  /pricing/, /about/, /faq/, /contact/) driven by history.pushState; old #/about links are rewritten to /about/.
   Opened from disk (file://) it falls back to hash addresses (#/about) so index.html still double-clicks.
   Every change runs the page transition: panel slides up over the page (350ms), the old view's
   ScrollTriggers/listeners are destroyed, the new view renders + mounts, scroll resets, panel slides away (350ms).
@@ -9,7 +9,7 @@
 */
 (function (K) {
   var viewEl, panel, busy = false, pending = null, first = true;
-  var PAGES = ["work", "services", "process", "pricing", "about", "contact"];
+  var PAGES = ["work", "services", "process", "pricing", "about", "faq", "contact"];
 
   // The current address as "/about?plan=x" (path mode) or from "#/about?plan=x" (file mode)
   function current() {
@@ -44,6 +44,8 @@
     set('meta[name="description"]', "content", seo.description);
     set('meta[property="og:title"]', "content", seo.title);
     set('meta[property="og:description"]', "content", seo.description);
+    set('meta[name="twitter:title"]', "content", seo.title);
+    set('meta[name="twitter:description"]', "content", seo.description);
     if (seo.path !== null) {
       var url = K.config.siteUrl + "/" + (seo.path ? seo.path + "/" : "");
       set('link[rel="canonical"]', "href", url);

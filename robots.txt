@@ -1,4 +1,29 @@
+# krasis.in — every page is open to search engines and AI assistants.
+# A plain-text guide for AI assistants lives at https://krasis.in/llms.txt
+
 User-agent: *
+Allow: /
+
+# Search engines
+User-agent: Googlebot
+User-agent: Bingbot
+User-agent: DuckDuckBot
+User-agent: Applebot
+Allow: /
+
+# AI search and answer engines (ChatGPT, Claude, Perplexity, Gemini, Copilot, Apple Intelligence, Meta AI)
+User-agent: OAI-SearchBot
+User-agent: ChatGPT-User
+User-agent: GPTBot
+User-agent: Claude-SearchBot
+User-agent: Claude-User
+User-agent: ClaudeBot
+User-agent: PerplexityBot
+User-agent: Perplexity-User
+User-agent: Google-Extended
+User-agent: Applebot-Extended
+User-agent: Meta-ExternalAgent
+User-agent: CCBot
 Allow: /
 
 Sitemap: https://krasis.in/sitemap.xml

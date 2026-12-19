@@ -36,6 +36,11 @@
       title: "About Krasis | Premium Web Design Studio in Pune",
       description: "Krasis is a premium web design and development studio in Pune, India, crafting bespoke, high-performance websites that build trust and drive growth."
     },
+    faq: {
+      path: "faq",
+      title: "FAQ | Website Cost, Process & Timeline | Krasis, Pune",
+      description: "Answers about Krasis, the Pune web design studio: website cost (₹20,000 or ₹25,000), payment, pages, timeline, ownership, add-ons and how to start."
+    },
     contact: {
       path: "contact",
       title: "Contact Krasis | Start Your Website Project",

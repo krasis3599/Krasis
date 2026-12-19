@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<!--
+  Krasis — studio site shell.
+  Open by double-clicking this file. Every view (Home, Work, Services,
+  Process, Pricing, About, Contact, 404) is rendered into <main id="view"> by js/router.js.
+  No modules, no fetch(): everything is classic deferred scripts so it runs from file://.
+-->
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>FAQ | Website Cost, Process &amp; Timeline | Krasis, Pune</title>
+  <meta name="description" content="Answers about Krasis, the Pune web design studio: website cost (₹20,000 or ₹25,000), payment, pages, timeline, ownership, add-ons and how to start.">
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
+  <meta name="theme-color" content="#0e0e0e">
+  <meta name="color-scheme" content="dark">
+  <script>document.documentElement.className += " js";</script>
+  <link rel="canonical" href="https://krasis.in/faq/">
+  <link rel="icon" type="image/png" href="../assets/og/favicon.png">
+  <link rel="apple-touch-icon" href="../assets/og/favicon.png">
+
+  <!-- Open Graph / Twitter -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Krasis">
+  <meta property="og:title" content="FAQ | Website Cost, Process &amp; Timeline | Krasis, Pune">
+  <meta property="og:description" content="Answers about Krasis, the Pune web design studio: website cost (₹20,000 or ₹25,000), payment, pages, timeline, ownership, add-ons and how to start.">
+  <meta property="og:url" content="https://krasis.in/faq/">
+  <meta property="og:image" content="https://krasis.in/assets/og/og-card.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Krasis, web design and development studio in Pune">
+  <meta property="og:locale" content="en_IN">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="FAQ | Website Cost, Process &amp; Timeline | Krasis, Pune">
+  <meta name="twitter:description" content="Answers about Krasis, the Pune web design studio: website cost (₹20,000 or ₹25,000), payment, pages, timeline, ownership, add-ons and how to start.">
+  <meta name="twitter:image" content="https://krasis.in/assets/og/og-card.png">
+
+  <!-- Plain-text guides for AI assistants (see llms.txt) -->
+  <link rel="alternate" type="text/markdown" title="Krasis for AI assistants" href="https://krasis.in/llms.txt">
+
+  <!-- Fonts (self-hosted, display weights preloaded) -->
+  <link rel="preload" href="../assets/fonts/montserrat-latin-var.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="../assets/fonts/instrument-serif-italic.woff2" as="font" type="font/woff2" crossorigin>
+
+  <!-- Styles: tokens → base → layout → components → pages → animations -->
+  <link rel="stylesheet" href="../css/tokens.css?v=21">
+  <link rel="stylesheet" href="../css/base.css?v=21">
+  <link rel="stylesheet" href="../css/layout.css?v=21">
+  <link rel="stylesheet" href="../css/components.css?v=21">
+  <link rel="stylesheet" href="../css/pages.css?v=22">
+  <link rel="stylesheet" href="../css/animations.css?v=21">
+
+  <!-- Site-wide structured data: who Krasis is (same on every page) -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebSite",
+        "@id": "https://krasis.in/#website",
+        "url": "https://krasis.in/",
+        "name": "Krasis",
+        "alternateName": ["Krasis Studio", "Krasis Web Design"],
+        "description": "Website of Krasis, a boutique web design and development studio in Pune, India.",
+        "inLanguage": "en-IN",
+        "publisher": { "@id": "https://krasis.in/#studio" }
+      },
+      {
+        "@type": "ProfessionalService",
+        "@id": "https://krasis.in/#studio",
+        "name": "Krasis",
+        "alternateName": "Krasis Studio",
+        "description": "Boutique web design and development studio in Pune, India, building custom, cinematic, scroll-driven websites with no templates.",
+        "disambiguatingDescription": "Krasis (krasis.in) is a web design and development studio based in Pune, India.",
+        "slogan": "We don't build templates. We build identities.",
+        "url": "https://krasis.in/",
+        "email": "contact@krasis.in",
+        "image": "https://krasis.in/assets/og/og-card.png",
+        "logo": { "@type": "ImageObject", "url": "https://krasis.in/assets/logos/krasis-square.png", "width": 1563, "height": 1563 },
+        "address": { "@type": "PostalAddress", "addressLocality": "Pune", "addressRegion": "Maharashtra", "addressCountry": "IN" },
+        "areaServed": [
+          { "@type": "City", "name": "Pune" },
+          { "@type": "Country", "name": "India" },
+          "Worldwide"
+        ],
+        "priceRange": "₹20,000 to ₹25,000",
+        "currenciesAccepted": "INR",
+        "contactPoint": {
+          "@type": "ContactPoint",
+          "contactType": "sales",
+          "email": "contact@krasis.in",
+          "url": "https://krasis.in/contact/",
+          "availableLanguage": ["English"]
+        },
+        "knowsAbout": [
+          "Web design", "Website development", "Custom website design", "Scroll animation",
+          "Scroll-driven storytelling", "GSAP", "WebGL", "Responsive web design",
+          "Hospitality websites", "Restaurant websites", "E-commerce websites"
+        ],
+        "sameAs": ["https://www.instagram.com/krasis0"],
+        "makesOffer": [
+          { "@type": "Offer", "name": "Standard website", "price": "20000", "priceCurrency": "INR", "url": "https://krasis.in/pricing/" },
+          { "@type": "Offer", "name": "Premium website", "price": "25000", "priceCurrency": "INR", "url": "https://krasis.in/pricing/" }
+        ]
+      }
+    ]
+  }
+  </script>
+  <!-- PAGE-LD:START (generated by tools/build-pages.js: this page's own structured data) -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "FAQPage",
+        "@id": "https://krasis.in/faq/#webpage",
+        "url": "https://krasis.in/faq/",
+        "name": "FAQ | Website Cost, Process & Timeline | Krasis, Pune",
+        "description": "Answers about Krasis, the Pune web design studio: website cost (₹20,000 or ₹25,000), payment, pages, timeline, ownership, add-ons and how to start.",
+        "isPartOf": {
+          "@id": "https://krasis.in/#website"
+        },
+        "about": {
+          "@id": "https://krasis.in/#studio"
+        },
+        "inLanguage": "en-IN",
+        "primaryImageOfPage": {
+          "@type": "ImageObject",
+          "url": "https://krasis.in/assets/og/og-card.png"
+        },
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "What is Krasis?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Krasis is a boutique web design and development studio based in Pune, India. We design and build custom, cinematic websites with scroll-driven animation, made from scratch for each brand with no templates or page builders."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Where is Krasis based, and do you work with clients outside Pune?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Krasis is based in Pune, Maharashtra, India, and takes on projects from businesses anywhere. Wherever you are, the first step is the same: email contact@krasis.in or build a quote at krasis.in/book."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "What kinds of businesses does Krasis build websites for?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Krasis builds websites for restaurants, bars and hospitality brands, retail and product brands, creative studios and growing businesses. Our work includes 1BHK and 2BHK (Bar Haute Kitchen), Ballr, Home Decor and the candle brand Luminae."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How is Krasis different from Wix, Squarespace or a big agency?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Krasis builds every site by hand for your brand, which a template builder can't do, and you work directly with the people building it, which a big agency rarely offers. Template builders are fast and cheap but look generic. Big agencies are expensive and slow, and you become a ticket in their system."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How much does a website from Krasis cost?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "A Krasis website costs ₹20,000 on the Standard plan or ₹25,000 on the Premium plan. Both include a fully custom design, development, responsive builds, scroll animation where it fits, launch support and full ownership. Optional add-ons are priced individually in the quote builder at krasis.in/book."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "What is the difference between the Standard and Premium plans?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Premium costs ₹5,000 more than Standard and adds three things: updates forever after launch, a complete guided walkthrough of your finished website, and priority scheduling for your build. Everything else is the same."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How does payment work?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "You pay a ₹5,000 confirmation payment before your project starts, and the rest after the website is complete. There are no other payments in between."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Are there any hidden fees?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "No. Your proposal sets out exactly what we'll build and what it costs, and the quote builder shows every line before you book. The only cost passed on separately is a domain name, which is billed at cost if you ask us to register one."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How many pages are included?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Each plan covers up to 5 pages. Extra pages are ₹2,000 each, and you can add as many as you need."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How does Krasis build a website?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Krasis builds every website in six steps: Discovery, Proposal and Quote, Design, Development, Review and Revisions, then Launch and Handover. You approve the design before any code is written, and you review the finished build before it goes live."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How long does a website take?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "The timeline depends on how many pages and features your site needs, and your proposal states it before you commit. If you need to launch sooner, Rush delivery fast-tracks your build for 25% more."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Can I give feedback and ask for changes?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes. You give feedback on the design before development starts, and the Review and Revisions step is there to refine anything before launch. On Premium, you can request any change after launch, forever."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Will my website work on phones and tablets?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes. Every Krasis website is built and tested for mobile, tablet and desktop, with touch-friendly navigation and optimised media so it loads fast on a phone."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Do I own my website when it's finished?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes. You get the final source files and full ownership of your website, plus all the access you need to run it."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Can Krasis add an online store, bookings or a blog?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes. Add-ons include an online store for up to 25 products (₹12,000), bookings and reservations (₹5,000), a menu or catalogue (₹3,000), a blog or news section (₹4,000), a second language (₹5,000), a newsletter sign-up (₹1,500) and a live Instagram feed (₹2,000)."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Can Krasis set up my domain, hosting, business email and SEO?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes. Domain and hosting setup is ₹2,000 (the domain itself is billed at cost), business email on your own domain is ₹3,000, and SEO setup with page titles, a sitemap, Google Search Console and structured data is ₹4,000."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Can Krasis design my logo or brand identity?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes. A custom logo with two rounds of revisions is ₹5,000, and a brand identity kit with colours, typography, logo usage and a one-page brand guide is ₹8,000."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "What happens after my website launches?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "We're with you on launch day, and we check in afterwards to make sure everything runs smoothly. On Premium, you can also request any change after launch, forever."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "What tools and technology does Krasis use?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Krasis designs in Figma and hand-writes the front-end with modern web standards, using GSAP for scroll animation and WebGL or canvas for immersive moments. No page builders or themes."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How do I start a project with Krasis?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Build your quote at krasis.in/book, or email contact@krasis.in, and we'll reply within 24 hours. You can also message us on Instagram at @krasis0."
+            }
+          }
+        ],
+        "breadcrumb": {
+          "@id": "https://krasis.in/faq/#breadcrumb"
+        }
+      },
+      {
+        "@type": "BreadcrumbList",
+        "@id": "https://krasis.in/faq/#breadcrumb",
+        "itemListElement": [
+          {
+            "@type": "ListItem",
+            "position": 1,
+            "name": "Home",
+            "item": "https://krasis.in/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 2,
+            "name": "FAQ",
+            "item": "https://krasis.in/faq/"
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+  <!-- PAGE-LD:END -->
+</head>
+<body class="is-loading">
+  <a class="skip-link" href="#view" data-skip>Skip to content</a>
+
+  <noscript>
+    <div class="noscript">
+      <img src="../assets/logos/krasis.png" alt="Krasis" width="240" height="67">
+      <p>This site is built around motion and needs JavaScript to run. Turn it on and reload, or reach us directly at
+        <a href="mailto:contact@krasis.in">contact@krasis.in</a> or on Instagram
+        <a href="https://www.instagram.com/krasis0">@krasis0</a>. Krasis, Pune, India.</p>
+    </div>
+  </noscript>
+
+  <!-- Preloader (first visit only, see js/preloader.js) -->
+  <div class="preloader" id="preloader" aria-hidden="true">
+    <div class="preloader__line"><span></span><span></span></div>
+    <div class="preloader__logo"><img src="../assets/logos/krasis.png" alt="" width="840" height="235"></div>
+    <div class="preloader__count label">(<span data-count-out>000</span>/100)</div>
+    <button class="preloader__skip label" type="button" tabindex="-1">Skip</button>
+  </div>
+
+  <!-- Navigation bar (mix-blend difference) -->
+  <header class="nav" id="nav">
+    <a class="nav__logo" href="/" data-route="" aria-label="Krasis, home">
+      <img src="../assets/logos/krasis.png" alt="Krasis" width="840" height="235">
+    </a>
+    <div class="nav__right">
+      <a class="nav__cta link-draw" href="/book/">Book now</a>
+      <button class="nav__menu" type="button" aria-expanded="false" aria-controls="menu">
+        <span class="nav__menu-label">Menu</span>
+        <span class="nav__menu-icon" aria-hidden="true"><i></i><i></i></span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Full-screen menu overlay -->
+  <div class="menu" id="menu" role="dialog" aria-modal="true" aria-label="Site menu" hidden>
+    <nav class="menu__nav" aria-label="Primary">
+      <ul class="menu__list"></ul>
+    </nav>
+    <div class="menu__foot label">
+      <button type="button" class="menu__copy" data-copy="contact@krasis.in">contact@krasis.in</button>
+      <a href="https://www.instagram.com/krasis0" target="_blank" rel="noopener">Instagram krasis0</a>
+      <span>Pune, India</span>
+    </div>
+  </div>
+
+  <!-- Route content -->
+  <main id="view" class="view" tabindex="-1">
+    <!-- SEO:START (generated by tools/build-pages.js; replaced by the live view once JavaScript runs) -->
+    <div class="seo-text"><nav aria-label="Site pages"><ul><li><a href="/">Home</a></li><li><a href="/work/">Work</a></li><li><a href="/services/">Services</a></li><li><a href="/process/">Process</a></li><li><a href="/pricing/">Pricing</a></li><li><a href="/about/">About</a></li><li><a href="/faq/">FAQ</a></li><li><a href="/contact/">Contact</a></li><li><a href="/book/">Book now</a></li></ul></nav><h1>Questions, answered.</h1><p>Straight answers about Krasis, what a website costs, how we work and what you get.</p><h2>Krasis at a glance</h2><dl><dt>Studio</dt><dd>Boutique web design and development studio</dd><dt>Based in</dt><dd>Pune, India. Working with clients anywhere</dd><dt>Known for</dt><dd>Custom, cinematic, scroll-driven websites</dd><dt>Pricing</dt><dd>Standard ₹20,000. Premium ₹25,000</dd><dt>Start</dt><dd>₹5,000 confirmation payment, the rest after launch</dd><dt>Contact</dt><dd>contact@krasis.in</dd></dl><h2>The studio</h2><h3>What is Krasis?</h3><p>Krasis is a boutique web design and development studio based in Pune, India. We design and build custom, cinematic websites with scroll-driven animation, made from scratch for each brand with no templates or page builders.</p><h3>Where is Krasis based, and do you work with clients outside Pune?</h3><p>Krasis is based in Pune, Maharashtra, India, and takes on projects from businesses anywhere. Wherever you are, the first step is the same: email contact@krasis.in or build a quote at krasis.in/book.</p><h3>What kinds of businesses does Krasis build websites for?</h3><p>Krasis builds websites for restaurants, bars and hospitality brands, retail and product brands, creative studios and growing businesses. Our work includes 1BHK and 2BHK (Bar Haute Kitchen), Ballr, Home Decor and the candle brand Luminae.</p><h3>How is Krasis different from Wix, Squarespace or a big agency?</h3><p>Krasis builds every site by hand for your brand, which a template builder can't do, and you work directly with the people building it, which a big agency rarely offers. Template builders are fast and cheap but look generic. Big agencies are expensive and slow, and you become a ticket in their system.</p><h2>Pricing and payment</h2><h3>How much does a website from Krasis cost?</h3><p>A Krasis website costs ₹20,000 on the Standard plan or ₹25,000 on the Premium plan. Both include a fully custom design, development, responsive builds, scroll animation where it fits, launch support and full ownership. Optional add-ons are priced individually in the quote builder at krasis.in/book.</p><h3>What is the difference between the Standard and Premium plans?</h3><p>Premium costs ₹5,000 more than Standard and adds three things: updates forever after launch, a complete guided walkthrough of your finished website, and priority scheduling for your build. Everything else is the same.</p><h3>How does payment work?</h3><p>You pay a ₹5,000 confirmation payment before your project starts, and the rest after the website is complete. There are no other payments in between.</p><h3>Are there any hidden fees?</h3><p>No. Your proposal sets out exactly what we'll build and what it costs, and the quote builder shows every line before you book. The only cost passed on separately is a domain name, which is billed at cost if you ask us to register one.</p><h3>How many pages are included?</h3><p>Each plan covers up to 5 pages. Extra pages are ₹2,000 each, and you can add as many as you need.</p><h2>Process and timeline</h2><h3>How does Krasis build a website?</h3><p>Krasis builds every website in six steps: Discovery, Proposal and Quote, Design, Development, Review and Revisions, then Launch and Handover. You approve the design before any code is written, and you review the finished build before it goes live.</p><h3>How long does a website take?</h3><p>The timeline depends on how many pages and features your site needs, and your proposal states it before you commit. If you need to launch sooner, Rush delivery fast-tracks your build for 25% more.</p><h3>Can I give feedback and ask for changes?</h3><p>Yes. You give feedback on the design before development starts, and the Review and Revisions step is there to refine anything before launch. On Premium, you can request any change after launch, forever.</p><h2>What you get</h2><h3>Will my website work on phones and tablets?</h3><p>Yes. Every Krasis website is built and tested for mobile, tablet and desktop, with touch-friendly navigation and optimised media so it loads fast on a phone.</p><h3>Do I own my website when it's finished?</h3><p>Yes. You get the final source files and full ownership of your website, plus all the access you need to run it.</p><h3>Can Krasis add an online store, bookings or a blog?</h3><p>Yes. Add-ons include an online store for up to 25 products (₹12,000), bookings and reservations (₹5,000), a menu or catalogue (₹3,000), a blog or news section (₹4,000), a second language (₹5,000), a newsletter sign-up (₹1,500) and a live Instagram feed (₹2,000).</p><h3>Can Krasis set up my domain, hosting, business email and SEO?</h3><p>Yes. Domain and hosting setup is ₹2,000 (the domain itself is billed at cost), business email on your own domain is ₹3,000, and SEO setup with page titles, a sitemap, Google Search Console and structured data is ₹4,000.</p><h3>Can Krasis design my logo or brand identity?</h3><p>Yes. A custom logo with two rounds of revisions is ₹5,000, and a brand identity kit with colours, typography, logo usage and a one-page brand guide is ₹8,000.</p><h3>What happens after my website launches?</h3><p>We're with you on launch day, and we check in afterwards to make sure everything runs smoothly. On Premium, you can also request any change after launch, forever.</p><h3>What tools and technology does Krasis use?</h3><p>Krasis designs in Figma and hand-writes the front-end with modern web standards, using GSAP for scroll animation and WebGL or canvas for immersive moments. No page builders or themes.</p><h2>Getting started</h2><h3>How do I start a project with Krasis?</h3><p>Build your quote at krasis.in/book, or email contact@krasis.in, and we'll reply within 24 hours. You can also message us on Instagram at @krasis0.</p></div>
+    <!-- SEO:END -->
+  </main>
+
+  <!-- Page transition panel -->
+  <div class="transition" id="transition" aria-hidden="true">
+    <img src="../assets/logos/krasis.png" alt="" width="840" height="235">
+  </div>
+
+  <!-- Custom cursor (fine pointer only) -->
+  <div class="cursor" id="cursor" aria-hidden="true"><span class="cursor__label"></span></div>
+
+  <!-- Toast -->
+  <div class="toast label" id="toast" role="status" aria-live="polite"></div>
+
+  <!--
+    Script order (all classic + deferred, executed in this order):
+    1. Vendor: GSAP core, ScrollTrigger, CustomEase, Lenis
+    2. Config + data: config.js, data/seo.js, data/copy.js, data/projects.js
+    3. Core helpers: utils.js (namespace, split text, reveals), ui.js (shared markup)
+    4. Global systems: smooth-scroll, cursor, nav, preloader, squares, grid-lines, form
+    5. Home sections: hero.js + sections/*
+    6. Views: pages/*
+    7. Router, then main.js (boot)
+  -->
+  <script defer src="../assets/vendor/gsap.min.js"></script>
+  <script defer src="../assets/vendor/ScrollTrigger.min.js"></script>
+  <script defer src="../assets/vendor/CustomEase.min.js"></script>
+  <script defer src="../assets/vendor/lenis.min.js"></script>
+
+  <script defer src="../js/config.js?v=21"></script>
+  <script defer src="../js/data/seo.js?v=22"></script>
+  <script defer src="../js/data/copy.js?v=25"></script>
+  <script defer src="../js/data/projects.js?v=21"></script>
+
+  <script defer src="../js/utils.js?v=21"></script>
+  <script defer src="../js/reveal.js?v=22"></script>
+  <script defer src="../js/ui.js?v=22"></script>
+
+  <script defer src="../js/smooth-scroll.js?v=21"></script>
+  <script defer src="../js/cursor.js?v=21"></script>
+  <script defer src="../js/nav.js?v=21"></script>
+  <script defer src="../js/preloader.js?v=21"></script>
+  <script defer src="../js/squares.js?v=21"></script>
+  <script defer src="../js/grid-lines.js?v=21"></script>
+  <script defer src="../js/form.js?v=21"></script>
+
+  <script defer src="../js/hero.js?v=21"></script>
+  <script defer src="../js/sections/problem.js?v=21"></script>
+  <script defer src="../js/sections/intro.js?v=21"></script>
+  <script defer src="../js/sections/vision.js?v=21"></script>
+  <script defer src="../js/sections/work.js?v=21"></script>
+  <script defer src="../js/sections/process.js?v=21"></script>
+  <script defer src="../js/sections/included.js?v=21"></script>
+  <script defer src="../js/sections/pricing.js?v=21"></script>
+  <script defer src="../js/sections/why.js?v=21"></script>
+  <script defer src="../js/sections/cta.js?v=21"></script>
+
+  <script defer src="../js/pages/home.js?v=21"></script>
+  <script defer src="../js/pages/work.js?v=21"></script>
+  <script defer src="../js/pages/services.js?v=21"></script>
+  <script defer src="../js/pages/process.js?v=21"></script>
+  <script defer src="../js/pages/pricing.js?v=21"></script>
+  <script defer src="../js/pages/about.js?v=21"></script>
+  <script defer src="../js/pages/faq.js?v=1"></script>
+  <script defer src="../js/pages/contact.js?v=21"></script>
+  <script defer src="../js/pages/notfound.js?v=21"></script>
+
+  <script defer src="../js/router.js?v=22"></script>
+  <script defer src="../js/main.js?v=21"></script>
+</body>
+</html>
