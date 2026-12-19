@@ -258,7 +258,7 @@
   line-height: 0.9;
   letter-spacing: -0.065em;
 }
-#process-h1.page-hero__title, #pricing-h1.page-hero__title { font-size: clamp(3rem, 8.4vw, 9.5rem); line-height: 0.95; }
+#process-h1.page-hero__title, #pricing-h1.page-hero__title, #pune-h1.page-hero__title { font-size: clamp(3rem, 8.4vw, 9.5rem); line-height: 0.95; }
 
 /* ======================= WORK ======================= */
 .filters { display: flex; flex-wrap: wrap; gap: 8px; }
