@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Check, ChevronDown, ChevronsUpDown } from "lucide-react";
 import { Popover } from "@/components/glass/Popover";
 import { Logo } from "@/components/brand/Logo";
@@ -111,15 +111,37 @@ export function Sidebar({ active }: { active: string }) {
   const counts = useCounts();
   const groups = groupOrder.map((g) => ({ g, items: sections.filter((s) => s.group === g) }));
   const [closed, setClosed] = useState<Partial<Record<Group, boolean>>>({});
+  const list = useRef<HTMLDivElement>(null);
+  const edges = useCallback(() => {
+    const el = list.current;
+    if (!el) return;
+    el.toggleAttribute("data-more-up", el.scrollTop > 2);
+    el.toggleAttribute("data-more-down", el.scrollTop + el.clientHeight < el.scrollHeight - 2);
+  }, []);
+  useEffect(() => {
+    const el = list.current;
+    if (!el) return;
+    // Bring the current section into view only if it's hidden; otherwise start at the top.
+    const row = el.querySelector<HTMLElement>("[aria-current=page]");
+    if (row) {
+      const r = row.getBoundingClientRect();
+      const box = el.getBoundingClientRect();
+      if (r.top < box.top || r.bottom > box.bottom) el.scrollTop += r.top - box.top - box.height / 2 + r.height / 2;
+    }
+    edges();
+    const ro = new ResizeObserver(edges);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [active, closed, edges]);
   return (
-    <nav aria-label="Sections" className="flex h-full w-[248px] shrink-0 flex-col">
+    <nav aria-label="Sections" className="k1-safe-top flex h-full w-[248px] shrink-0 flex-col">
       <Link href="/app/home" className="flex h-16 shrink-0 items-center px-4 pt-1" aria-label="Krasis One home">
         <Logo className="h-[34px]" priority />
       </Link>
       <div className="px-2 pb-2">
         <WorkspaceSwitcher />
       </div>
-      <div className="k1-scroll min-h-0 flex-1 overflow-y-auto px-2 pb-2">
+      <div ref={list} onScroll={edges} className="k1-scroll k1-fade min-h-0 flex-1 overflow-y-auto px-2 pb-2">
         {groups.map(({ g, items }) => (
           <div key={g} className="mt-2.5 first:mt-0.5">
             <button

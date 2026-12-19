@@ -56,13 +56,13 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <>
-      <div className="fixed inset-0 flex gap-2 lg:pt-[max(8px,env(safe-area-inset-top))] lg:pr-[max(8px,env(safe-area-inset-right))] lg:pb-[max(8px,env(safe-area-inset-bottom))] lg:pl-[max(8px,env(safe-area-inset-left))]">
+      <div className="k1-shell fixed inset-0 flex gap-2 lg:pr-[max(8px,env(safe-area-inset-right))] lg:pb-[max(8px,env(safe-area-inset-bottom))] lg:pl-[max(8px,env(safe-area-inset-left))]">
         <Glass variant="window" radius={16} specular={false} className="h-full shrink-0 overflow-hidden max-lg:hidden">
           <Sidebar active={section} />
         </Glass>
 
         <Glass variant="window" radius={16} specular={false} className="relative flex h-full min-w-0 flex-1 flex-col overflow-hidden max-lg:!rounded-none">
-          <div className="max-lg:hidden">
+          <div className="k1-safe-top max-lg:hidden">
             <TopBar title={meta?.label ?? "Krasis One"} sub={meta?.blurb} />
           </div>
           {mobileTop && (

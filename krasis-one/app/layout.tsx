@@ -29,6 +29,14 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" suppressHydrationWarning>
+      <head>
+        {/* Before paint, so the installed app's layout doesn't jump. */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `if(matchMedia("(display-mode: standalone)").matches||navigator.standalone===true)document.documentElement.setAttribute("data-standalone","")`,
+          }}
+        />
+      </head>
       <body>
         <Wallpaper />
         <GlassRuntime />
