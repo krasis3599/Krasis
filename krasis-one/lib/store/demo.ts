@@ -14,6 +14,7 @@ import {
   type Conversation,
 } from "@/lib/mock/emberOak";
 import type { ChatMessage } from "@/lib/agent-sim/types";
+import { automations as seedAutomations, type Automation } from "@/lib/mock/growth";
 
 export type Decision = { id: string; title: string; decision: "approved" | "declined"; at: number; cost?: number };
 
@@ -27,6 +28,11 @@ type DemoState = {
   hours: { open: string; close: string };
   /** Extra revenue produced during the demo (e.g. an approved campaign's redemptions). */
   bonusRevenue: number;
+  automations: Automation[];
+
+  patchAutomation: (id: string, p: Partial<Automation>) => void;
+  addAutomation: (a: Automation) => void;
+  removeAutomation: (id: string) => void;
 
   approve: (id: string) => Approval | undefined;
   decline: (id: string) => void;
@@ -60,6 +66,7 @@ const seed = () => ({
   chat: [] as ChatMessage[],
   hours: business.hours,
   bonusRevenue: 0,
+  automations: seedAutomations,
 });
 
 const nowLabel = () => new Intl.DateTimeFormat("en-IN", { hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" }).format(new Date()).toLowerCase();
@@ -124,6 +131,9 @@ export const useDemo = create<DemoState>()(
       pushChat: (m) => set((s) => ({ chat: [...s.chat, m] })),
       patchChat: (id, patch) => set((s) => ({ chat: s.chat.map((m) => (m.id === id ? { ...m, ...patch } : m)) })),
       setHours: (h) => set({ hours: h }),
+      patchAutomation: (id, p) => set((s) => ({ automations: s.automations.map((a) => (a.id === id ? { ...a, ...p } : a)) })),
+      addAutomation: (a) => set((s) => ({ automations: [a, ...s.automations] })),
+      removeAutomation: (id) => set((s) => ({ automations: s.automations.filter((a) => a.id !== id) })),
 
       reset: () => set(seed()),
     }),

@@ -26,7 +26,8 @@ export const AGENT_URL = `${process.env.NEXT_PUBLIC_AGENT_URL ?? ""}/api/agent`;
 const backendPossible = process.env.NEXT_PUBLIC_AGENT_URL !== undefined || process.env.NEXT_PUBLIC_BASE_PATH === "";
 
 let backend: Promise<boolean> | null = null;
-/** Is the backend deployed and configured? Asked once per page load. */
+const listeners = new Set<(ready: boolean) => void>();
+/** Is the backend deployed, configured and able to reach Claude? Asked once per page load. */
 export function backendReady(): Promise<boolean> {
   if (!backendPossible) return Promise.resolve(false);
   backend ??= fetch(AGENT_URL, { method: "GET" })
@@ -34,6 +35,15 @@ export function backendReady(): Promise<boolean> {
     .then((j: { ready?: boolean }) => Boolean(j.ready))
     .catch(() => false);
   return backend;
+}
+/** The backend refused a call: use the built-in brain for the rest of this visit. */
+export function markBackendDown() {
+  backend = Promise.resolve(false);
+  for (const l of listeners) l(false);
+}
+export function onBackendChange(l: (ready: boolean) => void) {
+  listeners.add(l);
+  return () => void listeners.delete(l);
 }
 
 /**
@@ -279,6 +289,8 @@ async function viaBackend(messages: Param[], onText: (delta: string) => void): P
   }
   if (!res.ok || !res.body) {
     const j = (await res.json().catch(() => ({}))) as { error?: string };
+    // Anything but a busy signal means live AI isn't working on the server right now.
+    if (res.status !== 429) markBackendDown();
     throw new BrainError(j.error ?? `The Krasis One server returned an error (${res.status}).`, res.status === 429 ? "rate" : "other");
   }
   const stream = MessageStream.fromReadableStream(res.body);

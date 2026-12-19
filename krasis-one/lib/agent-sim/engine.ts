@@ -1,11 +1,10 @@
 import { BASE } from "@/lib/base";
-import { bestCustomers, bookingsToday, earnings, festivals, weekTotal, type Lang } from "@/lib/mock/emberOak";
+import { bestCustomers, bookingsToday, earnings, festivals, weekTotal } from "@/lib/mock/emberOak";
 import { inr, num } from "@/lib/format/money";
 import { detectLang, say } from "./lang";
 import type { Plan } from "./types";
 
-type Ctx = { hours: { open: string; close: string }; now: Date };
-type Intent = { id: string; patterns: RegExp[]; plan: (lang: Lang, text: string, ctx: Ctx) => Plan };
+import { early, fallbackReply, features, smallTalk, type Ctx, type Intent } from "./more";
 
 const P = `${BASE}/photos/ember-oak`;
 
@@ -206,7 +205,7 @@ const intents: Intent[] = [
   },
   {
     id: "ads",
-    patterns: [/\b(ad|ads|advert|boost|promote|instagram ad|facebook ad|meta)\b/i, /(विज्ञापन|ऍड|जाहिरात)/],
+    patterns: [/\b(ad|ads|advert|boost|promote|instagram ad|facebook ad|meta)\b/i, /\b(spend|budget)\b.*\b(instagram|facebook|insta)\b/i, /(विज्ञापन|ऍड|जाहिरात)/],
     plan: (lang, text) => {
       if (/\b(pause|stop|band)\b/i.test(text) || /(रोक|बंद)/.test(text))
         return {
@@ -271,19 +270,13 @@ const fallbackChips = ["Run a weekend offer", "How did last week go?", "Bring ba
 
 export function plan(text: string, ctx: Ctx): Plan {
   const lang = detectLang(text);
-  for (const it of intents) if (it.patterns.some((p) => p.test(text))) return it.plan(lang, text, ctx);
-  return {
-    intent: "fallback",
-    lang,
-    steps: [],
-    reply: say(lang, {
-      en: "I can't do that one yet — but here's what I can take off your plate right now:",
-      hi: "यह अभी नहीं कर सकता — पर ये काम अभी संभाल सकता हूँ:",
-      mr: "हे अजून जमत नाही — पण ही कामं आत्ता करू शकतो:",
-      hinglish: "Yeh abhi nahi kar sakta — par yeh kaam abhi sambhal sakta hoon:",
-    }),
-    chips: fallbackChips,
-  };
+  const t = text.trim();
+  const short = t.split(/\s+/).length <= 4;
+  const download = features.find((f) => f.id === "download")!;
+  const money = features.find((f) => f.id === "money")!;
+  const order = [...smallTalk.filter((s) => !s.short || short), download, ...early, money, ...intents, ...features.filter((f) => f !== download && f !== money)];
+  for (const it of order) if (it.patterns.some((p) => p.test(t))) return it.plan(lang, t, ctx);
+  return { intent: "fallback", lang, steps: [], reply: fallbackReply(lang), chips: fallbackChips };
 }
 
 /** The agent's opener for today, based on the calendar. */

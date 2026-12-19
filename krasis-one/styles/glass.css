@@ -131,3 +131,7 @@ html[data-motion="reduced"] [class*="k1-breathe"] { animation: none !important; 
 .k1-write-mask { left: 60%; top: 42%; width: 37%; height: 17%; background: #121213; transform-origin: 100% 50%; animation: k1-write-on 1.8s var(--k1-ease-out) infinite; }
 @keyframes k1-write-on { 0% { transform: scaleX(1); } 55% { transform: scaleX(0); } 85% { transform: scaleX(0); opacity: 1; } 100% { transform: scaleX(0); opacity: 0; } }
 html[data-motion="reduced"] .k1-write-mask { animation: none; display: none; }
+
+/* Light (white) background: glass turns almost solid so text keeps AA contrast. */
+html[data-backdrop-light] .glass:not([data-variant="accent"]):not([data-variant="danger"]) { --g-a: 0.9; --g-edge: 0.12; }
+html[data-backdrop-light] .glass[data-interactive]:not([data-variant="accent"]):hover { --g-a: 0.84; }

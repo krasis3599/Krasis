@@ -7,7 +7,7 @@ import { TextField } from "@/components/glass/Field";
 import { Popover } from "@/components/glass/Popover";
 import { useToast } from "@/components/glass/Toast";
 import { useAI, looksLikeKey } from "@/lib/ai/key";
-import { backendReady, resetBrain } from "@/lib/ai/brain";
+import { backendReady, onBackendChange, resetBrain } from "@/lib/ai/brain";
 import { useMounted } from "@/lib/hooks/useMounted";
 import { cn } from "@/lib/cn";
 
@@ -17,8 +17,10 @@ export function useServerBrain(): boolean {
   useEffect(() => {
     let alive = true;
     void backendReady().then((r) => alive && setReady(r));
+    const off = onBackendChange((r) => alive && setReady(r));
     return () => {
       alive = false;
+      off();
     };
   }, []);
   return ready;

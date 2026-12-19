@@ -11,7 +11,7 @@ import { useUI } from "@/lib/store/ui";
 import { send } from "@/lib/agent-sim/runner";
 import { sections } from "@/lib/nav";
 import { business } from "@/lib/mock/emberOak";
-import { wallpapers } from "@/lib/wallpapers";
+import { solids, wallpapers } from "@/lib/wallpapers";
 import { cn } from "@/lib/cn";
 
 type Cmd = { id: string; group: string; label: string; hint?: string; icon: ReactNode; run: () => void };
@@ -49,6 +49,14 @@ export function CommandPalette() {
       { id: "new-booking", group: "Actions", label: "New booking", icon: <CalendarPlus />, run: () => ui.setBookingOpen(true) },
       { id: "act-log", group: "Panels", label: "Open activity log", icon: <TerminalSquare />, run: () => ui.setPanel("activity") },
       { id: "act-graph", group: "Panels", label: "Open agent run", icon: <Workflow />, run: () => ui.setPanel("agent") },
+      ...solids.map((w) => ({
+        id: `wp-${w.id}`,
+        group: "Wallpaper",
+        label: `Background: ${w.title}`,
+        hint: "Plain colour",
+        icon: <ImageIcon />,
+        run: () => usePrefs.getState().set({ wallpaper: { ...usePrefs.getState().wallpaper, [business.id]: w.id } }),
+      })),
       ...wallpapers.map((w) => ({
         id: `wp-${w.id}`,
         group: "Wallpaper",

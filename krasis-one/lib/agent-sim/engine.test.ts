@@ -28,6 +28,34 @@ describe("intent matching", () => {
     ["Who are my best customers?", "best_customers"],
     ["Make a Christmas post", "creative"],
     ["Spend 2000 on Instagram ads", "ads"],
+    ["Hey", "greeting"],
+    ["hi there", "greeting"],
+    ["Good morning!", "greeting"],
+    ["namaste", "greeting"],
+    ["thanks", "thanks"],
+    ["What can you do?", "help"],
+    ["What needs my OK?", "approvals"],
+    ["Show today's orders", "orders"],
+    ["Any unpaid invoices?", "money"],
+    ["What's running low in stock?", "stock"],
+    ["When is my FSSAI licence due?", "compliance"],
+    ["Show my automations", "automations"],
+    ["Download my report as PDF", "download"],
+    ["Any catering leads?", "catering"],
+    ["Who's working right now? staff", "staff"],
+    ["Any missed calls?", "calls"],
+    ["How is my website doing?", "website"],
+    ["Offer Kabir a free coffee", "customer_message"],
+    ["Send Meera a free dessert", "customer_message"],
+    ["Say sorry to Kabir — the cold brew is 2 minutes away", "customer_message"],
+    ["What should I do for Meera?", "customer_advice"],
+    ["Add a staff meeting on Monday at 4 pm", "calendar_add"],
+    ["Spend ₹2,000 on Instagram this weekend", "ads"],
+    ["Closed on 25th for Christmas", "closed_day"],
+    ["Make it ₹150 off", "make_it_amount"],
+    ["Which channel sells most?", "channels"],
+    ["Show this week's expenses", "money"],
+    ["Send reminders to all", "send_reminders"],
     ["Pause all ads", "pause_ads"],
     ["Show today's bookings", "bookings"],
     ["what's the meaning of life", "fallback"],
@@ -51,5 +79,19 @@ describe("intent matching", () => {
 describe("proactive opener", () => {
   it("suggests the next festival when close", () => {
     expect(proactiveOpener(ctx.now, "Arrth").text).toMatch(/Christmas is in 7 days/);
+  });
+});
+
+describe("everyday conversation", () => {
+  it("never answers a greeting with the fallback", () => {
+    for (const t of ["Hey", "hello", "hii", "yo", "Hey!"]) expect(plan(t, ctx).intent).toBe("greeting");
+  });
+  it("a long message that starts with hi still runs the task", () => {
+    expect(plan("hi can you run a sunday brunch offer", ctx).intent).toBe("weekend_offer");
+  });
+  it("the fallback offers help, not a refusal", () => {
+    const p = plan("qwerty zxcv", ctx);
+    expect(p.intent).toBe("fallback");
+    expect(p.reply).not.toMatch(/can't do that/i);
   });
 });

@@ -41,14 +41,17 @@ export async function send(text: string, opts: { voiceSeconds?: number } = {}) {
   store.pushChat({ id: ownerId, role: "owner", text: t, createdAt: Date.now(), voice: opts.voiceSeconds ? { seconds: opts.voiceSeconds } : undefined });
 
   let note: string | undefined;
-  if (hasLiveBrain() || (await backendReady())) {
+  const ownKey = hasLiveBrain();
+  if (ownKey || (await backendReady())) {
     try {
       await live(t, ownerId);
       busy = false;
       return;
     } catch (e) {
       if (!(e instanceof BrainError)) console.warn("Live brain failed", e);
-      note = e instanceof BrainError ? e.message : "The live brain hit a snag — answering with the built-in one.";
+      // The owner's own key failing is worth telling them about; a server hiccup isn't —
+      // the built-in brain just answers.
+      if (ownKey) note = e instanceof BrainError ? e.message : "The live brain hit a snag — answering with the built-in one.";
     }
   }
   await scripted(t, note); // releases `busy` when done
@@ -80,7 +83,7 @@ async function live(t: string, ownerId: string) {
 }
 
 async function scripted(t: string, note?: string) {
-  const p = plan(t, { hours: useDemo.getState().hours, now: new Date() });
+  const p = plan(t, { hours: useDemo.getState().hours, now: new Date(), pending: useDemo.getState().approvals });
   const id = `a-${uid()}`;
   const reduced = document.documentElement.dataset.motion === "reduced";
   useDemo.getState().pushChat({

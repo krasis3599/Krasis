@@ -1,6 +1,9 @@
 import { BASE } from "@/lib/base";
 /** Public-domain paintings (The Met Open Access, CC0). Generated — see public/wallpapers/CREDITS.md. */
-export type Wallpaper = { id: string; title: string; artist: string; year: string; tone: "warm" | "cool" | "green" | "dark"; width: number; height: number; luminance: number; lqip: string; source: string };
+export type Wallpaper = { id: string; title: string; artist: string; year: string; tone: "warm" | "cool" | "green" | "dark"; width: number; height: number; luminance: number; lqip: string; source: string; fill?: never };
+/** Plain colour backgrounds. Never pure black or pure white (brief §14); "light" ones make the glass more solid so text stays AA. */
+export type Solid = { id: string; title: string; fill: string; light?: boolean };
+export type Backdrop = Wallpaper | Solid;
 
 export const wallpapers: Wallpaper[] = [
   { id: "parthenon", title: "The Parthenon", artist: "Frederic Edwin Church", year: "1871", tone: "warm", width: 2560, height: 1583, luminance: 0.395, lqip: "data:image/webp;base64,UklGRqYAAABXRUJQVlA4IJoAAADwBACdASoYAA8APpE6mEeloyKhMAgAsBIJZgCdMoRwIsC//7rgCzEwRA2WowDyJqAA/oMRpC4Cp/9ySSX7K2JWwTXsugpKND2iqNU4jm5G9gaYi8DYNlw+GbLUrShhqnpGD0h8QX6GjGmh/xll4dDj91W4HQFgP+gGzSPguLvjRssRnaRV6xn/N/B9ChTajjRJlf4+pnN/AAAA", source: "https://www.metmuseum.org/art/collection/search/10482" },
@@ -17,6 +20,13 @@ export const wallpapers: Wallpaper[] = [
   { id: "socrates", title: "The Death of Socrates", artist: "Jacques Louis David", year: "1787", tone: "dark", width: 2560, height: 1692, luminance: 0.155, lqip: "data:image/webp;base64,UklGRpoAAABXRUJQVlA4II4AAABwBACdASoYABAAPpE6mEeloyKhMAgAsBIJYwCdMoADTq82syd5bnGftL0oAAD++cJPUuOjFm4Oqmvkj8EFmi4qs3y2FWj5nTwfTHVLTdA21IMNRvrIToP0O52PXlEFYGZOgqCXDBY9G5vQI+YnBQJLItJtPVXdi9EIQLuMIQ5NvKQPLMvhBY+YtGjXAAAA", source: "https://www.metmuseum.org/art/collection/search/436105" },
 ];
 
+export const solids: Solid[] = [
+  { id: "solid-white", title: "White", fill: "radial-gradient(120% 90% at 30% 0%, #FBF9F6 0%, #F1ECE5 55%, #E4DDD3 100%)", light: true },
+  { id: "solid-black", title: "Black", fill: "radial-gradient(120% 90% at 30% 0%, #1F1C1E 0%, #121012 55%, #0B0A0B 100%)" },
+  { id: "solid-burgundy", title: "Burgundy", fill: "radial-gradient(120% 90% at 25% 0%, #8A2438 0%, #5A1424 50%, #2C0A12 100%)" },
+];
+
+export const isSolid = (b: Backdrop): b is Solid => "fill" in b && typeof b.fill === "string";
 export const defaultWallpaper = "parthenon";
-export const wallpaperById = (id: string) => wallpapers.find((w) => w.id === id) ?? wallpapers[0]!;
+export const wallpaperById = (id: string): Backdrop => solids.find((w) => w.id === id) ?? wallpapers.find((w) => w.id === id) ?? wallpapers[0]!;
 export const wallpaperSrc = (id: string, w: 828 | 1440 | 2560) => `${BASE}/wallpapers/${id}-${w}.webp`;

@@ -20,6 +20,7 @@ import { useMediaQuery } from "@/lib/hooks/useMediaQuery";
 import { spring } from "@/lib/motion";
 import { business, earnings, menu, weekTotal } from "@/lib/mock/emberOak";
 import { salesTrend } from "@/lib/mock/operations";
+import { downloadAllCsv, downloadCsv, downloadWeeklyPdf, tables as reportTables, weeklyPdfName } from "@/lib/reports/download";
 import { adBudget, adDaily, ads, automations, campaigns, creatives, rating, reviews, site, type Ad, type Automation, type Campaign, type Creative, type Review } from "@/lib/mock/growth";
 import { inr, inrCompact, num, pct } from "@/lib/format/money";
 import { cn } from "@/lib/cn";
@@ -701,6 +702,8 @@ export function WebsiteScreen() {
 
 /* ───────────────────────── Reports ───────────────────────── */
 
+const WEEK_LABEL = "14 – 20 Dec";
+
 export function ReportsScreen() {
   const toast = useToast();
   const ask = useAsk();
@@ -712,6 +715,18 @@ export function ReportsScreen() {
   const sales = salesTrend[salesTrend.length - 1]! + extra;
   const trend = earnings.trend.map((k, i, a) => Math.round(k * 1000) + (i === a.length - 1 ? extra : 0));
   const best = [...earnings.daily].sort((a, b) => b.amount - a.amount)[0]!;
+  const [busy, setBusy] = useState(false);
+  const getPdf = async () => {
+    setBusy(true);
+    try {
+      await downloadWeeklyPdf(extra);
+      toast.show({ title: "Weekly report downloaded", detail: weeklyPdfName, tone: "success" });
+    } catch {
+      toast.show({ title: "Couldn’t make the PDF", detail: "Try again in a moment", tone: "warning" });
+    } finally {
+      setBusy(false);
+    }
+  };
 
   return (
     <Page wide>
@@ -721,8 +736,8 @@ export function ReportsScreen() {
         sub="Mon 14 – Sun 20 Dec · what Krasis One did and what it brought in. Sent to you on WhatsApp every Monday."
         actions={
           <>
-            <GlassButton size="sm" variant="secondary" leading={<Download />} onClick={() => toast.show({ title: "PDF ready", detail: "Ember & Oak · week of 14 Dec.pdf", tone: "success" })}>
-              PDF
+            <GlassButton size="sm" variant="secondary" leading={<Download />} onClick={getPdf} disabled={busy}>
+              {busy ? "Making PDF…" : "Download PDF"}
             </GlassButton>
             <GlassButton size="sm" variant="primary" leading={<Send />} onClick={() => toast.show({ title: "Sent to your WhatsApp", detail: "Weekly report · 14 – 20 Dec", tone: "success" })}>
               Send to me
@@ -789,6 +804,58 @@ export function ReportsScreen() {
             <Switch checked={weekly} onCheckedChange={setWeekly} label="Every Monday on WhatsApp" description="9 am, this page as a short message + PDF" />
           </div>
         </Card>
+        <Card className="xl:col-span-2">
+          <CardHead
+            title="Download reports"
+            meta="Excel-ready CSV · opens in Excel, Google Sheets or Numbers"
+            action={
+              <GlassButton
+                size="sm"
+                variant="secondary"
+                leading={<Download />}
+                onClick={() => {
+                  downloadAllCsv();
+                  toast.show({ title: `${reportTables.length} files downloading`, detail: "Sales, orders, customers, campaigns, ads, reviews, invoices, expenses", tone: "success" });
+                }}
+              >
+                Download all
+              </GlassButton>
+            }
+          />
+          <ul className="grid grid-cols-[minmax(0,1fr)] gap-2 sm:grid-cols-2 xl:grid-cols-3">
+            <li>
+              <button type="button" onClick={getPdf} disabled={busy} className="k1-surface flex w-full items-center gap-3 rounded-[10px] px-3 py-2.5 text-left transition-colors hover:bg-white/[0.06] disabled:opacity-60">
+                <span className="grid size-8 shrink-0 place-items-center rounded-[8px] bg-accent/15 text-accent-text">
+                  <Download className="size-4" />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-13 text-ink">Weekly report</span>
+                  <span className="block truncate text-11 text-ink-3">PDF · {WEEK_LABEL}</span>
+                </span>
+              </button>
+            </li>
+            {reportTables.map((t) => (
+              <li key={t.id}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    downloadCsv(t);
+                    toast.show({ title: `${t.title} downloaded`, detail: t.file, tone: "success" });
+                  }}
+                  className="k1-surface flex w-full items-center gap-3 rounded-[10px] px-3 py-2.5 text-left transition-colors hover:bg-white/[0.06]"
+                >
+                  <span className="grid size-8 shrink-0 place-items-center rounded-[8px] bg-white/[0.06] text-ink-2">
+                    <Download className="size-4" />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-13 text-ink">{t.title}</span>
+                    <span className="block truncate text-11 text-ink-3">Excel · {t.rows().length} rows</span>
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </Card>
       </div>
     </Page>
   );
@@ -796,13 +863,151 @@ export function ReportsScreen() {
 
 /* ───────────────────────── Automations ───────────────────────── */
 
+const TRIGGERS = [
+  "A regular hasn’t visited in 30 days",
+  "A guest visits for the first time",
+  "A table is booked",
+  "A delivery order arrives",
+  "A guest leaves a 4★ or 5★ review",
+  "A guest leaves a 1–3★ review",
+  "It’s a customer’s birthday week",
+  "A slow hour is coming up",
+];
+const ACTIONS = {
+  thanks: { label: "Say thank you", action: "Send a thank-you on WhatsApp", message: "Thanks for coming to Ember & Oak, {name}! Hope to see you again soon ☕" },
+  offer: { label: "Send an offer", action: "Send a WhatsApp offer", message: "Hi {name}! Here’s 10% off your next visit at Ember & Oak — just show this message. ☕" },
+  review: { label: "Ask for a review", action: "Ask for a Google review", message: "Thanks for visiting, {name}! If you enjoyed it, a quick Google review helps us a lot: {review_link}" },
+  remind: { label: "Send a reminder", action: "Send a friendly reminder", message: "Hi {name}, a quick reminder from Ember & Oak — see you soon! Reply if anything changes." },
+  tell: { label: "Tell me", action: "Tell me on WhatsApp so I can step in", message: "Heads up: {name} — want me to do anything about it?" },
+} as const;
+type ActionKey = keyof typeof ACTIONS;
+const fill = (m: string) => m.replaceAll("{name}", "Neha").replaceAll("{time}", "7:30 pm").replaceAll("{party}", "4").replaceAll("{review_link}", "g.page/ember-oak");
+const fieldCls = "w-full rounded-[10px] bg-white/[0.05] px-2.5 text-13 text-ink outline-none shadow-[inset_0_0_0_1px_rgb(255_255_255/0.08)] focus:shadow-[inset_0_0_0_1px_var(--k1-accent)] placeholder:text-ink-3";
+
+function Choice({ on, children, onClick }: { on: boolean; children: ReactNode; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      aria-pressed={on}
+      onClick={onClick}
+      className={cn("rounded-full px-3 py-1.5 text-12 transition-colors", on ? "bg-accent text-accent-ink" : "bg-white/[0.06] text-ink-2 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.08)] hover:bg-white/[0.1] hover:text-ink")}
+    >
+      {children}
+    </button>
+  );
+}
+
+function AutomationBuilder({ open, onOpenChange, onCreate }: { open: boolean; onOpenChange: (v: boolean) => void; onCreate: (a: Automation) => void }) {
+  const [trigger, setTrigger] = useState(TRIGGERS[1]!);
+  const [act, setAct] = useState<ActionKey>("thanks");
+  const [message, setMessage] = useState<string>(ACTIONS.thanks.message);
+  const [edited, setEdited] = useState(false);
+  const [name, setName] = useState("");
+  const [askFirst, setAskFirst] = useState(false);
+  const pick = (k: ActionKey) => {
+    setAct(k);
+    if (!edited) setMessage(ACTIONS[k].message);
+  };
+  const reset = () => {
+    setTrigger(TRIGGERS[1]!);
+    setAct("thanks");
+    setMessage(ACTIONS.thanks.message);
+    setEdited(false);
+    setName("");
+    setAskFirst(false);
+  };
+  const create = () => {
+    onCreate({
+      id: `au-new-${Date.now()}`,
+      name: name.trim() || `${ACTIONS[act].label} · ${trigger.toLowerCase().replace(/^a |^an |^it’s a /, "")}`.slice(0, 48),
+      trigger,
+      action: ACTIONS[act].action,
+      on: true,
+      askFirst,
+      sentMonth: 0,
+      result: "Just switched on",
+      message: message.trim() || ACTIONS[act].message,
+    });
+    reset();
+    onOpenChange(false);
+  };
+
+  return (
+    <Sheet open={open} onOpenChange={onOpenChange} title="New automation" description="Pick the moment and what Krasis One should do. It runs on its own from the next customer it fits." detents={[0.92]}>
+      <div className="space-y-5 pb-2">
+        <div>
+          <p className="k1-label mb-2">1 · When</p>
+          <div className="flex flex-wrap gap-1.5">
+            {TRIGGERS.map((t) => (
+              <Choice key={t} on={trigger === t} onClick={() => setTrigger(t)}>
+                {t}
+              </Choice>
+            ))}
+          </div>
+        </div>
+        <div>
+          <p className="k1-label mb-2">2 · Then</p>
+          <div className="flex flex-wrap gap-1.5">
+            {(Object.keys(ACTIONS) as ActionKey[]).map((k) => (
+              <Choice key={k} on={act === k} onClick={() => pick(k)}>
+                {ACTIONS[k].label}
+              </Choice>
+            ))}
+          </div>
+        </div>
+        <div>
+          <div className="mb-2 flex items-baseline justify-between gap-2">
+            <p className="k1-label">3 · The message</p>
+            <p className="text-11 text-ink-3">{"{name}"} becomes the customer’s first name</p>
+          </div>
+          <textarea
+            value={message}
+            onChange={(e) => {
+              setMessage(e.target.value);
+              setEdited(true);
+            }}
+            rows={3}
+            maxLength={400}
+            aria-label="Message"
+            className={cn(fieldCls, "resize-none py-2 leading-relaxed")}
+          />
+          <p className="mt-2 text-11 text-ink-3">Preview</p>
+          <p className="mt-1 max-w-[440px] rounded-[12px] rounded-tl-[4px] bg-white/[0.07] px-3 py-2 text-13 leading-relaxed text-ink">{fill(message || ACTIONS[act].message)}</p>
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <label className="block">
+            <span className="k1-label">Name (optional)</span>
+            <input value={name} onChange={(e) => setName(e.target.value)} maxLength={48} placeholder="e.g. First-visit thank-you" className={cn(fieldCls, "mt-2 h-9")} />
+          </label>
+          <div className="pt-1">
+            <Switch checked={askFirst} onCheckedChange={setAskFirst} label="Ask me first" description="Each message waits in Approvals" />
+          </div>
+        </div>
+        <div className="flex justify-end gap-2 border-t border-white/[0.06] pt-4">
+          <GlassButton size="md" variant="ghost" onClick={() => onOpenChange(false)}>
+            Cancel
+          </GlassButton>
+          <GlassButton size="md" variant="primary" leading={<Zap />} onClick={create}>
+            Turn it on
+          </GlassButton>
+        </div>
+      </div>
+    </Sheet>
+  );
+}
+
 export function AutomationsScreen() {
-  const ask = useAsk();
   const toast = useToast();
-  const [items, setItems] = useState(automations);
+  const mounted = useMounted();
+  const stored = useDemo((s) => s.automations);
+  const patch = useDemo((s) => s.patchAutomation);
+  const add = useDemo((s) => s.addAutomation);
+  const remove = useDemo((s) => s.removeAutomation);
+  const items = mounted ? stored : automations;
   const [open, setOpen] = useState<string | null>(null);
+  const [building, setBuilding] = useState(false);
+  const [editing, setEditing] = useState<{ id: string; text: string } | null>(null);
   const wide = useMediaQuery("(min-width: 640px)", true);
-  const patch = (id: string, p: Partial<Automation>) => setItems((all) => all.map((a) => (a.id === id ? { ...a, ...p } : a)));
   const on = items.filter((a) => a.on);
 
   return (
@@ -812,10 +1017,19 @@ export function AutomationsScreen() {
         title="Automations"
         sub="Messages that send themselves at the right moment — thank-yous, reminders, birthdays and win-backs. Turn any of them off in one tap."
         actions={
-          <GlassButton size="sm" variant="primary" leading={<Plus />} onClick={() => ask("Bring back old customers")}>
+          <GlassButton size="sm" variant="primary" leading={<Plus />} onClick={() => setBuilding(true)}>
             New automation
           </GlassButton>
         }
+      />
+      <AutomationBuilder
+        open={building}
+        onOpenChange={setBuilding}
+        onCreate={(a) => {
+          add(a);
+          setOpen(a.id);
+          toast.show({ title: `${a.name} is on`, detail: a.askFirst ? "Each message will wait in Approvals" : "Starts with the next customer it fits", tone: "success" });
+        }}
       />
       <StatStrip
         stats={[
@@ -828,6 +1042,7 @@ export function AutomationsScreen() {
       <div className="space-y-2">
         {items.map((a) => {
           const expanded = open === a.id;
+          const isEditing = editing?.id === a.id;
           return (
             <Card key={a.id} className={cn("p-0 transition-opacity", !a.on && "opacity-70")}>
               <div className="flex items-center gap-3 p-3.5 sm:p-4">
@@ -862,7 +1077,38 @@ export function AutomationsScreen() {
                     <div className="grid gap-4 border-t border-white/[0.06] p-4 md:grid-cols-[minmax(0,1fr)_280px]">
                       <div>
                         <p className="k1-label mb-1">The message</p>
-                        <p className="rounded-[10px] bg-white/[0.04] p-3 text-13 leading-relaxed text-ink shadow-[inset_0_0_0_1px_rgb(255_255_255/0.06)]">{a.message.replace("{name}", "Neha").replace("{time}", "7:30 pm").replace("{party}", "4").replace("{review_link}", "g.page/ember-oak")}</p>
+                        {isEditing ? (
+                          <>
+                            <textarea
+                              autoFocus
+                              value={editing.text}
+                              onChange={(e) => setEditing({ id: a.id, text: e.target.value })}
+                              rows={3}
+                              maxLength={400}
+                              aria-label={`${a.name} message`}
+                              className={cn(fieldCls, "resize-none py-2 leading-relaxed")}
+                            />
+                            <div className="mt-2 flex gap-2">
+                              <GlassButton
+                                size="sm"
+                                variant="primary"
+                                leading={<Check />}
+                                onClick={() => {
+                                  if (editing.text.trim()) patch(a.id, { message: editing.text.trim() });
+                                  setEditing(null);
+                                  toast.show({ title: "Message saved", detail: `${a.name} uses it from now on`, tone: "success" });
+                                }}
+                              >
+                                Save
+                              </GlassButton>
+                              <GlassButton size="sm" variant="ghost" onClick={() => setEditing(null)}>
+                                Cancel
+                              </GlassButton>
+                            </div>
+                          </>
+                        ) : (
+                          <p className="rounded-[10px] bg-white/[0.04] p-3 text-13 leading-relaxed text-ink shadow-[inset_0_0_0_1px_rgb(255_255_255/0.06)]">{fill(a.message)}</p>
+                        )}
                         <p className="mt-1.5 text-11 text-ink-3">Sent in each customer’s own language — English, Hindi or Marathi.</p>
                       </div>
                       <div>
@@ -872,9 +1118,24 @@ export function AutomationsScreen() {
                           </p>
                         )}
                         <Switch checked={a.askFirst} onCheckedChange={(v) => patch(a.id, { askFirst: v })} label="Ask me first" description="Each message waits in Approvals" />
-                        <GlassButton size="sm" variant="secondary" className="mt-3 w-full" leading={<Pencil />} onClick={() => ask(`Change the ${a.name.toLowerCase()} message`)}>
-                          Change the message
-                        </GlassButton>
+                        {!isEditing && (
+                          <GlassButton size="sm" variant="secondary" className="mt-3 w-full" leading={<Pencil />} onClick={() => setEditing({ id: a.id, text: a.message })}>
+                            Change the message
+                          </GlassButton>
+                        )}
+                        {a.id.startsWith("au-new") && (
+                          <GlassButton
+                            size="sm"
+                            variant="ghost"
+                            className="mt-2 w-full"
+                            onClick={() => {
+                              remove(a.id);
+                              toast.show({ title: "Automation deleted", detail: a.name, tone: "info" });
+                            }}
+                          >
+                            Delete
+                          </GlassButton>
+                        )}
                       </div>
                     </div>
                   </motion.div>

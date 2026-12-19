@@ -6,7 +6,7 @@ import { Popover } from "@/components/glass/Popover";
 import { usePrefs } from "@/lib/store/prefs";
 import { useUI } from "@/lib/store/ui";
 import { business } from "@/lib/mock/emberOak";
-import { wallpaperById, wallpapers, wallpaperSrc } from "@/lib/wallpapers";
+import { isSolid, solids, wallpaperById, wallpapers, wallpaperSrc } from "@/lib/wallpapers";
 import { useMounted } from "@/lib/hooks/useMounted";
 import { useWallpaperId } from "./Wallpaper";
 import { cn } from "@/lib/cn";
@@ -35,6 +35,31 @@ export function WallpaperPicker({ grid = 3, onPick }: { grid?: number; onPick?: 
   return (
     <div>
       <div className="grid gap-1.5" style={{ gridTemplateColumns: `repeat(${grid}, minmax(0, 1fr))` }} role="radiogroup" aria-label="Wallpaper">
+        {solids.map((w) => (
+          <button
+            key={w.id}
+            type="button"
+            role="radio"
+            aria-checked={w.id === current}
+            aria-label={`${w.title} background`}
+            onClick={() => {
+              set({ wallpaper: { ...all, [business.id]: w.id } });
+              onPick?.();
+            }}
+            className={cn(
+              "relative flex aspect-[16/10] items-end overflow-hidden rounded-[7px] p-1.5 text-left shadow-[inset_0_0_0_1px_rgb(255_255_255/0.14)] outline-none focus-visible:ring-2 focus-visible:ring-accent",
+              w.id === current && "ring-2 ring-accent",
+            )}
+            style={{ background: w.fill }}
+          >
+            <span className={cn("text-[10px] font-medium", w.light ? "text-[rgb(40_36_34)]" : "text-ink-2")}>{w.title}</span>
+            {w.id === current && (
+              <span className="absolute right-1 bottom-1 grid size-4 place-items-center rounded-full bg-accent text-accent-ink">
+                <Check className="size-2.5" strokeWidth={3} />
+              </span>
+            )}
+          </button>
+        ))}
         {wallpapers.map((w) => (
           <button
             key={w.id}
@@ -65,7 +90,7 @@ export function WallpaperPicker({ grid = 3, onPick }: { grid?: number; onPick?: 
       <p className="mt-2.5 text-11 leading-snug text-ink-3">
         <span className="k1-serif text-13 text-ink-2">{wp.title}</span>
         <br />
-        {wp.artist}, {wp.year} · The Met, Open Access (CC0)
+        {isSolid(wp) ? "Plain background" : `${wp.artist}, ${wp.year} · The Met, Open Access (CC0)`}
       </p>
     </div>
   );

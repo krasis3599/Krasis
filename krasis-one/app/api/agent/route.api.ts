@@ -83,10 +83,33 @@ export function OPTIONS(req: Request) {
   return new Response(null, { status: 204, headers: cors(req) });
 }
 
-/** Health check: tells the app whether live AI is available. */
+/**
+ * Is live AI actually usable? Having credentials isn't enough (AI Gateway refuses calls
+ * until the team has billing set up), so make one tiny call and remember the answer for
+ * a few minutes. Only a credentials or billing refusal counts as "not ready".
+ */
+let probe: { ok: boolean; at: number } | null = null;
+async function usable(c: Conn): Promise<boolean> {
+  const ttl = probe?.ok ? 10 * 60_000 : 2 * 60_000;
+  if (probe && Date.now() - probe.at < ttl) return probe.ok;
+  let ok = true;
+  try {
+    await c.client.messages.create({ model: await pickModel(c), max_tokens: 16, messages: [{ role: "user", content: "Reply with: ok" }] });
+  } catch (e) {
+    if (e instanceof Anthropic.AuthenticationError || e instanceof Anthropic.PermissionDeniedError || (e instanceof Anthropic.APIError && e.status === 402)) {
+      console.error("agent: live AI not usable", e.status, e.message);
+      ok = false;
+    }
+  }
+  probe = { ok, at: Date.now() };
+  return ok;
+}
+
+/** Health check: tells the app whether live AI is available right now. */
 export async function GET(req: Request) {
   const c = await connect();
-  return Response.json({ ready: Boolean(c), via: c?.via ?? null }, { headers: { ...cors(req), "cache-control": "no-store" } });
+  const ready = c ? await usable(c) : false;
+  return Response.json({ ready, via: c?.via ?? null }, { headers: { ...cors(req), "cache-control": "no-store" } });
 }
 
 export async function POST(req: Request) {
@@ -127,6 +150,7 @@ export async function POST(req: Request) {
   } catch (e) {
     if (e instanceof Anthropic.AuthenticationError || e instanceof Anthropic.PermissionDeniedError) {
       console.error("agent: credentials rejected", e.status, e.message);
+      probe = { ok: false, at: Date.now() };
       return fail(502, "The server's AI credentials were rejected.");
     }
     if (e instanceof Anthropic.RateLimitError) return fail(429, "Claude is busy right now — try again in a moment.");
