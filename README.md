@@ -16,6 +16,7 @@ Every page is a view inside the same shell, swapped by the router. On the live s
 | `/process/` | `#/process` | Process |
 | `/pricing/` | `#/pricing` | Pricing |
 | `/about/` | `#/about` | About |
+| `/faq/` | `#/faq` | FAQ |
 | `/contact/` (`?plan=standard` / `?plan=premium`) | `#/contact` | Contact |
 | anything else | anything else | 404 |
 
@@ -32,6 +33,14 @@ node tools/build-pages.js
 ```
 
 then commit the regenerated files along with your change.
+
+The same script also writes, from the same data:
+
+- **Structured data per page** (JSON-LD between the `PAGE-LD` markers in each page's `<head>`): breadcrumbs, services, the process as a HowTo, plans and add-ons with prices (read from `js/book/data.js`), the project list, and FAQPage on `/faq/`. The studio-wide profile lives in `index.html`.
+- **`llms.txt` and `llms-full.txt`**: plain-Markdown guides to Krasis for AI assistants (ChatGPT, Claude, Perplexity, Gemini). Never edit them by hand.
+- **The FAQ page** (`/faq/`) reads its questions from `copy.faq` in `js/data/copy.js`. Answers lead with a one-sentence answer so search engines and AI tools can quote them. Some answers quote prices: change them together with `js/book/data.js`.
+
+`robots.txt` is hand-written: it allows every page to search engines and to the main AI crawlers by name.
 
 ## Folder map
 
