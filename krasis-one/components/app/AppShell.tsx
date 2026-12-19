@@ -9,6 +9,7 @@ import { Glass } from "@/components/glass/Glass";
 import { TabBar } from "@/components/glass/TabBar";
 import { TopBar } from "@/components/os/MenuBar";
 import { Sidebar, useCounts } from "@/components/os/Sidebar";
+import { cn } from "@/lib/cn";
 import { TalkBar } from "@/components/os/TalkBar";
 import { CommandPalette } from "@/components/os/CommandPalette";
 import { BookingSheet, RightPanel } from "@/components/os/SideWindows";
@@ -48,6 +49,8 @@ export function AppShell({ children }: { children: ReactNode }) {
   const meta = sectionById(section);
   const immersive = useUI((s) => s.immersive);
   const inChat = section === "chat";
+  // Screens with their own message box at the bottom don't get the floating Talk pill over it.
+  const ownComposer = inChat || section === "inbox";
   const mobileTabs = ["home", "chat", "inbox", "bookings"];
   const mobileTop = !inChat && !immersive;
 
@@ -76,7 +79,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               </Link>
             </header>
           )}
-          <main id="content" className="k1-scroll relative min-h-0 flex-1 overflow-y-auto overscroll-contain">
+          <main id="content" className={cn("k1-scroll relative min-h-0 flex-1 overflow-y-auto overscroll-contain", !ownComposer && !immersive && "lg:pb-[76px]")}>
             {children}
           </main>
           <div className="max-lg:hidden">
@@ -85,7 +88,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         </Glass>
       </div>
 
-      <TalkBar hidden={inChat || immersive} className="bottom-5 lg:right-2 lg:left-[264px] max-lg:bottom-[calc(88px+env(safe-area-inset-bottom))]" />
+      <TalkBar hidden={ownComposer || immersive} className="bottom-5 lg:right-2 lg:left-[264px] max-lg:bottom-[calc(88px+env(safe-area-inset-bottom))]" />
 
       {!inChat && !immersive && (
         <div className="lg:hidden">
