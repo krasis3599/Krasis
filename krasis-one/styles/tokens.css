@@ -1,0 +1,85 @@
+/* ──────────────────────────────────────────────────────────────────────────
+   Krasis One — design tokens · "Gallery OS"
+   Dark smoked glass windows over public-domain paintings.
+   No glows anywhere: depth = blur, translucency, hairlines, shading, shadow.
+   ────────────────────────────────────────────────────────────────────────── */
+
+:root {
+  color-scheme: dark;
+
+  /* Canvas behind the painting (never pure black) */
+  --k1-canvas: #0b0b0d;
+  --k1-canvas-2: #121214;
+  --k1-canvas-3: #18181b;
+
+  /* Krasis Terracotta — the one accent; flat, sparing, never glowing */
+  --k1-accent-50: #fdeee8;
+  --k1-accent-100: #fbd9cc;
+  --k1-accent-200: #f8b49b;
+  --k1-accent-300: #f58e6b;
+  --k1-accent: #f2683c;
+  --k1-accent-500: #e0572c;
+  --k1-accent-600: #c04622;
+  --k1-accent-700: #93351a;
+  --k1-accent-800: #5c2211;
+  --k1-accent-900: #2e1209;
+  --k1-accent-ink: #1e0c05; /* text on a solid terracotta fill (≈7:1) */
+  --k1-accent-text: #f7916c; /* terracotta as text on smoked glass (AA at 13px) */
+  --k1-accent-tint: rgb(242 104 60 / 0.16);
+
+  /* Semantic — desaturated to sit with old-master palettes */
+  --k1-success: #a3c9a9; /* sage */
+  --k1-warning: #ddb466; /* ochre */
+  --k1-danger: #e38a79; /* brick */
+  --k1-info: #a5b8d2; /* slate */
+  --k1-success-tint: rgb(163 201 169 / 0.14);
+  --k1-warning-tint: rgb(221 180 102 / 0.14);
+  --k1-danger-tint: rgb(227 138 121 / 0.15);
+  --k1-info-tint: rgb(165 184 210 / 0.14);
+
+  /* Text (never pure white) */
+  --k1-text-1: rgb(255 255 255 / 0.92);
+  --k1-text-2: rgb(255 255 255 / 0.6);
+  --k1-text-3: rgb(255 255 255 / 0.38);
+  --k1-brand-ink: #eeede9;
+  --k1-hairline: rgb(255 255 255 / 0.09);
+  --k1-hairline-2: rgb(255 255 255 / 0.14);
+  --k1-hairline-top: rgb(255 255 255 / 0.18);
+
+  /* Type — small, dense, precise */
+  --k1-font-sans: -apple-system, BlinkMacSystemFont, "Inter Variable", "Inter", "Noto Sans Devanagari Variable", "Segoe UI",
+    system-ui, sans-serif;
+  --k1-font-display: var(--k1-font-sans);
+  --k1-font-serif: "Instrument Serif", "Iowan Old Style", Georgia, serif;
+  --k1-font-mono: "JetBrains Mono Variable", ui-monospace, Menlo, Consolas, monospace;
+
+  --k1-fs-11: 0.6875rem;
+  --k1-fs-12: 0.75rem;
+  --k1-fs-13: 0.8125rem;
+  --k1-fs-14: 0.875rem;
+  --k1-fs-15: 0.9375rem;
+  --k1-fs-17: 1.0625rem;
+  --k1-fs-20: 1.25rem;
+  --k1-fs-24: 1.5rem;
+  --k1-fs-32: 2rem;
+  --k1-fs-44: 2.75rem;
+  --k1-fs-64: 4rem;
+  --k1-fs-88: 5.5rem;
+
+  /* Radii */
+  --k1-r-chip: 999px;
+  --k1-r-btn: 10px;
+  --k1-r-input: 10px;
+  --k1-r-card: 12px;
+  --k1-r-window: 16px;
+  --k1-r-sheet: 18px;
+  --k1-r-phone: 48px;
+
+  /* Motion */
+  --k1-dur-micro: 150ms;
+  --k1-dur-std: 260ms;
+  --k1-dur-big: 520ms;
+  --k1-ease-spring: linear(0, 0.009, 0.035 2.1%, 0.141 4.4%, 0.723 12.9%, 0.938 16.7%, 1.017 19.4%, 1.067, 1.099 24.3%,
+    1.108 26%, 1.1, 1.077 30.6%, 1.014 35.7%, 0.991 39.1%, 0.983 42.2%, 0.985 47.5%, 0.998 56.3%, 1.002 66%, 1);
+  --k1-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+}

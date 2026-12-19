@@ -4,7 +4,7 @@ Frontend-only, high-fidelity prototype of Krasis One ("Your whole growth team, i
 
 This folder is self-contained. The repository root is the live krasis.in studio site (static HTML) — never touch files outside `krasis-one/` for this project.
 
-**Status:** plan written, waiting for approval. No app code yet.
+**Status:** Installable app (PWA, app-only shell: sidebar + top bar + content, no desktop simulation). Built: Home, Chat (live Claude brain with the owner's own key, scripted fallback), Approvals, Inbox, Bookings, Calendar, Calls, Opportunities, Quotes, Jobs, Dispatch, Time tracking, Revenue, Invoices, Expenses, Job profit, Vans & stock, Compliance, Customer portal, Clean data, Everything it does, Settings, Help. Placeholders: Orders, Customers, Campaigns, Creatives, Ads, Reviews, Website, Reports, Automations. Deployed to GitHub Pages from `gh-pages` (`pnpm build:pages`).
 
 ## Stack
 Next.js (App Router) · React · TypeScript strict · Tailwind v4 over CSS-variable tokens · Radix primitives (restyled) · Motion · GSAP + ScrollTrigger + Lenis (marketing + demo sites only) · Zustand + persist (mock DB) · TanStack Query · zod · visx · lucide-react · date-fns + @date-fns/tz (Asia/Kolkata) · next-intl (EN/HI/MR, no locale routing) · Vitest · Playwright.
@@ -19,20 +19,22 @@ Next.js (App Router) · React · TypeScript strict · Tailwind v4 over CSS-varia
 - `styles/tokens.css`, `styles/glass.css` · `docs/` (screenshots in `docs/screenshots/phase-N/`)
 - UI never imports the store or mock data directly: hooks → TanStack Query → service interface.
 
-## Design rules (brief §3)
-- Dark only. Canvas `#05060A`. Ember `#FFB547` used sparingly (primary, active, focus, orb).
-- Text white at 0.92 / 0.62 / 0.40 — never pure white body text; 0.40 only for ≥15px non-essential text.
-- Type scale 12/13/15/17/20/24/32/44/64/88; tabular numerals for money and metrics; ₹ in en-IN grouping (₹1,25,000).
-- Radii: chip 999, button 14/999, input 14, card 24, sheet 32, phone 56.
-- Surfaces are `<Glass>` (thin/regular/thick/clear): blur+saturate, edge-only refraction (Chromium only, feature-detected), gradient edge light, pointer specular, soft depth, grain.
-- Springs only (presets in `lib/motion.ts`); micro 120–180ms, standard 240–320ms, big 450–600ms.
-- Respect `prefers-reduced-motion` and `prefers-reduced-transparency` (plus in-app overrides).
-- Keep ≤ ~6 visible backdrop-filter layers per screen; no per-row blur in long lists.
-- Logo: use only the supplied wordmark artwork (`docs/assets/krasis-one-wordmark-dark.png` / its SVG trace). Never redraw or retype it. The orb mark is ours.
-- Product name is always "Krasis One". Copy tone: calm, confident, warm, short (brief §13).
+## Design rules (brief §3 — "Gallery OS")
+- Public-domain paintings (The Met, CC0) are the wallpaper; smoked glass windows float over them. Ken Burns 1.00→1.04 / 60s, vignette + 10–34% darkening.
+- Smoked glass: `rgb(14 14 16 / .5–.74)`, blur 24–36px, saturate 160%, 1px hairline (0.09) with brighter top edge (0.18), shadow `0 30px 80px rgb(0 0 0/.45)`. Variants: window, panel, popover, pill, toolbar, accent, danger.
+- **No glows, ever** (no neon, bloom, outer glows, orbs). Specular sheen ≤6% white following the pointer.
+- One accent, Krasis Terracotta `#F2683C` (`accent`), flat and sparing. Text on it uses `accent-ink`; terracotta as text uses `accent-text`.
+- Text 0.92 / 0.60 / 0.38. Dense: base 13px, labels 11px uppercase +0.06em (`.k1-label`), tabular numbers. Display moments use Instrument Serif italic (`.k1-serif`).
+- Radii: window 16, card 12, button/input 10, pill 999, phone 48.
+- Content inside windows uses quiet insets (`.k1-surface`), never nested blur.
+- Charts: terracotta 1.75px line, area fill ≤12%, recessive grid, glass tooltip.
+- Springs only (`lib/motion.ts`, press 420/30). Respect reduced motion + reduced transparency.
+- Tailwind palette is custom: never use default colours; `white`/`black` exist for alpha utilities.
+- Never put a CSS `filter` on an ancestor of a glass element (it kills the backdrop blur).
+- Logo: only the supplied files in `public/brand/` (wordmark + "K one" icon). Never redraw.
 
 ## Never do (brief §14)
-- No backend, database, route handlers/server actions with data, or real third-party API calls.
+- No backend, database, route handlers/server actions with data, or real third-party API calls. One exception: the optional live brain (`lib/ai/`) calls the Claude API straight from the browser with a key the owner pastes in Settings; it is kept only in localStorage and never committed. The model is picked at runtime from the account's model list. Without a key the scripted engine answers.
 - No Apple logos, SF Symbols, bundled Apple fonts; no copied Apple/WhatsApp screens or branding.
 - No pure black backgrounds or pure white body text.
 - No screen that looks like a default component-library template.

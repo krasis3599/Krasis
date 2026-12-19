@@ -57,61 +57,64 @@ It must feel like a real, finished, shipped product. Every screen exists. Every 
 
 ---
 
-## 3. DESIGN SYSTEM — "Dark Liquid Glass"
+## 3. DESIGN SYSTEM — "Gallery OS" (dark smoked glass over classical paintings)
 
-The look: Apple's modern design language (the Liquid Glass era of iOS/macOS) — **dark mode only**, deep and calm, with translucent glass surfaces that refract and glow over rich, slowly moving colour underneath. Premium, quiet, tactile. Think iOS Control Center, visionOS windows and the Apple Wallet card stack, at night.
+**The look in one line:** a personal operating system for your business. Full-screen classical oil paintings as the wallpaper, with dark, smoked Liquid Glass windows floating over them — dense, precise, quietly powerful. Think a macOS-style desktop crossed with a museum: Renaissance/neoclassical canvases (marble temples, golden skies, crowds, columns) behind crisp, information-rich dark glass panels.
 
-**Inspired by, never copying:** no Apple logos, no SF Symbols, no Apple product names or trade dress, no copied Apple screens. It must read as Krasis One's own design system with Apple-grade craft.
+Reference mood: "personal OS" setups where an old-master painting fills the screen and translucent dark windows (sidebar, terminal-like panels, dashboards, an agent graph, a floating "talk to the AI" pill) sit on top. **Inspired by, never copied** — build Krasis One's own design system; do not copy any specific product's layout, icons or branding, and no Apple logos, SF Symbols, bundled Apple fonts or Apple/WhatsApp trade dress.
 
-### 3.1 Foundations
-- **Canvas:** near-black, never pure black: `#05060A` base. Behind glass surfaces, a slowly drifting **ambient mesh gradient** (deep indigo, midnight teal, a hint of warm amber — very low saturation and brightness, ~40–60s loop, GPU-cheap). Subtle film grain overlay (2–3% opacity). Ambient light should differ subtly per section (e.g. Inbox cooler, Reports warmer).
-- **Accent:** one signature accent — a luminous **"Krasis Ember"** (warm amber-gold, e.g. around `#FFB547`) used sparingly for primary actions, active states, focus rings and the logo mark. Secondary semantic colours: success (soft green), warning (amber), danger (soft red), info (ice blue) — all desaturated for dark mode.
-- **Text:** primary `rgba(255,255,255,0.92)`, secondary `0.62`, tertiary `0.40`. Never pure white body text.
-- **Typography:** system font stack first — `-apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter", "Segoe UI", system-ui, sans-serif` (so Apple devices render the native font; do not bundle Apple font files). Self-host **Inter** (variable) as the fallback, plus a Devanagari-capable family (e.g. Noto Sans Devanagari) for Hindi/Marathi. Tight tracking on large display text (-0.02em to -0.035em), generous line-height on body. Type scale: 12 / 13 / 15 / 17 / 20 / 24 / 32 / 44 / 64 / 88. Tabular numerals for all money and metrics.
-- **Corner radii (continuous, "squircle" feel):** chips 999px, buttons 14–999px (pill for primary), inputs 14px, cards 24px, sheets/modals 32px, phone frames 56px. Use a squircle/smooth-corner technique (e.g. SVG mask or `corner-shape` where supported with fallback) on large cards so corners look continuous, not circular.
-- **Spacing:** 4px base grid; layouts breathe — generous padding (24–32px in cards), never cramped.
-- **Elevation:** expressed through glass thickness, blur, edge light and shadow — not heavy drop shadows.
+**No glows.** No neon, bloom, outer glows, glowing orbs or light-emitting effects anywhere in the product UI. Depth comes from blur, translucency, hairline edges, shading and shadow only.
 
-### 3.2 Liquid Glass material (build as reusable components)
-Create `<Glass>` with variants `thin | regular | thick | clear`, used for cards, nav bars, tab bars, sheets, popovers, toolbars and buttons.
+### 3.1 Wallpapers (the signature)
+- Ship a curated set of **8–12 public-domain paintings** (pre-1900 old masters, e.g. neoclassical, Romantic and Baroque landscapes and history scenes; Thomas Cole, Claude Lorrain, Hubert Robert, Jacques-Louis David, J.M.W. Turner, Canaletto–type works). **Use only works that are verifiably public domain** with images from sources that release them as public domain/CC0 (e.g. museum open-access collections such as the Met, Rijksmuseum, National Gallery of Art, Art Institute of Chicago). Record title, artist, year, source URL and licence for each in `public/wallpapers/CREDITS.md`; show a tiny tasteful credit in Settings → Wallpaper.
+- Optimise them: AVIF/WebP, 2560px and 1440px and 828px variants, blurhash/LQIP placeholder, lazy decode.
+- Each tenant/user can pick a wallpaper (Settings → Wallpaper, a grid of glass thumbnails). Default: a warm, golden-hour classical landscape with architecture.
+- A very subtle slow **Ken Burns drift** (scale 1.00→1.04 over ~60s) on the wallpaper; disabled with reduced motion.
+- A soft dark vignette + 10–20% darkening layer over the painting so glass stays readable; never lose the painting entirely.
 
-Each glass surface layers:
-1. **Backdrop:** `backdrop-filter: blur(20–40px) saturate(160–190%)` with a very low-opacity tint (`rgba(255,255,255,0.04–0.10)`).
-2. **Refraction (progressive enhancement):** an SVG `feDisplacementMap` / `feTurbulence` filter that slightly bends content behind the edges of the glass, the way real glass lenses do. Enable only where supported (Chromium); detect and fall back gracefully to blur-only on Safari/Firefox. Keep it subtle — edges, not the whole surface.
-3. **Edge light:** 1px inner border with a gradient (bright at top-left, fading to near-transparent at bottom-right) + a soft inner highlight line along the top edge.
-4. **Specular highlight that follows the pointer:** a radial highlight that tracks cursor position over the surface (CSS variables `--mx`, `--my` updated on pointermove, throttled with rAF). On touch devices, the highlight follows the finger while pressed and gently responds to device tilt if permission is available (optional, off by default).
-5. **Depth shadow:** large, very soft, low-opacity shadow plus a tight contact shadow.
-6. **Noise:** tiny grain to avoid banding.
+### 3.2 Foundations
+- **Glass tint:** smoked dark glass — `rgba(14,14,16,0.55–0.72)` with `backdrop-filter: blur(24–36px) saturate(140–170%)`. The painting's colours should be visibly but softly present through every window.
+- **Text:** primary `rgba(255,255,255,0.92)`, secondary `0.60`, tertiary `0.38`. Never pure white body text.
+- **Accent:** one warm **"Krasis Terracotta"** orange (around `#F2683C`, tune for AA contrast on smoked glass), used for active states, key numbers, chart lines, primary actions and focus rings — sparingly, flat, never glowing. Secondary semantic colours desaturated (success sage green, warning ochre, danger brick red, info slate blue) so they sit naturally with old-master palettes.
+- **Neutral ink for brand:** off-white `#EEEDE9` (from the Krasis One logo).
+- **Typography:** UI uses the system stack first — `-apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", system-ui, sans-serif` (self-host Inter variable as fallback; Noto Sans Devanagari for Hindi/Marathi). Small, dense, precise: base UI text 13px, labels 11px uppercase with +0.06em tracking for section headers ("WORKSPACES", "DEVICES"-style), numbers tabular. Large display moments (marketing hero, report headlines, empty-state titles) may use an elegant italic serif to echo the logo's "Kra" (a free high-contrast italic serif such as Instrument Serif; never bundle commercial fonts).
+- **Radii:** windows 14–18px, panels/cards 12px, inputs/buttons 10px, pills 999px, phone frames 48px. Continuous-corner feel on windows.
+- **Borders:** every glass surface has a 1px hairline `rgba(255,255,255,0.08–0.14)` with a slightly brighter top edge (`0.18`) — light from above, not a glow.
+- **Shadows:** large, soft, dark (`0 30px 80px rgba(0,0,0,0.45)`) plus a tight contact shadow, so windows float above the painting.
+- **Spacing:** 4px grid. Desktop UI is **information-dense** like a pro tool (tight rows, 28–32px list items, counters at row ends), but with generous outer margins so the painting breathes around windows.
+- **Icons:** lucide-react (or Phosphor) at 14–16px, 1.5px stroke, consistent everywhere.
 
-### 3.3 Liquid Glass interactive buttons (signature component)
-`<GlassButton>` variants: `primary` (ember-tinted glass with inner glow), `secondary` (clear glass), `ghost`, `destructive`, `icon` (circular), and `pill-segment` (segmented control).
+### 3.3 The desktop OS shell (desktop ≥1024px)
+- The app renders as a **desktop**: painting wallpaper, a slim top **menu bar** (glass, 28px: Krasis One logo at left, tenant name, clock in IST, connection status, quick toggles), and **floating windows**.
+- **Main window:** a large glass window with a **left sidebar** (sections with counts at the right of each row, e.g. Chat 3, Inbox 12, Bookings 18, Approvals 2…; grouped under small uppercase headers like BUSINESS / GROWTH / SETTINGS; a usage block at the bottom showing this month's messages, AI actions and ad spend vs caps as small bars) and a content area.
+- **Windows can be opened, moved, resized, minimised and stacked** (e.g. open a customer conversation, a booking and the website preview side by side). Window chrome: three small circular window controls (neutral dark grey with hover symbols — not Apple's red/yellow/green), title, optional toolbar. Double-click title to maximise. Snap to halves/quarters. Remember layout per tenant in the store.
+- **Floating vertical toolbar** (glass capsule on the edge) with quick actions: new campaign, new booking, generate creative, open website, search.
+- **"Talk to Krasis One" bar:** a floating glass pill at the bottom centre of the desktop (like a command/voice bar) — click or press ⌘K / Space-hold to talk or type to the agent from anywhere; responses appear in a glass sheet above it. This is the product's signature interaction.
+- **Spotlight-style command palette** (⌘K) listing every screen, customer, campaign and demo action.
+- **Workspaces:** each demo business is a workspace in the sidebar switcher; switching cross-fades the wallpaper to that business's chosen painting.
+- Tablet: single full-screen glass window over the painting with collapsible sidebar. **Mobile:** native-app feel — painting wallpaper behind full-height smoked-glass screens, floating glass tab bar (Home, Chat, Inbox, Bookings, More), bottom sheets with detents, and the "Talk to Krasis One" pill above the tab bar.
+
+### 3.4 Liquid Glass interactive controls
+`<Glass>` variants: `window`, `sidebar`, `panel`, `popover`, `pill`, `toolbar`. `<GlassButton>` variants: `primary` (terracotta fill at ~90% with subtle top highlight), `secondary` (smoked glass), `ghost`, `destructive`, `icon` (circular), `segmented` (pill group: e.g. "Shell / Claude / Codex"-style tab groups → for us "Chat / Inbox / Website").
 Behaviour:
-- **Hover:** glass brightens slightly, specular highlight follows cursor, edge light intensifies.
-- **Press:** spring scale to ~0.96 with a "liquid" squash (scaleX 1.02 / scaleY 0.95 for wide buttons), inner highlight dips, a soft light ripple spreads from the touch point; release springs back with slight overshoot (spring stiffness ~400, damping ~28).
-- **Morphing:** buttons can morph into their result — e.g. "Approve" pill morphs into a check-mark circle, "Publish" expands into a progress bar then into "Live ●". Use shared-layout animations.
-- **Segmented controls / tab bars:** the selected indicator is a glass "droplet" that slides and stretches (gooey/elastic) between options.
-- **Focus:** visible ember focus ring for keyboard users (accessibility is non-negotiable).
-- **Haptics feel:** on mobile, call `navigator.vibrate(8)` on primary presses where supported (tiny, optional, user-toggleable).
+- **Hover:** glass lightens a step; hairline brightens; cursor-tracked **specular sheen** (a soft white gradient at ≤6% opacity that follows the pointer across the surface — reflection, not glow).
+- **Press:** spring scale ~0.97 with slight liquid squash on wide buttons, sheen dips; release springs back (stiffness ~420, damping ~30).
+- **Morphing:** buttons morph into results ("Approve" → check; "Publish" → progress → "Live").
+- **Segmented controls / tabs:** a glass "droplet" indicator that slides and stretches between options.
+- **Refraction (progressive enhancement):** subtle SVG displacement at glass edges on Chromium only, fallback to blur. Keep it subtle — the painting should bend slightly at window edges, nothing more.
+- **Focus:** clear terracotta focus ring for keyboard users.
 
-### 3.4 Other components (all glass-themed)
-Floating tab bar (mobile, bottom, detached from edges with rounded glass capsule that shrinks on scroll), sidebar (desktop, glass, collapsible), top toolbar with large title that collapses into an inline title on scroll (iOS large-title behaviour), sheets (bottom sheets on mobile with drag-to-dismiss and detents; centered modals on desktop), popovers, context menus (long-press/right-click with blur-the-world behind), toasts (Dynamic-Island-style capsule that expands from the top with status — e.g. "Campaign sent · 1,240 customers"), switches, sliders, steppers, segmented controls, search fields, date/time pickers (wheel style on mobile), stat cards, sparkline cards, list rows with swipe actions (swipe to approve / archive), avatars, chips/tags, progress rings, skeleton shimmer in glass, empty states with a small illustration + one clear action.
+### 3.5 Components
+Sidebar with counts and collapsible groups; tree lists (workspaces → sections → items, with chevrons); data tables (compact, monospace-tabular numbers, sortable, sticky header); stat rows; usage meters (thin bars with labels and %); analytics cards with **terracotta line charts on dark glass** (thin 1.5px lines, soft area fill ≤12% opacity, hover tooltip as a small glass card, time-range segmented control 1D/7D/30D/90D); **agent graph** (node graph showing Krasis One orchestrating sub-tasks/agents: curved hairline connectors, small circular glass nodes with icons, the active path in terracotta — used in Chat and Admin to visualise an agent run); terminal-style **activity log** panels (monospace, timestamps, subtle colour coding — "▸ Sent 842 messages · 2m"); toasts as small glass capsules at top-right; sheets, popovers, context menus (right-click everywhere sensible), switches, sliders, steppers, date pickers, search fields, chips/tags, avatars, skeleton shimmer in glass, empty states with italic-serif title + one action.
 
-### 3.5 Motion principles
-- Spring-based everything; no linear easing on UI.
-- Durations: micro 120–180ms, standard 240–320ms, big transitions 450–600ms.
-- Shared-element transitions between list → detail (e.g. booking row expands into booking sheet).
-- Content reveals: staggered fade+rise (8–12px) with blur-to-sharp.
-- Numbers count up when they enter view; money values animate digit-by-digit (odometer).
-- Respect `prefers-reduced-motion`: replace movement with simple fades, disable ambient gradient motion and refraction.
-- Performance: 60fps on a mid-range Android. Limit simultaneous backdrop-filter layers; avoid blur on very large scrolling areas; test and document.
+### 3.6 Motion principles
+Spring-based, calm and fast. Window open: scale 0.96→1 + fade + blur-to-sharp (260ms). Minimise: genie-lite scale into the toolbar/dock (no gimmicky distortion). Shared-element transitions list → detail. Numbers count up; money ticks like an odometer. Charts draw their line on enter. Wallpaper cross-fades (600ms) on workspace switch. Respect `prefers-reduced-motion` (fades only, no Ken Burns, no refraction) and `prefers-reduced-transparency` (opaque dark surfaces, wallpaper dimmed heavily). Keep 60fps: cap simultaneous backdrop-filter layers, avoid blur on large scrolling regions, test on a mid-range Android.
 
-### 3.6 Logo & brand
-Create a simple Krasis One wordmark and mark (SVG): "KRASIS" in refined, wide-tracked caps + a glowing ember "1" or a glass droplet/orb mark. Animated version: the orb "breathes" softly when Krasis One is thinking. Favicon, app icon (rounded square, glass orb on deep gradient), OG image.
+### 3.7 Brand
+Use the supplied **Krasis One logo** files (put them in `public/brand/`): the wordmark "Krasis." with the handwritten "one" at top right (off-white on dark), and the app icon (italic serif "K" with handwritten "one"). Use the wordmark in the menu bar, marketing nav and footer; the icon for favicon, PWA icon and loading screen. If the files aren't in the repo yet, ask me for them — do not redraw the logo. Loading/"thinking" state: the handwritten "one" subtly writes itself on (stroke-dash animation), no glow.
 
-### 3.7 Build a living style guide
-Route `/design` showing every token, the glass variants, every button state (hover/press/disabled/loading/morph), every component, motion samples, and type specimens in English, Hindi and Marathi. Build this FIRST (Phase 1) and get it perfect before building screens.
-
----
+### 3.8 Living style guide
+Route `/design`: wallpaper picker, every token, all glass variants over 3 different paintings, every button state, the desktop shell with sample windows, the agent graph, charts, tables, type specimens (EN/हिंदी/मराठी). Build this FIRST and get it perfect.
 
 ## 4. APP STRUCTURE (routes)
 
@@ -142,7 +145,7 @@ Route `/design` showing every token, the glass variants, every button state (hov
 /admin                  Internal console (lower priority, still polished)
 ```
 
-App shell: desktop = glass sidebar + content; tablet = collapsible rail; mobile = floating glass tab bar (Home, Chat, Inbox, Bookings, More) and installable PWA manifest so it can be added to the home screen and feel native.
+App shell: see §3.3 — desktop = the Gallery OS desktop (painting wallpaper, menu bar, floating windows, sidebar, toolbar, Talk-to-Krasis-One bar); tablet = single glass window; mobile = full-height glass screens + floating tab bar, installable PWA so it feels native.
 
 **Tenant switcher** (top-left) to jump between demo businesses. **Language switcher** (EN / हिं / मरा). **"Reset demo"** in a dev menu (⌘K command palette also lists every screen and demo action).
 
@@ -169,7 +172,7 @@ Numbers must be internally consistent (report totals = sum of underlying orders/
 No real LLM. Build a **scripted + rules-based simulator** in `lib/agent-sim/` that makes the chat feel genuinely intelligent:
 
 - **Intent matching** over the owner's typed message (keyword/regex + fuzzy matching, in English/Hindi/Hinglish) mapped to ~40 intents (make website, change hours, change price, add item, run offer, Diwali campaign, win back customers, spend on ads, show this week's numbers, who are my best customers, reply to reviews, pause ads, etc.).
-- Each intent runs a **scripted multi-step "agent run"** that visibly shows the agent working: a glass "thinking" capsule with the breathing orb → a live checklist of steps ticking off ("Reading your menu… Picking 3 creative styles… Estimating audience: 842 customers…") → rich result cards in chat (site preview card, campaign card, creative carousel, ad plan card, chart card, booking list card).
+- Each intent runs a **scripted multi-step "agent run"** that visibly shows the agent working: a glass "thinking" capsule (the handwritten "one" writing itself) plus a live **agent graph** of the sub-tasks → a live checklist of steps ticking off ("Reading your menu… Picking 3 creative styles… Estimating audience: 842 customers…") → rich result cards in chat (site preview card, campaign card, creative carousel, ad plan card, chart card, booking list card).
 - **Approval cards** inside chat for anything that spends money or messages customers: shows amount, audience size, preview, estimated cost; buttons **Approve / Edit / Cancel** (Liquid Glass, morphing on press). Approving triggers the simulated outcome over time (e.g. campaign "sending" progress, then results trickling in over ~20 seconds of demo time).
 - **Typing simulation:** responses stream in word-by-word at a natural speed.
 - **Voice notes:** a mic button records (or fakes) a voice note → shows waveform → shows a transcript ("मेरे cafe के लिए Sunday brunch का offer बनाओ") → agent responds in the same language.
@@ -187,7 +190,7 @@ The **customer-side agent** (front desk) is simulated the same way: customers as
 
 ### 7.1 Marketing site (`/`, `/pricing`)
 Cinematic, dark, Apple-launch-event energy. Lenis smooth scroll + GSAP:
-1. **Hero:** giant headline "Your whole growth team. In one chat." over the ambient glass gradient; a floating glass phone shows a live chat animation (owner says "Run a Sunday brunch offer" → Krasis One builds it → approval → "₹38,400 made this weekend"). CTA glass buttons: "See it in action" (→ /demo) and "Join the pilot".
+1. **Hero:** full-screen classical painting with the giant headline "Your whole growth team. In one chat." (headline in italic serif + bold sans, echoing the logo); a smoked-glass desktop window and a floating glass phone show a live chat animation; a floating glass phone shows a live chat animation (owner says "Run a Sunday brunch offer" → Krasis One builds it → approval → "₹38,400 made this weekend"). CTA glass buttons: "See it in action" (→ /demo) and "Join the pilot".
 2. **Pinned scroll story:** the phone stays pinned while the sections change around it — "It builds your website" (site assembles itself from glass tiles), "It answers your customers at 2am", "It fills your tables", "It runs your offers", "It brings regulars back", "It tells you exactly what it earned you" (odometer counting up).
 3. **Feature bento grid** in glass cards with micro-interactions on hover.
 4. **"Asks before it spends"** — trust section showing an approval card morphing to approved.
@@ -199,19 +202,19 @@ Lighthouse targets for the marketing pages: performance ≥ 90 mobile, accessibi
 
 ### 7.2 Onboarding (`/onboarding`)
 Simulates the owner's first 15 minutes as a chat-led flow inside a glass phone (mobile: full screen):
-business name → type (glass tiles) → area (map card) → hours (wheel pickers) → upload menu photo (fake upload → "Reading your menu…" → extracted items list to confirm) → upload photos → **3 brand style directions** shown as swipeable glass cards (each a mini rendered site preview) → pick one → "Building your website…" with an assembling animation → preview → **Publish** (approval) → confetti-free, tasteful "You're live" moment with the URL `embersandoak.krasisone.site` (placeholder) → connect WhatsApp (simulated steps) → trial started. Progress shown as a subtle glass progress capsule at top.
+business name → type (glass tiles) → area (map card) → hours (wheel pickers) → upload menu photo (fake upload → "Reading your menu…" → extracted items list to confirm) → upload photos → **3 brand style directions** shown as swipeable glass cards (each a mini rendered site preview) → pick one → "Building your website…" with an assembling animation → preview → **Publish** (approval) → confetti-free, tasteful "You're live" moment with the URL `emberandoak.krasis.one` (placeholder) → connect WhatsApp (simulated steps) → trial started. Progress shown as a subtle glass progress capsule at top.
 
 ### 7.3 Home (`/app/home`)
 Large title "Good evening, Arrth" (time-aware). Hero glass card: **"Krasis One made you ₹1,42,800 this week"** with odometer, measured vs estimated split, sparkline. Then: Today (bookings, orders, messages needing attention), pending approvals (swipeable cards), live activity feed ("Replied to Priya about brunch timing · 2m"), quick actions (glass icon buttons), this week's suggestion card with "Do it".
 
 ### 7.4 Chat with Krasis One (`/app/chat`)
-The heart of the product. iMessage-grade chat polish in dark glass: owner bubbles in ember-tinted glass, Krasis One bubbles in clear glass, rich cards (§6), approval cards, voice notes, image messages, suggestion chips, the breathing orb avatar, the agent's live step checklist, scroll-to-bottom glass button, long-press context menu on messages (copy, pin, "remember this").
+The heart of the product. iMessage-grade chat polish in dark glass: owner bubbles in terracotta-tinted glass, Krasis One bubbles in smoked glass, rich cards (§6), approval cards, voice notes, image messages, suggestion chips, the Krasis One icon as avatar, the agent's live step checklist, scroll-to-bottom glass button, long-press context menu on messages (copy, pin, "remember this").
 
 ### 7.5 Approvals (`/app/approvals`)
 Stack of glass cards (Wallet-style stack that fans out on tap). Each: what, why, cost, audience, preview, expiry countdown. Swipe right to approve, left to decline, tap to edit. History tab with decisions.
 
 ### 7.6 Inbox (`/app/inbox`)
-Customer conversations list (filters as segmented control: All / Bot handling / Needs you / Closed), unread dots, language tags. Conversation view: customer chat with bot replies marked by a small orb badge; "Take over" glass button morphs into "You're handling this"; quick replies; right-side (desktop) or sheet (mobile) customer panel: visits, lifetime value, tags, consent status, past orders/bookings. Show the 24-hour reply window as a subtle timer chip ("Free replies for 6h 12m").
+Customer conversations list (filters as segmented control: All / Bot handling / Needs you / Closed), unread dots, language tags. Conversation view: customer chat with bot replies marked by a small Krasis One badge; "Take over" glass button morphs into "You're handling this"; quick replies; right-side (desktop) or sheet (mobile) customer panel: visits, lifetime value, tags, consent status, past orders/bookings. Show the 24-hour reply window as a subtle timer chip ("Free replies for 6h 12m").
 
 ### 7.7 Bookings (`/app/bookings`)
 Day / Week views with glass time grid, table/resource lanes (tables for café/lounge, stylists for salon, class slots for studio), drag to reschedule (with spring physics), tap to open booking sheet, create booking sheet, no-show marking, "Today's summary" card, reminders status.
@@ -317,8 +320,8 @@ docs/                BRIEF, PLAN, DECISIONS, screenshots
 
 ## 12. BUILD PHASES
 
-**Phase 1 — Design system (the foundation; get it perfect)**
-Tokens, ambient background, Glass variants with refraction + specular, GlassButton with all states and morphs, all components in §3.4, motion presets, logo, `/design` style guide.
+**Phase 1 — Gallery OS design system (the foundation; get it perfect)**
+Wallpapers (sourced, credited, optimised), tokens, the desktop OS shell (menu bar, windows, sidebar, toolbar, Talk-to-Krasis-One bar), Glass variants, GlassButton states and morphs, all components in §3.5 including charts and the agent graph, motion presets, logo integration, `/design` style guide.
 ✅ I review `/design` on desktop + phone and approve the look before anything else.
 
 **Phase 2 — Shell, mock data, service layer**
@@ -355,8 +358,10 @@ Calm, confident, warm, short. Talks like a sharp manager, not a robot or a hype 
 - Never add a backend, database, server actions with data, or real third-party API calls in this phase.
 - Never use Apple logos, SF Symbols, bundled Apple fonts, or copy Apple/WhatsApp screens or branding.
 - Never use pure black backgrounds or pure white body text.
+- Never add glows, neon, bloom or light-emitting effects.
+- Never use a painting or image that isn't verifiably public domain (credit every wallpaper).
 - Never ship a screen that looks like a default component-library template.
-- Never let glass reduce text contrast below WCAG AA.
+- Never let glass or the painting behind it reduce text contrast below WCAG AA (test text over the brightest areas of every wallpaper).
 - Never use linear easing for UI motion or ignore reduced-motion / reduced-transparency.
 - Never show inconsistent numbers between screens.
 - Never use images of real people who didn't consent, or copyrighted characters/brands, in demo content.

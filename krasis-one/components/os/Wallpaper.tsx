@@ -1,0 +1,41 @@
+"use client";
+
+import { AnimatePresence, motion } from "motion/react";
+import { usePrefs } from "@/lib/store/prefs";
+import { defaultWallpaper, wallpaperById, wallpaperSrc } from "@/lib/wallpapers";
+import { useMounted } from "@/lib/hooks/useMounted";
+import { business } from "@/lib/mock/emberOak";
+
+export function useWallpaperId(tenant = business.id) {
+  const chosen = usePrefs((s) => s.wallpaper[tenant]);
+  const mounted = useMounted();
+  return (mounted && chosen) || defaultWallpaper;
+}
+
+/** Full-screen public-domain painting with a slow Ken Burns drift, a soft vignette and a light darkening layer. */
+export function Wallpaper() {
+  const id = useWallpaperId();
+  const wp = wallpaperById(id);
+  // Brighter paintings get a touch more darkening so smoked glass stays readable.
+  const dim = Math.min(0.34, Math.max(0.1, (wp.luminance - 0.25) * 0.55 + 0.14));
+  return (
+    <div className="k1-wallpaper" aria-hidden="true" style={{ ["--wp-dim" as string]: dim.toFixed(2) }}>
+      <AnimatePresence initial={false}>
+        <motion.div key={wp.id} className="absolute inset-0" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            className="k1-wallpaper__img"
+            src={wallpaperSrc(wp.id, 1440)}
+            srcSet={`${wallpaperSrc(wp.id, 828)} 828w, ${wallpaperSrc(wp.id, 1440)} 1440w, ${wallpaperSrc(wp.id, 2560)} 2560w`}
+            sizes="100vw"
+            alt=""
+            decoding="async"
+            fetchPriority="high"
+            style={{ backgroundImage: `url(${wp.lqip})`, backgroundSize: "cover" }}
+          />
+        </motion.div>
+      </AnimatePresence>
+      <div className="k1-wallpaper__shade" />
+    </div>
+  );
+}

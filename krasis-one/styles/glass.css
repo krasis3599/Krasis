@@ -1,0 +1,133 @@
+/* ──────────────────────────────────────────────────────────────────────────
+   Smoked glass material (Gallery OS)
+   rgba(14,14,16,.55–.72) + blur 24–36px + saturate 140–170%, a 1px hairline with a
+   brighter top edge (light from above), large soft dark shadow. No glow, ever.
+   ────────────────────────────────────────────────────────────────────────── */
+
+.glass {
+  --g-a: 0.62;
+  --g-blur: 30px;
+  --g-sat: 1.6;
+  --g-edge: 0.1;
+  --g-top: 0.18;
+  --g-spec: 0.05;
+  --g-shadow: 0 30px 80px rgb(0 0 0 / 0.45), 0 2px 6px rgb(0 0 0 / 0.3);
+  position: relative;
+  isolation: isolate;
+  border-radius: var(--g-radius, var(--k1-r-card));
+  background: rgb(14 14 16 / var(--g-a));
+  -webkit-backdrop-filter: blur(var(--g-blur)) saturate(var(--g-sat));
+  backdrop-filter: blur(var(--g-blur)) saturate(var(--g-sat));
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / var(--g-edge)),
+    inset 0 1px 0 0 rgb(255 255 255 / var(--g-top)),
+    var(--g-shadow);
+  transition: background-color var(--k1-dur-micro) var(--k1-ease-out), box-shadow var(--k1-dur-micro) var(--k1-ease-out);
+}
+
+/* Subtle edge refraction (Chromium only; the painting bends slightly at the rim) */
+html[data-refract="on"] .glass[data-refract]:not([data-lens="off"]) {
+  -webkit-backdrop-filter: var(--lens, blur(0px)) blur(var(--g-blur)) saturate(var(--g-sat));
+  backdrop-filter: var(--lens, blur(0px)) blur(var(--g-blur)) saturate(var(--g-sat));
+}
+
+/* Specular sheen — reflection, not glow: ≤6% white following the pointer */
+.glass::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(60% 90% at var(--mx, 30%) var(--my, -20%), rgb(255 255 255 / var(--g-spec)), transparent 70%);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--k1-dur-std) var(--k1-ease-out);
+  z-index: 1;
+}
+.glass > * { position: relative; z-index: 2; }
+.glass[data-specular]:hover::after,
+.glass[data-specular][data-pressed]::after { opacity: 1; }
+.glass[data-specular][data-pressed]::after { --g-spec: 0.03; }
+.glass[data-interactive]:hover { --g-a: 0.52; --g-edge: 0.14; --g-top: 0.24; }
+
+/* ── Variants ─────────────────────────────────────────────
+   window: big app windows · sidebar: inside windows · panel/popover/pill/toolbar */
+.glass[data-variant="window"], .glass[data-variant="regular"] { --g-a: 0.56; --g-blur: 30px; --g-sat: 1.65; }
+.glass[data-variant="thick"], .glass[data-variant="popover"] { --g-a: 0.74; --g-blur: 36px; --g-shadow: 0 24px 64px rgb(0 0 0 / 0.55), 0 2px 6px rgb(0 0 0 / 0.35); }
+.glass[data-variant="thin"], .glass[data-variant="panel"] { --g-a: 0.5; --g-blur: 24px; --g-shadow: 0 10px 30px rgb(0 0 0 / 0.3); }
+.glass[data-variant="toolbar"], .glass[data-variant="pill"] { --g-a: 0.64; --g-blur: 28px; --g-shadow: 0 16px 40px rgb(0 0 0 / 0.4), 0 1px 3px rgb(0 0 0 / 0.3); }
+.glass[data-variant="clear"] { --g-a: 0.38; --g-blur: 18px; }
+.glass[data-variant="accent"] {
+  --g-edge: 0.12; --g-top: 0.32; --g-spec: 0.1;
+  background: rgb(242 104 60 / 0.9);
+  --g-shadow: 0 6px 16px rgb(0 0 0 / 0.3), 0 1px 2px rgb(0 0 0 / 0.3);
+}
+.glass[data-variant="accent"][data-interactive]:hover, .glass[data-variant="accent"]:hover { background: rgb(246 118 76 / 0.94); }
+.glass[data-variant="danger"] { background: rgb(120 40 30 / 0.7); }
+
+/* Extra tint behind text when sitting over a bright painting */
+.glass[data-legible] { --g-a: 0.72; }
+
+/* Reduced transparency → opaque dark surfaces */
+@media (prefers-reduced-transparency: reduce) {
+  .glass { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; background: var(--k1-canvas-3); }
+  .glass[data-variant="accent"] { background: var(--k1-accent); }
+  .k1-wallpaper { opacity: 0.25; }
+}
+html[data-transparency="reduced"] .glass { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; background: var(--k1-canvas-3); }
+html[data-transparency="reduced"] .glass[data-variant="accent"] { background: var(--k1-accent); }
+html[data-transparency="reduced"] .k1-wallpaper { opacity: 0.25; }
+
+/* ── Content inside windows: quiet insets, no extra blur ── */
+.k1-surface {
+  background: rgb(255 255 255 / 0.035);
+  border-radius: var(--k1-r-card);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.07);
+}
+.k1-surface-2 { background: rgb(255 255 255 / 0.05); border-radius: 10px; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.06); }
+.k1-row:hover { background: rgb(255 255 255 / 0.045); }
+
+/* ── Wallpaper ───────────────────────────────────────────── */
+.k1-wallpaper { position: fixed; inset: 0; z-index: -1; overflow: hidden; background: var(--k1-canvas); }
+.k1-wallpaper__img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; animation: k1-kenburns 60s var(--k1-ease-out) infinite alternate; transform-origin: 50% 45%; }
+.k1-wallpaper__shade { position: absolute; inset: 0; background: radial-gradient(120% 90% at 50% 35%, rgb(8 8 10 / 0.08) 30%, rgb(8 8 10 / 0.55) 100%), rgb(8 8 10 / var(--wp-dim, 0.16)); }
+@keyframes k1-kenburns { from { transform: scale(1); } to { transform: scale(1.04); } }
+html[data-motion="reduced"] .k1-wallpaper__img, html[data-hidden] .k1-wallpaper__img { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) { .k1-wallpaper__img { animation: none; } }
+
+/* ── Skeleton shimmer in glass ───────────────────────────── */
+.k1-shimmer { position: relative; overflow: hidden; background: rgb(255 255 255 / 0.05); }
+.k1-shimmer::after {
+  content: ""; position: absolute; inset: 0; transform: translateX(-100%);
+  background: linear-gradient(100deg, transparent 20%, rgb(255 255 255 / 0.06) 50%, transparent 80%);
+  animation: k1-shimmer 1.6s var(--k1-ease-out) infinite;
+}
+@keyframes k1-shimmer { to { transform: translateX(100%); } }
+
+.k1-btn-primary { text-shadow: none; }
+
+/* ── Popover / menu entrance ─────────────────────────────── */
+@keyframes k1-pop-in { from { opacity: 0; transform: scale(0.96) translateY(-3px); filter: blur(3px); } to { opacity: 1; transform: none; filter: none; } }
+@keyframes k1-pop-out { to { opacity: 0; transform: scale(0.98); } }
+.k1-pop { transform-origin: var(--radix-popover-content-transform-origin, var(--radix-context-menu-content-transform-origin, var(--radix-tooltip-content-transform-origin, var(--radix-dropdown-menu-content-transform-origin, center)))); }
+.k1-pop[data-state="open"], .k1-pop[data-state="delayed-open"], .k1-pop[data-state="instant-open"] { animation: k1-pop-in 260ms var(--k1-ease-out) both; }
+.k1-pop[data-state="closed"] { animation: k1-pop-out 140ms var(--k1-ease-out) both; }
+html[data-motion="reduced"] .k1-pop[data-state] { animation-name: k1-fade; animation-duration: 140ms; }
+@keyframes k1-fade { from { opacity: 0; } }
+
+/* Status dot — flat, gently breathing opacity (no glow) */
+@keyframes k1-dot { 50% { opacity: 0.45; } }
+.k1-live-dot { width: 6px; height: 6px; border-radius: 999px; background: var(--k1-success); animation: k1-dot 2.4s ease-in-out infinite; }
+html[data-motion="reduced"] .k1-live-dot { animation: none; }
+
+/* "one" writes itself on (thinking state) */
+@keyframes k1-write { from { stroke-dashoffset: var(--len, 400); } to { stroke-dashoffset: 0; } }
+@keyframes k1-breathe { from { opacity: 0.55; } to { opacity: 1; } }
+html[data-motion="reduced"] [class*="k1-breathe"] { animation: none !important; }
+
+/* Thin scrollbars inside windows */
+.k1-scroll { scrollbar-width: thin; scrollbar-color: rgb(255 255 255 / 0.14) transparent; }
+
+/* Agent avatar "thinking": the handwritten "one" is revealed left → right, then rests and repeats */
+.k1-write-mask { left: 60%; top: 42%; width: 37%; height: 17%; background: #121213; transform-origin: 100% 50%; animation: k1-write-on 1.8s var(--k1-ease-out) infinite; }
+@keyframes k1-write-on { 0% { transform: scaleX(1); } 55% { transform: scaleX(0); } 85% { transform: scaleX(0); opacity: 1; } 100% { transform: scaleX(0); opacity: 0; } }
+html[data-motion="reduced"] .k1-write-mask { animation: none; display: none; }
