@@ -27,7 +27,8 @@ export class GeminiError extends Error {
 }
 
 /** Shape check for a Google AI Studio key. */
-export const looksLikeGeminiKey = (k: string) => /^AIza[A-Za-z0-9_-]{30,}$/.test(k.trim());
+/** Google AI Studio keys: the older "AIza…" form and the newer "AQ.…" form. */
+export const looksLikeGeminiKey = (k: string) => /^(AIza[A-Za-z0-9_-]{30,}|AQ\.[A-Za-z0-9_-]{30,})$/.test(k.trim());
 
 async function call(url: string, key: string, init?: RequestInit): Promise<Response> {
   const res = await fetch(url, { ...init, headers: { "content-type": "application/json", "x-goog-api-key": key, ...(init?.headers ?? {}) } });

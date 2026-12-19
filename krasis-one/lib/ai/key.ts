@@ -38,4 +38,5 @@ export const hasLiveBrain = () => {
 
 /** Shape check only: catches pasted junk before a request goes out. */
 export const looksLikeKey = (k: string) => /^sk-ant-[A-Za-z0-9_-]{20,}$/.test(k.trim()) || isGeminiKey(k);
-export const isGeminiKey = (k: string) => /^AIza[A-Za-z0-9_-]{30,}$/.test(k.trim());
+/** Google AI Studio keys: the older "AIza…" form and the newer "AQ.…" form. */
+export const isGeminiKey = (k: string) => /^(AIza[A-Za-z0-9_-]{30,}|AQ\.[A-Za-z0-9_-]{30,})$/.test(k.trim());

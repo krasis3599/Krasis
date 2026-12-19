@@ -35,7 +35,7 @@ export function BrainForm({ compact, onSaved }: { compact?: boolean; onSaved?: (
   const toast = useToast();
   const connected = mounted && Boolean(apiKey) && !invalid;
   const server = useServerBrain();
-  const err = draft && !looksLikeKey(draft) ? "That doesn't look like a Gemini key (starts with AIza) or an Anthropic key (starts with sk-ant-)." : undefined;
+  const err = draft && !looksLikeKey(draft) ? "That doesn't look like a Gemini key (starts with AQ. or AIza) or an Anthropic key (starts with sk-ant-)." : undefined;
 
   const save = () => {
     if (!looksLikeKey(draft)) return;
@@ -70,7 +70,7 @@ export function BrainForm({ compact, onSaved }: { compact?: boolean; onSaved?: (
           type={show ? "text" : "password"}
           autoComplete="off"
           spellCheck={false}
-          placeholder="AIza… or sk-ant-…"
+          placeholder="AQ.… / AIza… or sk-ant-…"
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
           error={err}

@@ -66,3 +66,16 @@ describe("Gemini adapter", () => {
     expect(calls[1]!.url).toContain("/models/gemini-9-flash:streamGenerateContent");
   });
 });
+
+describe("Gemini key formats", () => {
+  it("accepts both AI Studio key forms and rejects other text", async () => {
+    const { looksLikeGeminiKey } = await import("./gemini");
+    const { isGeminiKey, looksLikeKey } = await import("./key");
+    for (const k of ["AQ." + "x".repeat(46), "AIza" + "y".repeat(35)]) {
+      expect(looksLikeGeminiKey(k)).toBe(true);
+      expect(isGeminiKey(k)).toBe(true);
+      expect(looksLikeKey(k)).toBe(true);
+    }
+    for (const k of ["AQ.short", "hello world", "sk-ant-"]) expect(isGeminiKey(k)).toBe(false);
+  });
+});
