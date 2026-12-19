@@ -93,7 +93,8 @@
     var cfg = K.config;
     var links = ["Work", "Services", "Pricing", "About", "FAQ", "Contact"].map(function (l) {
       return '<a href="' + K.link(l.toLowerCase()) + '">' + l + "</a>";
-    }).join("") + '<a href="' + K.link("book") + '">Book now</a>';
+    }).join("") + '<a href="' + K.link("web-design-pune") + '">Web design in Pune</a>' +
+      '<a href="' + K.link("book") + '">Book now</a>';
     // Compact footer (Home): the final CTA section already carries the headline
     return '<footer class="footer' + (compact ? " footer--compact" : "") + '" data-footer>' +
       '<div class="container">' +

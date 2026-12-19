@@ -84,12 +84,18 @@ const BODY = {
   about: () => `<h1>About</h1><h2>Overview</h2>` + p(copy.about.overview) + `<h2>Our Mission</h2>` + p(copy.about.mission) +
     `<h2>Vision</h2>` + p(copy.vision) + `<h2>Who you'll work with</h2>` + p(copy.why.principles[1]),
   faq: () => `<h1>${esc(copy.faq.title)}</h1>` + p(copy.faq.lead) + faq(),
+  pune: () => `<h1>${esc(copy.pune.title)}</h1>` + p(copy.pune.lead) +
+    `<h2>${esc(copy.pune.whoTitle)}</h2>` + copy.pune.who.map((w) => `<h3>${esc(w.t)}</h3>${p(w.d)}`).join("") +
+    `<h2>${esc(copy.pune.costTitle)}</h2>` + p(copy.pune.cost) +
+    `<h2>${esc(copy.pune.whyTitle)}</h2>` + list(copy.pune.why) +
+    `<h2>Questions from Pune</h2>` + copy.pune.faq.map((it) => `<h3>${esc(it.q)}</h3>${p(it.a)}`).join("") + contact(),
   contact: () => `<h1>${esc(copy.cta.title)}</h1>` + contact() + p(config.replyLine + "."),
   notfound: () => `<h1>404</h1>` + p(copy.notFound)
 };
 
 const navLinks = () =>
-  `<nav aria-label="Site pages"><ul>${copy.nav.map((n) => `<li><a href="${href(n.route)}">${esc(n.label)}</a></li>`).join("")}</ul></nav>`;
+  `<nav aria-label="Site pages"><ul>${copy.nav.map((n) => `<li><a href="${href(n.route)}">${esc(n.label)}</a></li>`).join("")}` +
+  `<li><a href="${href(seo.pune.path)}">Web design in Pune</a></li></ul></nav>`;
 
 // ---------- Per-page structured data (JSON-LD) ----------
 const STUDIO = { "@id": SITE + "/#studio" };
@@ -173,6 +179,20 @@ const LD = {
       mainEntity: faqItems().map((it) => ({ "@type": "Question", name: it.q, acceptedAnswer: { "@type": "Answer", text: it.a } }))
     }),
     crumbs("faq", "FAQ")
+  ],
+  pune: () => [
+    webPage("pune", "WebPage", { mainEntity: { "@id": pageUrl("pune") + "#service" } }), crumbs("pune", "Web design in Pune"),
+    {
+      "@type": "Service", "@id": pageUrl("pune") + "#service",
+      name: "Website design and development in Pune", serviceType: "Website design and development",
+      description: copy.pune.lead, provider: STUDIO, url: pageUrl("pune"),
+      areaServed: [{ "@type": "City", name: "Pune" }, { "@type": "State", name: "Maharashtra" }],
+      offers: QUOTE.packages.map((pk) => ({ "@type": "Offer", name: pk.name + " website", price: String(pk.price), priceCurrency: "INR", url: SITE + "/pricing/" }))
+    },
+    {
+      "@type": "FAQPage", "@id": pageUrl("pune") + "#faq", isPartOf: { "@id": pageUrl("pune") + "#webpage" },
+      mainEntity: copy.pune.faq.map((it) => ({ "@type": "Question", name: it.q, acceptedAnswer: { "@type": "Answer", text: it.a } }))
+    }
   ],
   contact: () => [webPage("contact", "ContactPage", { mainEntity: STUDIO }), crumbs("contact", "Contact")],
   notfound: () => null

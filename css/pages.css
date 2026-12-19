@@ -442,3 +442,8 @@
 .faq-item__n { padding-top: 0.55em; }
 .faq-item__q { color: var(--text); max-width: 26ch; }
 .faq-item__a { margin-top: 16px; max-width: 62ch; }
+
+/* ======================= WEB DESIGN IN PUNE ======================= */
+.pune-cost { padding-top: 28px; max-width: 40ch; color: var(--text); }
+.faq-group .practice { margin-top: 20px; }
+@media (min-width: 1024px) { .faq-group .practice { margin-top: 0; } }

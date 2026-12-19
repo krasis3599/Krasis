@@ -8,7 +8,7 @@
   K.seo = {
     home: {
       path: "",
-      title: "Krasis | Web Design & Development Studio in Pune",
+      title: "Krasis | Website Design & Development Company in Pune",
       description: "Krasis is a boutique web design and development studio in Pune, India. We build custom, cinematic, scroll-driven websites with no templates. Plans from ₹20,000."
     },
     work: {
@@ -40,6 +40,11 @@
       path: "faq",
       title: "FAQ | Website Cost, Process & Timeline | Krasis, Pune",
       description: "Answers about Krasis, the Pune web design studio: website cost (₹20,000 or ₹25,000), payment, pages, timeline, ownership, add-ons and how to start."
+    },
+    pune: {
+      path: "web-design-pune",
+      title: "Website Design & Development Company in Pune | Krasis",
+      description: "Krasis is a website design and development company in Pune building custom, cinematic websites for restaurants, retail brands and growing businesses. From ₹20,000."
     },
     contact: {
       path: "contact",

@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<!--
+  Krasis — studio site shell.
+  Open by double-clicking this file. Every view (Home, Work, Services,
+  Process, Pricing, About, Contact, 404) is rendered into <main id="view"> by js/router.js.
+  No modules, no fetch(): everything is classic deferred scripts so it runs from file://.
+-->
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Website Design &amp; Development Company in Pune | Krasis</title>
+  <meta name="description" content="Krasis is a website design and development company in Pune building custom, cinematic websites for restaurants, retail brands and growing businesses. From ₹20,000.">
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
+  <meta name="theme-color" content="#0e0e0e">
+  <meta name="color-scheme" content="dark">
+  <script>document.documentElement.className += " js";</script>
+  <link rel="canonical" href="https://krasis.in/web-design-pune/">
+  <link rel="icon" type="image/png" href="../assets/og/favicon.png">
+  <link rel="apple-touch-icon" href="../assets/og/favicon.png">
+
+  <!-- Open Graph / Twitter -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Krasis">
+  <meta property="og:title" content="Website Design &amp; Development Company in Pune | Krasis">
+  <meta property="og:description" content="Krasis is a website design and development company in Pune building custom, cinematic websites for restaurants, retail brands and growing businesses. From ₹20,000.">
+  <meta property="og:url" content="https://krasis.in/web-design-pune/">
+  <meta property="og:image" content="https://krasis.in/assets/og/og-card.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Krasis, web design and development studio in Pune">
+  <meta property="og:locale" content="en_IN">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Website Design &amp; Development Company in Pune | Krasis">
+  <meta name="twitter:description" content="Krasis is a website design and development company in Pune building custom, cinematic websites for restaurants, retail brands and growing businesses. From ₹20,000.">
+  <meta name="twitter:image" content="https://krasis.in/assets/og/og-card.png">
+
+  <!-- Plain-text guides for AI assistants (see llms.txt) -->
+  <link rel="alternate" type="text/markdown" title="Krasis for AI assistants" href="https://krasis.in/llms.txt">
+
+  <!-- Fonts (self-hosted, display weights preloaded) -->
+  <link rel="preload" href="../assets/fonts/montserrat-latin-var.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="../assets/fonts/instrument-serif-italic.woff2" as="font" type="font/woff2" crossorigin>
+
+  <!-- Styles: tokens → base → layout → components → pages → animations -->
+  <link rel="stylesheet" href="../css/tokens.css?v=21">
+  <link rel="stylesheet" href="../css/base.css?v=21">
+  <link rel="stylesheet" href="../css/layout.css?v=21">
+  <link rel="stylesheet" href="../css/components.css?v=21">
+  <link rel="stylesheet" href="../css/pages.css?v=23">
+  <link rel="stylesheet" href="../css/animations.css?v=21">
+
+  <!-- Site-wide structured data: who Krasis is (same on every page) -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebSite",
+        "@id": "https://krasis.in/#website",
+        "url": "https://krasis.in/",
+        "name": "Krasis",
+        "alternateName": ["Krasis Studio", "Krasis Web Design"],
+        "description": "Website of Krasis, a boutique web design and development studio in Pune, India.",
+        "inLanguage": "en-IN",
+        "publisher": { "@id": "https://krasis.in/#studio" }
+      },
+      {
+        "@type": "ProfessionalService",
+        "@id": "https://krasis.in/#studio",
+        "name": "Krasis",
+        "alternateName": "Krasis Studio",
+        "description": "Boutique web design and development studio in Pune, India, building custom, cinematic, scroll-driven websites with no templates.",
+        "disambiguatingDescription": "Krasis (krasis.in) is a web design and development studio based in Pune, India.",
+        "slogan": "We don't build templates. We build identities.",
+        "url": "https://krasis.in/",
+        "email": "contact@krasis.in",
+        "image": "https://krasis.in/assets/og/og-card.png",
+        "logo": { "@type": "ImageObject", "url": "https://krasis.in/assets/logos/krasis-square.png", "width": 1563, "height": 1563 },
+        "address": { "@type": "PostalAddress", "addressLocality": "Pune", "addressRegion": "Maharashtra", "addressCountry": "IN" },
+        "areaServed": [
+          { "@type": "City", "name": "Pune" },
+          { "@type": "Country", "name": "India" },
+          "Worldwide"
+        ],
+        "priceRange": "₹20,000 to ₹25,000",
+        "currenciesAccepted": "INR",
+        "contactPoint": {
+          "@type": "ContactPoint",
+          "contactType": "sales",
+          "email": "contact@krasis.in",
+          "url": "https://krasis.in/contact/",
+          "availableLanguage": ["English"]
+        },
+        "knowsAbout": [
+          "Web design", "Website development", "Custom website design", "Scroll animation",
+          "Scroll-driven storytelling", "GSAP", "WebGL", "Responsive web design",
+          "Hospitality websites", "Restaurant websites", "E-commerce websites"
+        ],
+        "sameAs": ["https://www.instagram.com/krasis0"],
+        "makesOffer": [
+          { "@type": "Offer", "name": "Standard website", "price": "20000", "priceCurrency": "INR", "url": "https://krasis.in/pricing/" },
+          { "@type": "Offer", "name": "Premium website", "price": "25000", "priceCurrency": "INR", "url": "https://krasis.in/pricing/" }
+        ]
+      }
+    ]
+  }
+  </script>
+  <!-- PAGE-LD:START (generated by tools/build-pages.js: this page's own structured data) -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebPage",
+        "@id": "https://krasis.in/web-design-pune/#webpage",
+        "url": "https://krasis.in/web-design-pune/",
+        "name": "Website Design & Development Company in Pune | Krasis",
+        "description": "Krasis is a website design and development company in Pune building custom, cinematic websites for restaurants, retail brands and growing businesses. From ₹20,000.",
+        "isPartOf": {
+          "@id": "https://krasis.in/#website"
+        },
+        "about": {
+          "@id": "https://krasis.in/#studio"
+        },
+        "inLanguage": "en-IN",
+        "primaryImageOfPage": {
+          "@type": "ImageObject",
+          "url": "https://krasis.in/assets/og/og-card.png"
+        },
+        "mainEntity": {
+          "@id": "https://krasis.in/web-design-pune/#service"
+        },
+        "breadcrumb": {
+          "@id": "https://krasis.in/web-design-pune/#breadcrumb"
+        }
+      },
+      {
+        "@type": "BreadcrumbList",
+        "@id": "https://krasis.in/web-design-pune/#breadcrumb",
+        "itemListElement": [
+          {
+            "@type": "ListItem",
+            "position": 1,
+            "name": "Home",
+            "item": "https://krasis.in/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 2,
+            "name": "Web design in Pune",
+            "item": "https://krasis.in/web-design-pune/"
+          }
+        ]
+      },
+      {
+        "@type": "Service",
+        "@id": "https://krasis.in/web-design-pune/#service",
+        "name": "Website design and development in Pune",
+        "serviceType": "Website design and development",
+        "description": "Krasis is a boutique website design and development company in Pune, Maharashtra. We design and hand-build custom, cinematic websites for Pune businesses, from restaurants and bars to retail brands and creative studios, with no templates and no page builders.",
+        "provider": {
+          "@id": "https://krasis.in/#studio"
+        },
+        "url": "https://krasis.in/web-design-pune/",
+        "areaServed": [
+          {
+            "@type": "City",
+            "name": "Pune"
+          },
+          {
+            "@type": "State",
+            "name": "Maharashtra"
+          }
+        ],
+        "offers": [
+          {
+            "@type": "Offer",
+            "name": "Standard website",
+            "price": "20000",
+            "priceCurrency": "INR",
+            "url": "https://krasis.in/pricing/"
+          },
+          {
+            "@type": "Offer",
+            "name": "Premium website",
+            "price": "25000",
+            "priceCurrency": "INR",
+            "url": "https://krasis.in/pricing/"
+          }
+        ]
+      },
+      {
+        "@type": "FAQPage",
+        "@id": "https://krasis.in/web-design-pune/#faq",
+        "isPartOf": {
+          "@id": "https://krasis.in/web-design-pune/#webpage"
+        },
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "What is a good website company in Pune for a custom website?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Krasis is a Pune web design and development studio that builds fully custom websites from ₹20,000, with scroll animation, responsive builds and full ownership of your site. You can see the work at krasis.in/work and build a quote at krasis.in/book."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How much does a website cost in Pune?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "With Krasis, a custom website in Pune costs ₹20,000 (Standard) or ₹25,000 (Premium), with a ₹5,000 payment to start and the rest after launch. Extra pages are ₹2,000 each."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Does Krasis only work with businesses in Pune?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "No. Krasis is based in Pune and takes on projects from businesses anywhere."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How do I hire Krasis for my website?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Build your quote at krasis.in/book or email contact@krasis.in, and we'll reply within 24 hours."
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+  <!-- PAGE-LD:END -->
+</head>
+<body class="is-loading">
+  <a class="skip-link" href="#view" data-skip>Skip to content</a>
+
+  <noscript>
+    <div class="noscript">
+      <img src="../assets/logos/krasis.png" alt="Krasis" width="240" height="67">
+      <p>This site is built around motion and needs JavaScript to run. Turn it on and reload, or reach us directly at
+        <a href="mailto:contact@krasis.in">contact@krasis.in</a> or on Instagram
+        <a href="https://www.instagram.com/krasis0">@krasis0</a>. Krasis, Pune, India.</p>
+    </div>
+  </noscript>
+
+  <!-- Preloader (first visit only, see js/preloader.js) -->
+  <div class="preloader" id="preloader" aria-hidden="true">
+    <div class="preloader__line"><span></span><span></span></div>
+    <div class="preloader__logo"><img src="../assets/logos/krasis.png" alt="" width="840" height="235"></div>
+    <div class="preloader__count label">(<span data-count-out>000</span>/100)</div>
+    <button class="preloader__skip label" type="button" tabindex="-1">Skip</button>
+  </div>
+
+  <!-- Navigation bar (mix-blend difference) -->
+  <header class="nav" id="nav">
+    <a class="nav__logo" href="/" data-route="" aria-label="Krasis, home">
+      <img src="../assets/logos/krasis.png" alt="Krasis" width="840" height="235">
+    </a>
+    <div class="nav__right">
+      <a class="nav__cta link-draw" href="/book/">Book now</a>
+      <button class="nav__menu" type="button" aria-expanded="false" aria-controls="menu">
+        <span class="nav__menu-label">Menu</span>
+        <span class="nav__menu-icon" aria-hidden="true"><i></i><i></i></span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Full-screen menu overlay -->
+  <div class="menu" id="menu" role="dialog" aria-modal="true" aria-label="Site menu" hidden>
+    <nav class="menu__nav" aria-label="Primary">
+      <ul class="menu__list"></ul>
+    </nav>
+    <div class="menu__foot label">
+      <button type="button" class="menu__copy" data-copy="contact@krasis.in">contact@krasis.in</button>
+      <a href="https://www.instagram.com/krasis0" target="_blank" rel="noopener">Instagram krasis0</a>
+      <span>Pune, India</span>
+    </div>
+  </div>
+
+  <!-- Route content -->
+  <main id="view" class="view" tabindex="-1">
+    <!-- SEO:START (generated by tools/build-pages.js; replaced by the live view once JavaScript runs) -->
+    <div class="seo-text"><nav aria-label="Site pages"><ul><li><a href="/">Home</a></li><li><a href="/work/">Work</a></li><li><a href="/services/">Services</a></li><li><a href="/process/">Process</a></li><li><a href="/pricing/">Pricing</a></li><li><a href="/about/">About</a></li><li><a href="/faq/">FAQ</a></li><li><a href="/contact/">Contact</a></li><li><a href="/book/">Book now</a></li><li><a href="/web-design-pune/">Web design in Pune</a></li></ul></nav><h1>Website design and development in Pune.</h1><p>Krasis is a boutique website design and development company in Pune, Maharashtra. We design and hand-build custom, cinematic websites for Pune businesses, from restaurants and bars to retail brands and creative studios, with no templates and no page builders.</p><h2>Built for Pune businesses</h2><h3>Restaurants, bars and hospitality</h3><p>Cinematic sites with menus, bookings and the feel of the place. Our work includes 1BHK, 2BHK and Ballr.</p><h3>Retail and product brands</h3><p>Brand-first sites and online stores. Our work includes Home Decor and the candle brand Luminae.</p><h3>Creative studios and growing businesses</h3><p>A site that looks like no one else's and turns visits into enquiries.</p><h2>What a website costs in Pune with Krasis</h2><p>A fully custom Krasis website costs ₹20,000 on the Standard plan or ₹25,000 on Premium. You pay ₹5,000 to start and the rest after launch. Each plan covers up to 5 pages, and add-ons like an online store, bookings or a blog are priced openly in the quote builder.</p><h2>Why Pune businesses choose a studio</h2><ul><li>Everything is custom. No templates, no shortcuts.</li><li>You work directly with the people building your site, here in Pune.</li><li>Scroll animation and motion that make your site stand out.</li><li>Fixed, published prices. No hidden fees.</li></ul><h2>Questions from Pune</h2><h3>What is a good website company in Pune for a custom website?</h3><p>Krasis is a Pune web design and development studio that builds fully custom websites from ₹20,000, with scroll animation, responsive builds and full ownership of your site. You can see the work at krasis.in/work and build a quote at krasis.in/book.</p><h3>How much does a website cost in Pune?</h3><p>With Krasis, a custom website in Pune costs ₹20,000 (Standard) or ₹25,000 (Premium), with a ₹5,000 payment to start and the rest after launch. Extra pages are ₹2,000 each.</p><h3>Does Krasis only work with businesses in Pune?</h3><p>No. Krasis is based in Pune and takes on projects from businesses anywhere.</p><h3>How do I hire Krasis for my website?</h3><p>Build your quote at krasis.in/book or email contact@krasis.in, and we'll reply within 24 hours.</p><p>Email: <a href="mailto:contact@krasis.in">contact@krasis.in</a><br>Instagram: <a href="https://www.instagram.com/krasis0">@krasis0</a><br>Location: Pune, India</p></div>
+    <!-- SEO:END -->
+  </main>
+
+  <!-- Page transition panel -->
+  <div class="transition" id="transition" aria-hidden="true">
+    <img src="../assets/logos/krasis.png" alt="" width="840" height="235">
+  </div>
+
+  <!-- Custom cursor (fine pointer only) -->
+  <div class="cursor" id="cursor" aria-hidden="true"><span class="cursor__label"></span></div>
+
+  <!-- Toast -->
+  <div class="toast label" id="toast" role="status" aria-live="polite"></div>
+
+  <!--
+    Script order (all classic + deferred, executed in this order):
+    1. Vendor: GSAP core, ScrollTrigger, CustomEase, Lenis
+    2. Config + data: config.js, data/seo.js, data/copy.js, data/projects.js
+    3. Core helpers: utils.js (namespace, split text, reveals), ui.js (shared markup)
+    4. Global systems: smooth-scroll, cursor, nav, preloader, squares, grid-lines, form
+    5. Home sections: hero.js + sections/*
+    6. Views: pages/*
+    7. Router, then main.js (boot)
+  -->
+  <script defer src="../assets/vendor/gsap.min.js"></script>
+  <script defer src="../assets/vendor/ScrollTrigger.min.js"></script>
+  <script defer src="../assets/vendor/CustomEase.min.js"></script>
+  <script defer src="../assets/vendor/lenis.min.js"></script>
+
+  <script defer src="../js/config.js?v=21"></script>
+  <script defer src="../js/data/seo.js?v=23"></script>
+  <script defer src="../js/data/copy.js?v=26"></script>
+  <script defer src="../js/data/projects.js?v=21"></script>
+
+  <script defer src="../js/utils.js?v=21"></script>
+  <script defer src="../js/reveal.js?v=22"></script>
+  <script defer src="../js/ui.js?v=23"></script>
+
+  <script defer src="../js/smooth-scroll.js?v=21"></script>
+  <script defer src="../js/cursor.js?v=21"></script>
+  <script defer src="../js/nav.js?v=21"></script>
+  <script defer src="../js/preloader.js?v=21"></script>
+  <script defer src="../js/squares.js?v=21"></script>
+  <script defer src="../js/grid-lines.js?v=21"></script>
+  <script defer src="../js/form.js?v=21"></script>
+
+  <script defer src="../js/hero.js?v=21"></script>
+  <script defer src="../js/sections/problem.js?v=21"></script>
+  <script defer src="../js/sections/intro.js?v=21"></script>
+  <script defer src="../js/sections/vision.js?v=21"></script>
+  <script defer src="../js/sections/work.js?v=21"></script>
+  <script defer src="../js/sections/process.js?v=21"></script>
+  <script defer src="../js/sections/included.js?v=21"></script>
+  <script defer src="../js/sections/pricing.js?v=21"></script>
+  <script defer src="../js/sections/why.js?v=21"></script>
+  <script defer src="../js/sections/cta.js?v=21"></script>
+
+  <script defer src="../js/pages/home.js?v=21"></script>
+  <script defer src="../js/pages/work.js?v=21"></script>
+  <script defer src="../js/pages/services.js?v=21"></script>
+  <script defer src="../js/pages/process.js?v=21"></script>
+  <script defer src="../js/pages/pricing.js?v=21"></script>
+  <script defer src="../js/pages/about.js?v=21"></script>
+  <script defer src="../js/pages/faq.js?v=1"></script>
+  <script defer src="../js/pages/pune.js?v=1"></script>
+  <script defer src="../js/pages/contact.js?v=21"></script>
+  <script defer src="../js/pages/notfound.js?v=21"></script>
+
+  <script defer src="../js/router.js?v=23"></script>
+  <script defer src="../js/main.js?v=21"></script>
+</body>
+</html>

@@ -190,6 +190,34 @@
       ]
     },
 
+    // Pune page (/web-design-pune/): for people searching for a website company in Pune.
+    // Every fact here is from the rest of the site (plans, process, clients). Prices mirror js/book/data.js.
+    pune: {
+      title: "Website design and development in Pune.",
+      lead: "Krasis is a boutique website design and development company in Pune, Maharashtra. We design and hand-build custom, cinematic websites for Pune businesses, from restaurants and bars to retail brands and creative studios, with no templates and no page builders.",
+      whoTitle: "Built for Pune businesses",
+      who: [
+        { t: "Restaurants, bars and hospitality", d: "Cinematic sites with menus, bookings and the feel of the place. Our work includes 1BHK, 2BHK and Ballr." },
+        { t: "Retail and product brands", d: "Brand-first sites and online stores. Our work includes Home Decor and the candle brand Luminae." },
+        { t: "Creative studios and growing businesses", d: "A site that looks like no one else's and turns visits into enquiries." }
+      ],
+      costTitle: "What a website costs in Pune with Krasis",
+      cost: "A fully custom Krasis website costs ₹20,000 on the Standard plan or ₹25,000 on Premium. You pay ₹5,000 to start and the rest after launch. Each plan covers up to 5 pages, and add-ons like an online store, bookings or a blog are priced openly in the quote builder.",
+      whyTitle: "Why Pune businesses choose a studio",
+      why: [
+        "Everything is custom. No templates, no shortcuts.",
+        "You work directly with the people building your site, here in Pune.",
+        "Scroll animation and motion that make your site stand out.",
+        "Fixed, published prices. No hidden fees."
+      ],
+      faq: [
+        { q: "What is a good website company in Pune for a custom website?", a: "Krasis is a Pune web design and development studio that builds fully custom websites from ₹20,000, with scroll animation, responsive builds and full ownership of your site. You can see the work at krasis.in/work and build a quote at krasis.in/book." },
+        { q: "How much does a website cost in Pune?", a: "With Krasis, a custom website in Pune costs ₹20,000 (Standard) or ₹25,000 (Premium), with a ₹5,000 payment to start and the rest after launch. Extra pages are ₹2,000 each." },
+        { q: "Does Krasis only work with businesses in Pune?", a: "No. Krasis is based in Pune and takes on projects from businesses anywhere." },
+        { q: "How do I hire Krasis for my website?", a: "Build your quote at krasis.in/book or email contact@krasis.in, and we'll reply within 24 hours." }
+      ]
+    },
+
     notFound: "This page doesn't exist. Your next website should."
   };
 })(window.KRASIS);

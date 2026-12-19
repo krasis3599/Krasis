@@ -9,13 +9,19 @@
 */
 (function (K) {
   var viewEl, panel, busy = false, pending = null, first = true;
-  var PAGES = ["work", "services", "process", "pricing", "about", "faq", "contact"];
+  var PAGES = ["work", "services", "process", "pricing", "about", "faq", "web-design-pune", "contact"];
 
   // The current address as "/about?plan=x" (path mode) or from "#/about?plan=x" (file mode)
   function current() {
     if (K.pathMode) return location.pathname.replace(/index\.html$/, "") + location.search;
     var raw = (location.hash || "#/").slice(1);
     return raw.charAt(0) === "/" ? raw : null;
+  }
+
+  // Address segment -> page key: usually the same; data/seo.js maps the rest (web-design-pune -> pune)
+  function pageFor(segment) {
+    for (var k in K.seo) if (K.seo[k].path === segment) return k;
+    return segment;
   }
 
   function parse() {
@@ -32,7 +38,7 @@
     var seg = path.split("/").filter(Boolean);
     var page = "notfound", params = {};
     if (!seg.length) page = "home";
-    else if (seg.length === 1 && PAGES.indexOf(seg[0]) > -1) page = seg[0];
+    else if (seg.length === 1 && PAGES.indexOf(seg[0]) > -1) page = pageFor(seg[0]);
     return { path: path, page: page, params: params, query: q };
   }
 
