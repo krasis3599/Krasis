@@ -192,7 +192,8 @@ export function DataView<R>({ spec, defaultView = "table", onRows }: { spec: Dat
         )}
       </div>
 
-      <div className={cn("grid grid-cols-[minmax(0,1fr)] gap-3", wide && "lg:grid-cols-[minmax(0,1fr)_288px]")}>
+      {/* The board needs the width; it only gives up a column for the detail once something is picked. */}
+      <div className={cn("grid grid-cols-[minmax(0,1fr)] gap-3", wide && (view === "table" || selected) && "lg:grid-cols-[minmax(0,1fr)_288px]")}>
         <div className="min-w-0">
           {view === "table" ? (
             <Card className="overflow-hidden p-0">
@@ -304,13 +305,13 @@ export function DataView<R>({ spec, defaultView = "table", onRows }: { spec: Dat
               <motion.div key={spec.id(selected)} initial={{ opacity: 0, x: 8 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0 }} transition={spring.snappy}>
                 <Card className="lg:sticky lg:top-0">{detail}</Card>
               </motion.div>
-            ) : (
+            ) : view === "table" ? (
               <motion.div key="none" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
                 <Card className="grid min-h-[160px] place-items-center text-center">
                   <p className="k1-serif text-24 text-ink-3">Pick one to see more.</p>
                 </Card>
               </motion.div>
-            )}
+            ) : null}
           </AnimatePresence>
         )}
       </div>

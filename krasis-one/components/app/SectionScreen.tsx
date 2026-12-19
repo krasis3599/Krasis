@@ -6,9 +6,20 @@ import { ExpensesScreen, InvoicesScreen, ProfitScreen, RevenueScreen } from "@/c
 import { CallsScreen, DispatchScreen, JobsScreen, OpportunitiesScreen, QuotesScreen, TimeScreen } from "@/components/app/sections/WorkScreens";
 import { CleanScreen, ComplianceScreen, PortalScreen, StockScreen } from "@/components/app/sections/OpsScreens";
 import { CalendarScreen, CapabilitiesScreen, HelpScreen } from "@/components/app/sections/MiscScreens";
+import { CustomersScreen, OrdersScreen } from "@/components/app/sections/CommerceScreens";
+import { AdsScreen, AutomationsScreen, CampaignsScreen, CreativesScreen, ReportsScreen, ReviewsScreen, WebsiteScreen } from "@/components/app/sections/GrowthScreens";
 import { SettingsScreen } from "@/components/app/sections/SettingsScreen";
 
 const screens: Record<string, ComponentType> = {
+  orders: OrdersScreen,
+  customers: CustomersScreen,
+  campaigns: CampaignsScreen,
+  creatives: CreativesScreen,
+  ads: AdsScreen,
+  reviews: ReviewsScreen,
+  website: WebsiteScreen,
+  reports: ReportsScreen,
+  automations: AutomationsScreen,
   calls: CallsScreen,
   calendar: CalendarScreen,
   opportunities: OpportunitiesScreen,

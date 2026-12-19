@@ -56,7 +56,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <>
-      <div className="fixed inset-0 flex gap-2 lg:p-2">
+      <div className="fixed inset-0 flex gap-2 lg:pt-[max(8px,env(safe-area-inset-top))] lg:pr-[max(8px,env(safe-area-inset-right))] lg:pb-[max(8px,env(safe-area-inset-bottom))] lg:pl-[max(8px,env(safe-area-inset-left))]">
         <Glass variant="window" radius={16} specular={false} className="h-full shrink-0 overflow-hidden max-lg:hidden">
           <Sidebar active={section} />
         </Glass>
@@ -88,7 +88,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         </Glass>
       </div>
 
-      <TalkBar hidden={ownComposer || immersive} className="bottom-5 lg:right-2 lg:left-[264px] max-lg:bottom-[calc(88px+env(safe-area-inset-bottom))]" />
+      <TalkBar hidden={ownComposer || immersive} className="bottom-[max(20px,calc(env(safe-area-inset-bottom)+12px))] lg:right-2 lg:left-[264px] max-lg:bottom-[calc(88px+env(safe-area-inset-bottom))]" />
 
       {!inChat && !immersive && (
         <div className="lg:hidden">
