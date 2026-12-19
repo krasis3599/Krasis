@@ -39,7 +39,7 @@ export function TalkBar({ className, hidden }: { className?: string; hidden?: bo
   if (hidden) return null;
 
   return (
-    <div className={cn("pointer-events-none fixed inset-x-0 z-[800] flex flex-col items-center px-3", className)}>
+    <div className={cn("k1-talkbar pointer-events-none fixed inset-x-0 z-[800] flex flex-col items-center px-3", className)}>
       <AnimatePresence>
         {open && mounted && exchange.length > 0 && (
           <motion.div

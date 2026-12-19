@@ -1,6 +1,8 @@
 import { business, earnings, weekTotal } from "@/lib/mock/emberOak";
+import { useDemo } from "@/lib/store/demo";
+import { features } from "@/lib/features";
 import { ads, campaigns, customers, orderTotal, orders, rating, reviews } from "@/lib/mock/growth";
-import { channels, expenses, invoices, salesTrend } from "@/lib/mock/operations";
+import { channels, invoiceTotals, salesTrend, type Invoice } from "@/lib/mock/operations";
 
 /**
  * Report downloads, built in the browser from the same seed data the screens show:
@@ -13,7 +15,7 @@ export type Table = { id: string; title: string; file: string; rows: () => Row[]
 const WEEK = "14–20 Dec 2026";
 const slug = "ember-oak";
 
-export const tables: Table[] = [
+const allTables: Table[] = [
   {
     id: "sales",
     title: "Sales by channel",
@@ -64,15 +66,17 @@ export const tables: Table[] = [
     id: "invoices",
     title: "Invoices",
     file: `${slug}-invoices.csv`,
-    rows: () => invoices.map((i) => ({ Invoice: i.number, Client: i.client, "Amount (₹)": i.amount, Status: i.status, "Issued (days ago)": i.issuedDaysAgo, "Due in (days)": i.dueInDays, Reminders: i.reminders })),
+    rows: () => useDemo.getState().invoices.map((i) => ({ Invoice: i.number, Client: i.client, "Amount (₹)": i.amount, Status: i.status, "Issued (days ago)": i.issuedDaysAgo, "Due in (days)": i.dueInDays, Reminders: i.reminders })),
   },
   {
     id: "expenses",
     title: "Expenses",
     file: `${slug}-expenses.csv`,
-    rows: () => expenses.map((e) => ({ Vendor: e.vendor, Category: e.category, "Amount (₹)": e.amount, "GST (₹)": e.gst, "Days ago": -e.dayOffset, Status: e.status, "From a photo": e.fromPhoto ? "Yes" : "No" })),
+    rows: () => useDemo.getState().expenses.map((e) => ({ Vendor: e.vendor, Category: e.category, "Amount (₹)": e.amount, "GST (₹)": e.gst, "Days ago": -e.dayOffset, Status: e.status, "From a photo": e.fromPhoto ? "Yes" : "No" })),
   },
 ];
+/** Parked features (lib/features.ts) are left out of the downloads too. */
+export const tables: Table[] = allTables.filter((t) => features.ads || t.id !== "ads");
 
 const cell = (v: Row[string]) => {
   const s = v === undefined ? "" : String(v);
@@ -85,7 +89,7 @@ export function toCsv(rows: Row[]): string {
   return [head.map(cell).join(","), ...rows.map((r) => head.map((h) => cell(r[h])).join(","))].join("\r\n");
 }
 
-function save(blob: Blob, file: string) {
+export function save(blob: Blob, file: string) {
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
@@ -237,9 +241,114 @@ export async function downloadWeeklyPdf(extra = 0) {
   // Footer
   const H = doc.internal.pageSize.getHeight();
   y = H - 30;
-  text("Measured = paid orders and bookings we can trace to a message, ad or reply. Estimated = repeat visits after review replies.", M, 7.5, soft);
+  text("Measured = paid orders and bookings we can trace to a message, offer or reply. Estimated = repeat visits after review replies.", M, 7.5, soft);
   y = H - 18;
   text("Krasis One · your whole growth team, in one chat", M, 7.5, soft, "italic");
 
   doc.save(weeklyPdfName);
+}
+
+/* ───────────── One invoice as a PDF ───────────── */
+
+export const invoicePdfName = (inv: Pick<Invoice, "number" | "client">) => `${inv.number}-${inv.client.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}.pdf`;
+
+/** A GST invoice the owner can send or print. Seeded invoices have no items, so they show one line. */
+export async function downloadInvoicePdf(inv: Invoice) {
+  const { jsPDF } = await import("jspdf");
+  const doc = new jsPDF({ unit: "pt", format: "a4" });
+  const W = doc.internal.pageSize.getWidth();
+  const H = doc.internal.pageSize.getHeight();
+  const M = 48;
+  const ink: [number, number, number] = [28, 24, 26];
+  const soft: [number, number, number] = [110, 104, 106];
+  const accent: [number, number, number] = [242, 104, 60];
+  let y = M;
+  const text = (s: string, x: number, size: number, color = ink, style: "normal" | "bold" = "normal", align: "left" | "right" = "left") => {
+    doc.setFont("helvetica", style);
+    doc.setFontSize(size);
+    doc.setTextColor(...color);
+    doc.text(s, x, y, { align });
+  };
+  const rule = () => {
+    doc.setDrawColor(225, 220, 214);
+    doc.setLineWidth(0.6);
+    doc.line(M, y, W - M, y);
+  };
+  const items = inv.items?.length ? inv.items : [{ name: "Catering and service", qty: 1, rate: Math.round(inv.amount / 1.05) }];
+  const t = invoiceTotals(items);
+  // Seeded invoices carry only a total: keep it exactly, put the rounding in GST.
+  const total = inv.items?.length ? t.total : inv.amount;
+  const gst = total - t.sub;
+  const date = (offsetDays: number) => new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" }).format(new Date(Date.now() + offsetDays * 86_400_000));
+
+  doc.setFillColor(...accent);
+  doc.rect(0, 0, W, 6, "F");
+  y = M + 4;
+  text("TAX INVOICE", M, 9, soft, "bold");
+  text(inv.number, W - M, 9, soft, "bold", "right");
+  y += 26;
+  text(business.name, M, 22, ink, "bold");
+  y += 16;
+  text(business.area, M, 9.5, soft);
+  y += 30;
+
+  const y0 = y;
+  text("BILL TO", M, 7.5, soft, "bold");
+  y += 15;
+  text(inv.client, M, 12, ink, "bold");
+  y = y0;
+  text("ISSUED", W - M - 150, 7.5, soft, "bold");
+  text("DUE", W - M, 7.5, soft, "bold", "right");
+  y += 15;
+  text(date(-inv.issuedDaysAgo), W - M - 150, 10.5);
+  text(inv.status === "paid" ? "Paid" : date(inv.dueInDays), W - M, 10.5, inv.status === "overdue" ? accent : ink, "normal", "right");
+  y += 30;
+  rule();
+
+  y += 18;
+  const cQty = W - M - 190;
+  const cRate = W - M - 100;
+  text("ITEM", M, 7.5, soft, "bold");
+  text("QTY", cQty, 7.5, soft, "bold", "right");
+  text("RATE", cRate, 7.5, soft, "bold", "right");
+  text("AMOUNT", W - M, 7.5, soft, "bold", "right");
+  y += 8;
+  for (const it of items) {
+    y += 20;
+    const lines = doc.splitTextToSize(it.name, cQty - M - 40) as string[];
+    text(lines[0] ?? "", M, 10);
+    text(String(it.qty), cQty, 10, ink, "normal", "right");
+    text(rs(it.rate), cRate, 10, ink, "normal", "right");
+    text(rs(it.qty * it.rate), W - M, 10, ink, "normal", "right");
+  }
+  y += 14;
+  rule();
+  const line = (l: string, v: string, bold = false, color = ink) => {
+    y += 18;
+    text(l, W - M - 150, 10, bold ? ink : soft, bold ? "bold" : "normal");
+    text(v, W - M, bold ? 12 : 10, color, bold ? "bold" : "normal", "right");
+  };
+  line("Subtotal", rs(t.sub));
+  line("CGST 2.5%", rs(Math.floor(gst / 2)));
+  line("SGST 2.5%", rs(gst - Math.floor(gst / 2)));
+  y += 4;
+  line("Total", rs(total), true, accent);
+
+  if (inv.note) {
+    y += 30;
+    text("NOTE", M, 7.5, soft, "bold");
+    y += 14;
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(10);
+    doc.setTextColor(...ink);
+    doc.text(doc.splitTextToSize(inv.note, W - 2 * M) as string[], M, y);
+  }
+
+  y = H - 64;
+  rule();
+  y += 18;
+  text("Pay with the UPI link sent with this invoice, or by bank transfer. Thank you!", M, 9.5, ink);
+  y += 14;
+  text("Made with Krasis One", M, 7.5, soft);
+  save(doc.output("blob"), invoicePdfName(inv));
 }

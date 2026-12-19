@@ -27,7 +27,7 @@ describe("intent matching", () => {
     ["Reply to my reviews", "reviews"],
     ["Who are my best customers?", "best_customers"],
     ["Make a Christmas post", "creative"],
-    ["Spend 2000 on Instagram ads", "ads"],
+    ["Spend 2000 on Instagram ads", "ads_off"],
     ["Hey", "greeting"],
     ["hi there", "greeting"],
     ["Good morning!", "greeting"],
@@ -50,13 +50,25 @@ describe("intent matching", () => {
     ["Say sorry to Kabir — the cold brew is 2 minutes away", "customer_message"],
     ["What should I do for Meera?", "customer_advice"],
     ["Add a staff meeting on Monday at 4 pm", "calendar_add"],
-    ["Spend ₹2,000 on Instagram this weekend", "ads"],
+    ["Spend ₹2,000 on Instagram this weekend", "ads_off"],
+    ["Make an invoice for Pulse Studio, 30 guests at ₹450", "create_invoice"],
+    ["Invoice Zen Yoga Aundh for ₹6,000", "create_invoice"],
+    ["Create an invoice", "create_invoice_help"],
+    ["Send INV-1186", "send_invoice"],
+    ["Add a bill from Chitale Dairy, ₹4,200, paid", "add_bill"],
+    ["I paid the electricity bill to MSEDCL, ₹14,280", "add_bill"],
+    ["Add a bill", "add_bill_help"],
+    ["Which invoices are overdue?", "money"],
+    ["Send reminders for overdue invoices", "send_reminders"],
     ["Closed on 25th for Christmas", "closed_day"],
     ["Make it ₹150 off", "make_it_amount"],
     ["Which channel sells most?", "channels"],
     ["Show this week's expenses", "money"],
     ["Send reminders to all", "send_reminders"],
-    ["Pause all ads", "pause_ads"],
+    ["Pause all ads", "ads_off"],
+    ["Make it shorter", "draft_tweak"],
+    ["Move it to Saturday", "draft_tweak"],
+    ["Use version 2", "draft_tweak"],
     ["Show today's bookings", "bookings"],
     ["what's the meaning of life", "fallback"],
   ])("%s → %s", (t, id) => expect(plan(t, ctx).intent).toBe(id));
@@ -93,5 +105,23 @@ describe("everyday conversation", () => {
     const p = plan("qwerty zxcv", ctx);
     expect(p.intent).toBe("fallback");
     expect(p.reply).not.toMatch(/can't do that/i);
+  });
+});
+
+describe("invoices and bills from chat", () => {
+  it("works out items, GST and the next invoice number", () => {
+    const p = plan("Make an invoice for Pulse Studio, 30 guests at ₹450, due in 7 days", ctx);
+    expect(p.create?.invoice).toMatchObject({ client: "Pulse Studio", amount: 14175, dueInDays: 7, status: "draft", items: [{ name: "Catering, per guest", qty: 30, rate: 450 }] });
+    expect(p.reply).toMatch(/INV-1187/);
+  });
+  it("a total with no items becomes one line, and 'send' sends it", () => {
+    const p = plan("Send an invoice to Zen Yoga Aundh for ₹6,000", ctx);
+    expect(p.create?.invoice).toMatchObject({ client: "Zen Yoga Aundh", amount: 6300, status: "sent" });
+  });
+  it("files a bill with the GST that can be claimed", () => {
+    const p = plan("Add a bill from Blue Tokai Roasters, ₹10,500 for coffee beans", ctx);
+    expect(p.create?.bill).toMatchObject({ vendor: "Blue Tokai Roasters", category: "Coffee", amount: 10500, gst: 500, status: "review" });
+    const d = plan("Add a bill from Chitale Dairy, ₹4,200, paid", ctx);
+    expect(d.create?.bill).toMatchObject({ category: "Dairy", gst: 0, status: "paid" });
   });
 });

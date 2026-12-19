@@ -15,6 +15,7 @@ import {
 } from "@/lib/mock/emberOak";
 import type { ChatMessage } from "@/lib/agent-sim/types";
 import { automations as seedAutomations, type Automation } from "@/lib/mock/growth";
+import { expenses as seedExpenses, invoices as seedInvoices, nextInvoiceNumber, type Expense, type Invoice } from "@/lib/mock/operations";
 
 export type Decision = { id: string; title: string; decision: "approved" | "declined"; at: number; cost?: number };
 
@@ -29,6 +30,14 @@ type DemoState = {
   /** Extra revenue produced during the demo (e.g. an approved campaign's redemptions). */
   bonusRevenue: number;
   automations: Automation[];
+  invoices: Invoice[];
+  expenses: Expense[];
+
+  /** Adds an invoice (newest first) and returns it with its number. */
+  addInvoice: (i: Omit<Invoice, "id" | "number">) => Invoice;
+  patchInvoice: (id: string, p: Partial<Invoice>) => void;
+  addExpense: (e: Omit<Expense, "id">) => Expense;
+  patchExpense: (id: string, p: Partial<Expense>) => void;
 
   patchAutomation: (id: string, p: Partial<Automation>) => void;
   addAutomation: (a: Automation) => void;
@@ -67,6 +76,8 @@ const seed = () => ({
   hours: business.hours,
   bonusRevenue: 0,
   automations: seedAutomations,
+  invoices: seedInvoices,
+  expenses: seedExpenses,
 });
 
 const nowLabel = () => new Intl.DateTimeFormat("en-IN", { hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" }).format(new Date()).toLowerCase();
@@ -135,8 +146,40 @@ export const useDemo = create<DemoState>()(
       addAutomation: (a) => set((s) => ({ automations: [a, ...s.automations] })),
       removeAutomation: (id) => set((s) => ({ automations: s.automations.filter((a) => a.id !== id) })),
 
+      addInvoice: (i) => {
+        const inv: Invoice = { ...i, id: `inv-new-${Date.now()}`, number: nextInvoiceNumber(get().invoices) };
+        set((s) => ({
+          invoices: [inv, ...s.invoices],
+          activity: [{ id: `act-${Date.now()}`, text: `${inv.status === "sent" ? "Sent" : "Drafted"} ${inv.number} for ${inv.client}`, minsAgo: 0, kind: "site" }, ...s.activity],
+        }));
+        return inv;
+      },
+      patchInvoice: (id, p) => set((s) => ({ invoices: s.invoices.map((x) => (x.id === id ? { ...x, ...p } : x)) })),
+      addExpense: (e) => {
+        const exp: Expense = { ...e, id: `e-new-${Date.now()}` };
+        set((s) => ({
+          expenses: [exp, ...s.expenses],
+          activity: [{ id: `act-${Date.now()}`, text: `Filed a bill from ${exp.vendor}`, minsAgo: 0, kind: "site" }, ...s.activity],
+        }));
+        return exp;
+      },
+      patchExpense: (id, p) => set((s) => ({ expenses: s.expenses.map((x) => (x.id === id ? { ...x, ...p } : x)) })),
+
       reset: () => set(seed()),
     }),
-    { name: "k1-demo", version: 2, skipHydration: true },
+    {
+      name: "k1-demo",
+      version: 3,
+      skipHydration: true,
+      // v3: paid ads are parked (lib/features.ts) — drop the ad approval saved by older visits.
+      migrate: (old, from) => {
+        const s = (old ?? {}) as Partial<DemoState>;
+        if (from < 3) {
+          if (s.approvals) s.approvals = s.approvals.filter((a) => a.kind !== "ad");
+          if (s.activity) s.activity = s.activity.filter((a) => a.kind !== "ad");
+        }
+        return s as DemoState;
+      },
+    },
   ),
 );

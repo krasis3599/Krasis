@@ -8,7 +8,7 @@ import { isGeminiKey, useAI } from "@/lib/ai/key";
 import { GeminiError, geminiStream } from "@/lib/ai/gemini";
 import { systemBlocks, toolParams, toolSpecs, type ToolName } from "@/lib/ai/spec";
 import { bestCustomers, business, earnings, festivals, menu, tables, today, weekTotal } from "@/lib/mock/emberOak";
-import { calendar, channels, compliance, dayLabel, expenses, invoices, jobCost, jobs, opportunities, quoteTotal, quotes, salesTrend, stock } from "@/lib/mock/operations";
+import { calendar, channels, compliance, dayLabel, invoiceTotals, jobCost, jobs, opportunities, quoteTotal, quotes, salesTrend, stock } from "@/lib/mock/operations";
 import { inr } from "@/lib/format/money";
 import type { Card } from "@/lib/agent-sim/types";
 
@@ -210,10 +210,28 @@ const tools = [
   tool({
     name: "get_money",
     run: () => ({
-      invoices,
-      expenses: expenses.map((e) => ({ vendor: e.vendor, category: e.category, amount: e.amount, gst: e.gst, status: e.status, day: dayLabel(e.dayOffset) })),
+      invoices: useDemo.getState().invoices.map((i) => ({ number: i.number, client: i.client, amount: i.amount, status: i.status, issuedDaysAgo: i.issuedDaysAgo, dueInDays: i.dueInDays, reminders: i.reminders })),
+      expenses: useDemo.getState().expenses.map((e) => ({ vendor: e.vendor, category: e.category, amount: e.amount, gst: e.gst, status: e.status, day: dayLabel(e.dayOffset) })),
       jobs: jobs.map((j) => ({ name: j.title, day: dayLabel(j.dayOffset), guests: j.guests, client: j.client, revenue: j.revenue, cost: jobCost(j), profit: j.revenue - jobCost(j), stage: j.stage })),
     }),
+  }),
+  tool({
+    name: "create_invoice",
+    run: (i, ctx) => {
+      const items = i.items.map((it) => ({ name: it.name, qty: it.qty, rate: Math.round(it.rate) }));
+      const t = invoiceTotals(items);
+      const inv = useDemo.getState().addInvoice({ client: i.client, amount: t.total, issuedDaysAgo: 0, dueInDays: i.due_days, status: i.send ? "sent" : "draft", reminders: 0, items });
+      ctx.cards.push({ type: "confirm", title: `${inv.number} · ${inv.client}`, lines: [...items.map((it) => `${it.name} × ${it.qty} · ${inr(it.qty * it.rate)}`), `GST 5% · ${inr(t.gst)}`, `Total ${inr(t.total)} · due in ${i.due_days} days`, i.send ? "Sent on WhatsApp and email with a UPI link" : "Saved as a draft in Invoices"] });
+      return { ok: true, number: inv.number, total: t.total, status: inv.status };
+    },
+  }),
+  tool({
+    name: "add_bill",
+    run: (i, ctx) => {
+      const e = useDemo.getState().addExpense({ vendor: i.vendor, category: i.category, amount: Math.round(i.amount), gst: Math.round(i.gst), dayOffset: 0, status: i.paid ? "paid" : "review", fromPhoto: false, note: i.note });
+      ctx.cards.push({ type: "confirm", title: `Bill filed · ${e.vendor}`, lines: [`${e.category} · ${inr(e.amount)}`, e.gst ? `${inr(e.gst)} GST to claim` : "No GST to claim", e.status === "paid" ? "Marked paid" : "Waiting in Expenses → To check"] });
+      return { ok: true, id: e.id, status: e.status };
+    },
   }),
   tool({
     name: "get_operations",

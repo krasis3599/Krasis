@@ -815,7 +815,7 @@ export function ReportsScreen() {
                 leading={<Download />}
                 onClick={() => {
                   downloadAllCsv();
-                  toast.show({ title: `${reportTables.length} files downloading`, detail: "Sales, orders, customers, campaigns, ads, reviews, invoices, expenses", tone: "success" });
+                  toast.show({ title: `${reportTables.length} files downloading`, detail: "Sales, orders, customers, campaigns, reviews, invoices, expenses", tone: "success" });
                 }}
               >
                 Download all

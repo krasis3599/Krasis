@@ -3,6 +3,7 @@ import { bestCustomers, bookingsToday, earnings, festivals, weekTotal } from "@/
 import { inr, num } from "@/lib/format/money";
 import { detectLang, say } from "./lang";
 import type { Plan } from "./types";
+import { features as flags } from "@/lib/features";
 
 import { early, fallbackReply, features, smallTalk, type Ctx, type Intent } from "./more";
 
@@ -47,7 +48,7 @@ const intents: Intent[] = [
             state: "pending",
           },
         ],
-        chips: ["Make it 20% off", "Also run an Instagram ad", "How did last week go?"],
+        chips: ["Make it 20% off", flags.ads ? "Also run an Instagram ad" : "Make a post for it", "How did last week go?"],
       };
     },
   },
@@ -207,6 +208,18 @@ const intents: Intent[] = [
     id: "ads",
     patterns: [/\b(ad|ads|advert|boost|promote|instagram ad|facebook ad|meta)\b/i, /\b(spend|budget)\b.*\b(instagram|facebook|insta)\b/i, /(विज्ञापन|ऍड|जाहिरात)/],
     plan: (lang, text) => {
+      if (!flags.ads)
+        return {
+          intent: "ads_off",
+          lang,
+          steps: [],
+          reply: say(lang, {
+            en: "Paid ads are switched off for now. A WhatsApp offer to your regulars costs a fraction and worked well — the Sunday brunch one brought in ₹38,400. Want me to plan one?",
+            hi: "पेड विज्ञापन अभी बंद हैं। नियमित ग्राहकों को WhatsApp ऑफ़र बहुत सस्ता पड़ता है — संडे ब्रंच वाले से ₹38,400 आए। एक प्लान करूँ?",
+            hinglish: "Paid ads abhi band hain. Regulars ko WhatsApp offer bahut sasta padta hai — Sunday brunch wale se ₹38,400 aaye. Ek plan karoon?",
+          }),
+          chips: ["Run a weekend offer", "Make a Christmas post"],
+        };
       if (/\b(pause|stop|band)\b/i.test(text) || /(रोक|बंद)/.test(text))
         return {
           intent: "pause_ads",

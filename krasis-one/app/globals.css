@@ -144,3 +144,8 @@
 .k1-fade[data-more-up] { mask-image: linear-gradient(to bottom, transparent, #000 18px); }
 .k1-fade[data-more-down] { mask-image: linear-gradient(to top, transparent, #000 18px); }
 .k1-fade[data-more-up][data-more-down] { mask-image: linear-gradient(to bottom, transparent, #000 18px, #000 calc(100% - 18px), transparent); }
+
+/* A sheet or dialog is on top: step the talk bar out of its way so it never covers a form. */
+body:has([role="dialog"][data-state="open"]) .k1-talkbar {
+  visibility: hidden;
+}

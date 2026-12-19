@@ -1,7 +1,7 @@
 import { BASE } from "@/lib/base";
 import { business, today, type Lang } from "@/lib/mock/emberOak";
 import { automations, campaigns, customers, customersOnFile, orderTotal, orders, rating, site } from "@/lib/mock/growth";
-import { calendar, calls, channels, compliance, expenses, invoices, opportunities, staff, stock } from "@/lib/mock/operations";
+import { calendar, calls, channels, compliance, expenses as seedExpenses, invoiceTotals, invoices as seedInvoices, nextInvoiceNumber, opportunities, staff, stock, type Expense, type Invoice } from "@/lib/mock/operations";
 import { bookingsToday } from "@/lib/mock/emberOak";
 import { inr, num } from "@/lib/format/money";
 import { say } from "./lang";
@@ -12,7 +12,7 @@ import type { Plan } from "./types";
  * can be reached from chat even without live AI. Read by engine.ts.
  */
 
-export type Ctx = { hours: { open: string; close: string }; now: Date; pending?: { title: string }[] };
+export type Ctx = { hours: { open: string; close: string }; now: Date; pending?: { title: string }[]; money?: { invoices: Invoice[]; expenses: Expense[] } };
 export type Intent = { id: string; patterns: RegExp[]; short?: boolean; plan: (lang: Lang, text: string, ctx: Ctx) => Plan };
 
 const P = `${BASE}/photos/ember-oak`;
@@ -69,9 +69,9 @@ export const smallTalk: Intent[] = [
       lang,
       steps: [],
       reply: say(lang, {
-        en: "I'm your growth team in one chat. I can run offers and ads, answer WhatsApp chats, take bookings and orders, reply to reviews, chase invoices, watch stock and licences, post on Instagram, and send you a weekly report. Anything that spends money waits for your OK.",
-        hi: "मैं एक चैट में आपकी पूरी ग्रोथ टीम हूँ — ऑफ़र और ऐड, WhatsApp जवाब, बुकिंग और ऑर्डर, रिव्यू, बिल, स्टॉक, लाइसेंस, Instagram पोस्ट और हर हफ़्ते की रिपोर्ट। पैसे वाले काम आपकी मंज़ूरी के बाद ही।",
-        hinglish: "Main ek chat mein aapki poori growth team hoon — offers aur ads, WhatsApp replies, bookings aur orders, reviews, invoices, stock, licences, Instagram posts aur weekly report. Paise wale kaam aapke OK ke baad hi.",
+        en: "I'm your growth team in one chat. I can run offers, answer WhatsApp chats, take bookings and orders, reply to reviews, make GST invoices, file bills, chase payments, watch stock and licences, post on Instagram, and send you a weekly report. Anything that spends money waits for your OK.",
+        hi: "मैं एक चैट में आपकी पूरी ग्रोथ टीम हूँ — ऑफ़र, WhatsApp जवाब, बुकिंग और ऑर्डर, रिव्यू, बिल, स्टॉक, लाइसेंस, Instagram पोस्ट और हर हफ़्ते की रिपोर्ट। पैसे वाले काम आपकी मंज़ूरी के बाद ही।",
+        hinglish: "Main ek chat mein aapki poori growth team hoon — offers, WhatsApp replies, bookings aur orders, reviews, invoices aur bills, stock, licences, Instagram posts aur weekly report. Paise wale kaam aapke OK ke baad hi.",
       }),
       chips: ["Run a weekend offer", "Reply to my reviews", "Show my automations"],
     }),
@@ -101,7 +101,165 @@ const firstName = (text: string) => {
 const findCustomer = (n?: string) => (n ? customers.find((c) => c.name.split(" ")[0]!.toLowerCase() === n.toLowerCase()) : undefined);
 
 /** Specific follow-ups that would otherwise be caught by a broader intent. Checked before engine.ts's intents. */
+/* ── Making invoices and filing bills from one sentence ─────────────────── */
+
+const amountIn = (t: string) => {
+  const m = t.match(/(?:₹|\brs\.?\s*|\binr\s*)([\d,]+(?:\.\d+)?)\s*(k)?/i) ?? t.match(/\b(\d{1,3}(?:,\d{2,3})+|\d{3,})(?:\.\d+)?\s*(k)?\b/i);
+  if (!m) return 0;
+  return Number(m[1]!.replace(/,/g, "")) * (m[2] ? 1000 : 1);
+};
+const tidy = (n: string) => n.trim().replace(/[.,;:!?]+$/, "").replace(/^(the|a|an)\s+/i, "").slice(0, 60);
+const cap = (n: string) => n.replace(/\b\w/g, (c) => c.toUpperCase());
+
+/** "Invoice Pulse Studio for 30 guests at ₹450, due in 7 days" → client, items, due, send. */
+export function parseInvoice(t: string) {
+  const stop = String.raw`(?=\s*(?:,|·|—|\s-\s|\bfor\s+(?:\d|₹|rs\b)|\bat\b|\bof\b|\bdue\b|\bworth\b|₹|\brs\b|\d|$))`;
+  const client =
+    t.match(new RegExp(String.raw`\b(?:for|to)\s+(?!\d|₹|rs\b|the\s+same\b)([a-z][\w&.'’ ]*?)` + stop, "i"))?.[1] ??
+    t.match(new RegExp(String.raw`\b[Ii]nvoice\s+(?!for\b|to\b|of\b|me\b)([A-Z][\w&.'’ ]*?)` + stop))?.[1];
+  const per = t.match(/(\d+)\s*(guests?|people|persons?|pax|plates?|boxes|box|cups?|kg|units?|x|×)\s*(?:at|@|x|×|of|for)?\s*(?:₹|rs\.?\s*)?([\d,]+)/i);
+  const due = Number(t.match(/\b(\d{1,2})\s*days?\b/i)?.[1] ?? 15);
+  const send = /\bsend\b/i.test(t) || /(भेज|bhej)/i.test(t);
+  let items: { name: string; qty: number; rate: number }[] = [];
+  if (per) {
+    const unit = per[2]!.toLowerCase();
+    const name = /guest|people|person|pax/.test(unit) ? "Catering, per guest" : /plate/.test(unit) ? "Plates" : /box/.test(unit) ? "Boxes" : /cup/.test(unit) ? "Cups" : /kg/.test(unit) ? "Per kg" : "Items";
+    items = [{ name, qty: Number(per[1]), rate: Number(per[3]!.replace(/,/g, "")) }];
+  } else {
+    const amt = amountIn(t);
+    if (amt > 0) items = [{ name: "Catering and service", qty: 1, rate: amt }];
+  }
+  return { client: client ? cap(tidy(client)) : "", items, due: Math.min(90, due), send };
+}
+
+const billRates: Record<Expense["category"], number> = { "Food supplies": 5, Coffee: 5, Dairy: 0, Packaging: 18, Utilities: 0, Rent: 18, Marketing: 18, Repairs: 18 };
+
+/** "Add a bill from Chitale Dairy, ₹4,200 for milk, paid" → vendor, category, amount, GST. */
+export function parseBill(t: string) {
+  const vendor = t.match(/\b(?:from|at|to)\s+(?!\d|₹|rs\b)([a-z][\w&.'’ ]*?)(?=\s*(?:,|·|—|\s-\s|\bfor\b|\bof\b|\bworth\b|\bpaid\b|₹|\brs\b|\d|$))/i)?.[1];
+  const category: Expense["category"] = /milk|dairy|paneer|curd|butter|cheese/i.test(t)
+    ? "Dairy"
+    : /coffee|beans|roaster|espresso/i.test(t)
+      ? "Coffee"
+      : /\brent\b|landlord/i.test(t)
+        ? "Rent"
+        : /electric|light bill|msedcl|mseb|water|gas|internet|wifi|phone/i.test(t)
+          ? "Utilities"
+          : /repair|fix|service|plumb|\bac\b/i.test(t)
+            ? "Repairs"
+            : /box|cups?|packag|straw|napkin/i.test(t)
+              ? "Packaging"
+              : /print|flyer|poster|marketing|menu card/i.test(t)
+                ? "Marketing"
+                : "Food supplies";
+  const amount = amountIn(t);
+  const rate = billRates[category];
+  const gst = rate ? Math.round(amount - amount / (1 + rate / 100)) : 0;
+  const paid = /\bpaid\b/i.test(t) && !/\bunpaid\b|not paid/i.test(t);
+  return { vendor: vendor ? cap(tidy(vendor)) : "", category, amount, gst, paid };
+}
+
+const creators: Intent[] = [
+  {
+    id: "create_invoice",
+    patterns: [
+      /\b(make|create|raise|new|send|generate|prepare|draft|write|bill)\b.{0,20}\binvoice\b/i,
+      /\b[Ii]nvoice\b\s+(?!status|list)(?=[A-Z])/,
+      /\binvoice\b.*\b(for|to)\b\s+(?!\d)\w.*(\d|₹)/i,
+      /(इनवॉइस|बिल)\s*(बनाओ|बनाइए|बना दो|बनवा)/,
+      /invoice\s*(banao|bana do)/i,
+    ],
+    plan: (lang, t, ctx) => {
+      const p = parseInvoice(t);
+      if (!p.client || !p.items.length)
+        return {
+          intent: "create_invoice_help",
+          lang,
+          steps: [],
+          reply: say(lang, {
+            en: `Happy to. Tell me who it's for and what it's for — like "Invoice Pulse Studio for 30 guests at ₹450". I'll add 5% GST${p.client ? ` for ${p.client}` : ""}. Or open Invoices → New invoice to fill it in yourself.`,
+            hi: `ज़रूर। बताइए किसके लिए और किस चीज़ का — जैसे "Invoice Pulse Studio for 30 guests at ₹450"। मैं 5% GST जोड़ दूँगा। या Invoices → New invoice खोलिए।`,
+            hinglish: `Bilkul. Batao kiske liye aur kis cheez ka — jaise "Invoice Pulse Studio for 30 guests at ₹450". Main 5% GST jod dunga. Ya Invoices → New invoice kholo.`,
+          }),
+          chips: ["Invoice Pulse Studio for 30 guests at ₹450", "Which invoices are overdue?"],
+        };
+      const all = ctx.money?.invoices ?? seedInvoices;
+      const t2 = invoiceTotals(p.items);
+      const number = nextInvoiceNumber(all);
+      const line = p.items.map((i) => `${i.name} × ${i.qty} · ${inr(i.qty * i.rate)}`);
+      return {
+        intent: "create_invoice",
+        lang,
+        steps: ["Adding up the items", "Adding 5% GST", p.send ? "Sending it with a UPI link" : "Saving it as a draft"],
+        reply: say(lang, {
+          en: `${number} for ${p.client} is ${p.send ? "sent on WhatsApp and email with a UPI link" : "ready as a draft"}: ${inr(t2.total)} with GST, due in ${p.due} days.${p.send ? " I'll remind them politely if it's late." : " Send it from Invoices or tell me to."}`,
+          hi: `${p.client} का ${number} ${p.send ? "WhatsApp और ईमेल पर भेज दिया" : "ड्राफ़्ट में तैयार है"}: GST के साथ ${inr(t2.total)}, ${p.due} दिन में देय।`,
+          hinglish: `${p.client} ka ${number} ${p.send ? "WhatsApp aur email pe bhej diya" : "draft mein ready hai"}: GST ke saath ${inr(t2.total)}, ${p.due} din mein due.`,
+        }),
+        cards: [{ type: "confirm", title: `${number} · ${p.client}`, lines: [...line, `GST 5% · ${inr(t2.gst)}`, `Total ${inr(t2.total)} · due in ${p.due} days`] }],
+        chips: p.send ? ["Which invoices are overdue?"] : [`Send ${number}`, "Which invoices are overdue?"],
+        create: { invoice: { client: p.client, amount: t2.total, issuedDaysAgo: 0, dueInDays: p.due, status: p.send ? "sent" : "draft", reminders: 0, items: p.items } },
+      };
+    },
+  },
+  {
+    id: "send_invoice",
+    patterns: [/\bsend\s+(INV-\d+)/i],
+    plan: (lang, t, ctx) => {
+      const n = t.match(/INV-\d+/i)![0].toUpperCase();
+      const inv = (ctx.money?.invoices ?? seedInvoices).find((i) => i.number === n);
+      return {
+        intent: "send_invoice",
+        lang,
+        steps: inv ? ["Attaching a UPI link", `Sending to ${inv.client}`] : [],
+        reply: inv
+          ? say(lang, { en: `Sent ${n} to ${inv.client} on WhatsApp and email — ${inr(inv.amount)} with a UPI link.`, hinglish: `${n} ${inv.client} ko WhatsApp aur email pe bhej diya — ${inr(inv.amount)}, UPI link ke saath.` })
+          : say(lang, { en: `I can't find ${n}. Open Invoices to see them all.` }),
+        chips: ["Which invoices are overdue?"],
+        create: inv ? { sendInvoice: inv.id } : undefined,
+      };
+    },
+  },
+  {
+    id: "add_bill",
+    patterns: [
+      /\b(add|log|file|record|enter|upload|got|paid|new|save)\b.{0,30}\b(bill|expense|receipt|invoice from)\b/i,
+      /(बिल|खर्च)\s*(जोड़|डाल|लिख)/,
+      /bill\s*(add|daal|jod)/i,
+    ],
+    plan: (lang, t) => {
+      const b = parseBill(t);
+      if (!b.vendor || !b.amount)
+        return {
+          intent: "add_bill_help",
+          lang,
+          steps: [],
+          reply: say(lang, {
+            en: `Send me a photo of the bill, or tell me who it's from and the total — like "Add a bill from Chitale Dairy, ₹4,200, paid". I'll file it and work out the GST you can claim. Or open Expenses → Add a bill.`,
+            hi: `बिल की फ़ोटो भेजिए, या बताइए किसका है और कितने का — जैसे "Add a bill from Chitale Dairy, ₹4,200, paid"। मैं GST भी निकाल दूँगा।`,
+            hinglish: `Bill ki photo bhejo, ya batao kiska hai aur kitne ka — jaise "Add a bill from Chitale Dairy, ₹4,200, paid". Main GST bhi nikaal dunga.`,
+          }),
+          chips: ["Add a bill from Chitale Dairy, ₹4,200, paid", "Show this week's expenses"],
+        };
+      return {
+        intent: "add_bill",
+        lang,
+        steps: ["Reading the bill", "Working out the GST", "Filing it in Expenses"],
+        reply: say(lang, {
+          en: `Filed: ${b.vendor}, ${inr(b.amount)} under ${b.category}${b.gst ? ` — ${inr(b.gst)} GST you can claim` : ""}. ${b.paid ? "Marked as paid." : "It's in Expenses → To check for your OK."}`,
+          hi: `दर्ज किया: ${b.vendor}, ${inr(b.amount)} (${b.category})${b.gst ? ` — ${inr(b.gst)} GST क्लेम कर सकते हैं` : ""}। ${b.paid ? "भुगतान हो चुका।" : "Expenses में आपकी मंज़ूरी के लिए है।"}`,
+          hinglish: `File kar diya: ${b.vendor}, ${inr(b.amount)} (${b.category})${b.gst ? ` — ${inr(b.gst)} GST claim kar sakte ho` : ""}. ${b.paid ? "Paid mark kar diya." : "Expenses mein aapke OK ke liye hai."}`,
+        }),
+        cards: [{ type: "confirm", title: `Bill · ${b.vendor}`, lines: [`${b.category} · ${inr(b.amount)}`, b.gst ? `GST to claim · ${inr(b.gst)}` : "No GST to claim", b.paid ? "Paid" : "Waiting in To check"] }],
+        chips: ["Show this week's expenses", "Which invoices are overdue?"],
+        create: { bill: { vendor: b.vendor, category: b.category, amount: Math.round(b.amount), gst: b.gst, dayOffset: 0, status: b.paid ? "paid" : "review", fromPhoto: false } },
+      };
+    },
+  },
+];
+
 export const early: Intent[] = [
+  ...creators,
   {
     id: "send_reminders",
     patterns: [/\bsend reminders?\b/i],
@@ -242,6 +400,22 @@ export const early: Intent[] = [
     },
   },
   {
+    id: "draft_tweak",
+    patterns: [/^make it (shorter|longer|warmer|friendlier|simpler|more fun|formal)\b/i, /^move it to (mon|tues|wednes|thurs|fri|satur|sun)day\b/i, /^use version \d\b/i],
+    plan: (lang, text) => {
+      const day = text.match(/\b(mon|tues|wednes|thurs|fri|satur|sun)day\b/i)?.[0];
+      const v = text.match(/version (\d)/i)?.[1];
+      const what = day ? `Moved it to ${day[0]!.toUpperCase()}${day.slice(1).toLowerCase()}, same time and same people.` : v ? `Going with version ${v}. I've saved it to Creatives, ready to post.` : `Done — tightened it to two short lines and kept the offer and your sign-off.`;
+      return {
+        intent: "draft_tweak",
+        lang,
+        steps: [v ? "Saving the design" : "Updating the draft"],
+        reply: say(lang, { en: `${what}${v ? "" : " It's back in Approvals for your OK."}`, hinglish: day ? `${day} pe shift kar diya — wahi time, wahi log. Approvals mein aapke OK ke liye hai.` : v ? `Version ${v} final. Creatives mein save kar diya.` : "Chhota kar diya — offer aur sign-off wahi. Approvals mein aapke OK ke liye hai." }),
+        chips: v ? ["Post it now", "Make a story version"] : ["What needs my OK?"],
+      };
+    },
+  },
+  {
     id: "edit_draft",
     patterns: [/^(change|edit|tweak)\s+the\b/i],
     plan: (lang, text) => {
@@ -284,7 +458,7 @@ export const features: Intent[] = [
     id: "approvals",
     patterns: [/\b(needs? my ok|approv|waiting for me|pending|to sign off)\b/i, /(मंज़ूरी|मंजूरी|मंजुरी)/],
     plan: (lang, _t, ctx) => {
-      const p = ctx.pending ?? [{ title: "Sunday brunch offer" }, { title: "Instagram ad · weekend brunch" }, { title: "Reply to Rohan's 3★ review" }];
+      const p = ctx.pending ?? [{ title: "Sunday brunch offer" }, { title: "Reply to Rohan's 3★ review" }];
       return {
         intent: "approvals",
         lang,
@@ -340,7 +514,9 @@ export const features: Intent[] = [
   {
     id: "money",
     patterns: [/\b(invoices?|unpaid|overdue|owes?|payments?|expenses?|bills?|gst)\b/i, /(बिल|खर्च|पेमेंट|बकाया)/],
-    plan: (lang) => {
+    plan: (lang, _t, ctx) => {
+      const invoices = ctx.money?.invoices ?? seedInvoices;
+      const expenses = ctx.money?.expenses ?? seedExpenses;
       const overdue = invoices.filter((i) => i.status === "overdue");
       const waiting = invoices.filter((i) => i.status === "sent" || i.status === "overdue").reduce((t, i) => t + i.amount, 0);
       const toCheck = expenses.filter((e) => e.status === "review");
@@ -479,10 +655,10 @@ export const features: Intent[] = [
       lang,
       steps: ["Getting your reports ready"],
       reply: say(lang, {
-        en: "Your reports are ready to download in Reports → Download: the weekly report as a PDF, plus sales, orders, customers, campaigns, ads, reviews, invoices and expenses as Excel files.",
-        hinglish: "Reports → Download mein sab ready hai: weekly report PDF, aur sales, orders, customers, campaigns, ads, reviews, invoices, expenses Excel mein.",
+        en: "Your reports are ready to download in Reports → Download: the weekly report as a PDF, plus sales, orders, customers, campaigns, reviews, invoices and expenses as Excel files.",
+        hinglish: "Reports → Download mein sab ready hai: weekly report PDF, aur sales, orders, customers, campaigns, reviews, invoices, expenses Excel mein.",
       }),
-      cards: [{ type: "confirm", title: "Reports ready", lines: ["Weekly report · PDF", "Sales, orders, customers · Excel", "Campaigns, ads, reviews · Excel", "Invoices & expenses · Excel"] }],
+      cards: [{ type: "confirm", title: "Reports ready", lines: ["Weekly report · PDF", "Sales, orders, customers · Excel", "Campaigns, reviews · Excel", "Invoices & expenses · Excel"] }],
       chips: ["How did last week go?"],
     }),
   },
@@ -557,8 +733,8 @@ export const features: Intent[] = [
 
 export const fallbackReply = (lang: Lang) =>
   say(lang, {
-    en: "I didn't quite catch that. I can run offers and ads, handle bookings, orders and chats, reply to reviews, keep money, stock and licences in check, and run automations. Try one of these:",
-    hi: "यह ठीक से समझ नहीं आया। मैं ऑफ़र, ऐड, बुकिंग, ऑर्डर, चैट, रिव्यू, हिसाब, स्टॉक और ऑटोमेशन संभाल सकता हूँ। इनमें से कुछ आज़माइए:",
-    mr: "हे नीट कळलं नाही. मी ऑफर, जाहिरात, बुकिंग, ऑर्डर, रिव्ह्यू, हिशोब, स्टॉक सांभाळू शकतो. यापैकी काही करून बघा:",
-    hinglish: "Yeh theek se samajh nahi aaya. Main offers, ads, bookings, orders, chats, reviews, hisaab, stock aur automations sambhal sakta hoon. Inme se kuch try karo:",
+    en: "I didn't quite catch that. I can run offers, handle bookings, orders and chats, reply to reviews, make invoices and file bills, keep money, stock and licences in check, and run automations. Try one of these:",
+    hi: "यह ठीक से समझ नहीं आया। मैं ऑफ़र, इनवॉइस, बुकिंग, ऑर्डर, चैट, रिव्यू, हिसाब, स्टॉक और ऑटोमेशन संभाल सकता हूँ। इनमें से कुछ आज़माइए:",
+    mr: "हे नीट कळलं नाही. मी ऑफर, इनव्हॉइस, बुकिंग, ऑर्डर, रिव्ह्यू, हिशोब, स्टॉक सांभाळू शकतो. यापैकी काही करून बघा:",
+    hinglish: "Yeh theek se samajh nahi aaya. Main offers, invoices, bookings, orders, chats, reviews, hisaab, stock aur automations sambhal sakta hoon. Inme se kuch try karo:",
   });

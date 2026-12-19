@@ -1,17 +1,18 @@
 "use client";
 
 import { useState } from "react";
-import { Bell, Camera, Check, FileCheck2, Send } from "lucide-react";
+import { Bell, Camera, Check, Download, FileCheck2, Plus, Send } from "lucide-react";
 import { BarChart, LineChart } from "@/components/glass/Charts";
 import { GlassButton } from "@/components/glass/GlassButton";
 import { Segmented } from "@/components/glass/Segmented";
-import { useToast } from "@/components/glass/Toast";
 import { Card, CardHead, Page, ScreenHeader } from "@/components/app/ui";
 import { DataView, KV, StatStrip, StatusTag, type DataSpec, type Tone } from "@/components/app/DataView";
 import { useUI } from "@/lib/store/ui";
 import { useDemo } from "@/lib/store/demo";
 import { send } from "@/lib/agent-sim/runner";
-import { channels, dayLabel, expenses, invoices, jobCost, jobs, salesTrend, type Expense, type Invoice, type Job } from "@/lib/mock/operations";
+import { NewBillSheet, NewInvoiceSheet } from "@/components/app/sections/MoneyForms";
+import { downloadInvoicePdf, invoicePdfName } from "@/lib/reports/download";
+import { channels, dayLabel, jobCost, jobs, salesTrend, type Expense, type Invoice, type Job } from "@/lib/mock/operations";
 import { earnings, weekTotal } from "@/lib/mock/emberOak";
 import { inr, inrCompact, pct } from "@/lib/format/money";
 import { useMounted } from "@/lib/hooks/useMounted";
@@ -118,9 +119,14 @@ const invStatus: { value: Invoice["status"]; label: string; tone: Tone }[] = [
 
 export function InvoicesScreen() {
   const mounted = useMounted();
+  const invoices = useDemo((s) => s.invoices);
+  const patchInvoice = useDemo((s) => s.patchInvoice);
+  const [creating, setCreating] = useState(false);
+  const [select, setSelect] = useState<{ id: string | null; at: number }>();
   const spec: DataSpec<Invoice> = {
     noun: "invoices",
     rows: invoices,
+    onPatch: (r, p) => patchInvoice(r.id, p),
     id: (r) => r.id,
     title: (r) => `${r.number} · ${r.client}`,
     status: (r) => r.status,
@@ -135,6 +141,18 @@ export function InvoicesScreen() {
     ],
     detail: (r) => (
       <>
+        {r.items?.length ? (
+          <ul className="mb-3 space-y-1 text-13">
+            {r.items.map((it, i) => (
+              <li key={i} className="flex justify-between gap-3">
+                <span className="truncate text-ink">
+                  {it.name} <span className="text-ink-3">× {it.qty}</span>
+                </span>
+                <span className="k1-num text-ink-2">{inr(it.qty * it.rate)}</span>
+              </li>
+            ))}
+          </ul>
+        ) : null}
         <KV
           rows={[
             ["Amount (incl. 5% GST)", inr(r.amount)],
@@ -142,6 +160,7 @@ export function InvoicesScreen() {
             ["Issued", r.issuedDaysAgo === 0 ? "Today" : `${r.issuedDaysAgo} days ago`],
             ["Reminders sent", String(r.reminders)],
             ["Pay by", "UPI link · bank transfer"],
+            ...(r.note ? [["Note", r.note] as [string, string]] : []),
           ]}
         />
         {r.status === "overdue" && <p className="mt-3 text-12 text-ink-2">Krasis One sends polite reminders on day 3, 10 and 20. The next one would be firmer — it asks you first.</p>}
@@ -150,14 +169,33 @@ export function InvoicesScreen() {
     actions: [
       { label: "Send with UPI link", icon: <Send />, primary: true, when: (r) => r.status === "draft", run: (r) => ({ patch: { status: "sent" }, toast: "Invoice sent", detail: `${r.number} to ${r.client} on WhatsApp and email`, log: `Sent ${r.number} to ${r.client}` }) },
       { label: "Send a reminder", icon: <Bell />, when: (r) => r.status === "sent" || r.status === "overdue", run: (r) => ({ patch: { reminders: r.reminders + 1 }, toast: "Reminder sent", detail: `${r.client} · ${inr(r.amount)}`, log: `Reminded ${r.client} about ${r.number}` }) },
-      { label: "Mark as paid", icon: <Check />, primary: true, when: (r) => r.status === "sent" || r.status === "overdue", run: (r) => ({ patch: { status: "paid" }, toast: "Marked paid", detail: `${inr(r.amount)} from ${r.client}`, log: `${r.client} paid ${r.number}` }) },
+      { label: "Mark as paid", icon: <Check />, primary: true, when: (r) => r.status === "sent" || r.status === "overdue", run: (r) => ({ patch: { status: "paid", dueInDays: 0 }, toast: "Marked paid", detail: `${inr(r.amount)} from ${r.client}`, log: `${r.client} paid ${r.number}` }) },
+      {
+        label: "Download PDF",
+        icon: <Download />,
+        run: (r) => {
+          void downloadInvoicePdf(r);
+          return { toast: "Invoice downloaded", detail: invoicePdfName(r) };
+        },
+      },
     ],
   };
   return (
     <Page wide>
-      <ScreenHeader label="Money · invoices" title="Invoices" sub="GST invoices made from your jobs. Krasis One chases payments politely so you don’t have to." />
+      <ScreenHeader
+        label="Money · invoices"
+        title="Invoices"
+        sub="GST invoices made from your jobs. Krasis One chases payments politely so you don’t have to."
+        actions={
+          <GlassButton size="sm" variant="primary" leading={<Plus />} onClick={() => setCreating(true)}>
+            New invoice
+          </GlassButton>
+        }
+      />
+      <NewInvoiceSheet open={creating} onOpenChange={setCreating} onCreated={(inv) => setSelect({ id: inv.id, at: Date.now() })} />
       <DataView
         spec={spec}
+        select={select}
         onRows={(rows) => {
           const sum = (s: Invoice["status"][]) => rows.filter((r) => s.includes(r.status)).reduce((t, r) => t + r.amount, 0);
           return (
@@ -185,11 +223,15 @@ const expStatus: { value: Expense["status"]; label: string; tone: Tone }[] = [
 ];
 
 export function ExpensesScreen() {
-  const toast = useToast();
   const mounted = useMounted();
+  const expenses = useDemo((s) => s.expenses);
+  const patchExpense = useDemo((s) => s.patchExpense);
+  const [adding, setAdding] = useState(false);
+  const [select, setSelect] = useState<{ id: string | null; at: number }>();
   const spec: DataSpec<Expense> = {
     noun: "expenses",
     rows: expenses,
+    onPatch: (r, p) => patchExpense(r.id, p),
     id: (r) => r.id,
     title: (r) => r.vendor,
     status: (r) => r.status,
@@ -209,7 +251,7 @@ export function ExpensesScreen() {
     ],
     detail: (r) => (
       <>
-        <KV rows={[["Category", r.category], ["Amount", inr(r.amount)], ["GST you can claim", r.gst ? inr(r.gst) : "None"], ["Source", r.fromPhoto ? "Photo of the bill" : "Bank feed"]]} />
+        <KV rows={[["Category", r.category], ["Amount", inr(r.amount)], ["GST you can claim", r.gst ? inr(r.gst) : "None"], ["Source", r.id.startsWith("e-new-") ? (r.fromPhoto ? "Added by you, with a photo" : "Added by you") : r.fromPhoto ? "Photo of the bill" : "Bank feed"]]} />
         {r.note && <p className="mt-3 text-12 text-ink-2">{r.note}</p>}
       </>
     ),
@@ -230,13 +272,15 @@ export function ExpensesScreen() {
         title="Expenses"
         sub="Snap a bill on WhatsApp. Krasis One reads it, files it and keeps your GST credit."
         actions={
-          <GlassButton size="sm" variant="primary" leading={<Camera />} onClick={() => toast.show({ title: "Send a photo to Krasis One", detail: "On WhatsApp or here in chat — it reads the vendor, items and GST.", tone: "agent" })}>
+          <GlassButton size="sm" variant="primary" leading={<Plus />} onClick={() => setAdding(true)}>
             Add a bill
           </GlassButton>
         }
       />
+      <NewBillSheet open={adding} onOpenChange={setAdding} onCreated={(e) => setSelect({ id: e.id, at: Date.now() })} />
       <DataView
         spec={spec}
+        select={select}
         onRows={(rows) => (
           <div className="mb-3 grid grid-cols-[minmax(0,1fr)] gap-3 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
             <StatStrip

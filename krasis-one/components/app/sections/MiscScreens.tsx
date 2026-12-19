@@ -21,7 +21,6 @@ import {
   Search,
   ShieldCheck,
   Star,
-  Target,
   Truck,
   Users,
   Wallet,
@@ -216,7 +215,6 @@ const capabilities: { group: string; items: { icon: typeof Megaphone; title: str
     group: "Brings in business",
     items: [
       { icon: Megaphone, title: "Runs offers", body: "Plans the offer, picks who gets it, writes the message — you approve.", try: "Run a weekend offer", href: "/app/campaigns" },
-      { icon: Target, title: "Runs small ads", body: "₹400 a day, hard caps, pauses what doesn't work.", try: "Spend ₹2,000 on Instagram this weekend", href: "/app/ads" },
       { icon: ImageIcon, title: "Makes posts", body: "Photos and captions in your brand, ready to post.", try: "Make a Christmas post", href: "/app/creatives" },
       { icon: Users, title: "Brings regulars back", body: "Win-backs, birthdays and thank-yous on autopilot.", try: "Bring back old customers", href: "/app/automations" },
       { icon: Globe, title: "Keeps your website right", body: "Hours, menu and offers change when you tell it.", try: "Change my hours to 11 pm", href: "/app/website" },
@@ -294,7 +292,7 @@ export function CapabilitiesScreen() {
 
 const faqs = [
   { q: "How do I connect WhatsApp?", a: "Settings → Connections → WhatsApp Business. Scan the code with the phone your business uses. Your chats keep working on the phone too." },
-  { q: "Will it ever spend money without asking?", a: "No. Ads, offers to more than 20 people, refunds and reorders always wait in Approvals. You choose any exceptions in the rules there." },
+  { q: "Will it ever spend money without asking?", a: "No. Offers to more than 20 people, refunds and reorders always wait in Approvals. You choose any exceptions in the rules there." },
   { q: "Can I reply to a customer myself?", a: "Any time. Open the chat in Inbox and tap Take over. Krasis One stays quiet until you hand it back." },
   { q: "Which languages does it speak?", a: "English, Hindi, Marathi and Hinglish — it answers in whatever the customer writes in, including voice notes." },
   { q: "How is “Krasis One made you” worked out?", a: "Measured is money from bookings, orders and invoices that came through its chats, calls and campaigns. Estimated is repeat visits and review effects, and is always labelled." },

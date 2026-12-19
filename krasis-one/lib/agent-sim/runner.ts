@@ -83,7 +83,8 @@ async function live(t: string, ownerId: string) {
 }
 
 async function scripted(t: string, note?: string) {
-  const p = plan(t, { hours: useDemo.getState().hours, now: new Date(), pending: useDemo.getState().approvals });
+  const st = useDemo.getState();
+  const p = plan(t, { hours: st.hours, now: new Date(), pending: st.approvals, money: { invoices: st.invoices, expenses: st.expenses } });
   const id = `a-${uid()}`;
   const reduced = document.documentElement.dataset.motion === "reduced";
   useDemo.getState().pushChat({
@@ -115,6 +116,9 @@ async function scripted(t: string, note?: string) {
       }
     const cards = note ? [{ type: "confirm" as const, title: "Built-in brain answered", lines: [note] }, ...(p.cards ?? [])] : p.cards;
     useDemo.getState().patchChat(id, { text: p.reply, streaming: false, running: false, cards, chips: p.chips });
+    if (p.create?.invoice) useDemo.getState().addInvoice(p.create.invoice);
+    if (p.create?.bill) useDemo.getState().addExpense(p.create.bill);
+    if (p.create?.sendInvoice) useDemo.getState().patchInvoice(p.create.sendInvoice, { status: "sent" });
   } finally {
     busy = false;
   }

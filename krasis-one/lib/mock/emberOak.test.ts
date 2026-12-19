@@ -3,7 +3,7 @@ import { earnings, weekTotal, bookingsToday, approvals } from "./emberOak";
 
 describe("Ember & Oak demo data", () => {
   it("headline equals measured + estimated", () => {
-    expect(weekTotal).toBe(142800);
+    expect(weekTotal).toBe(130600);
   });
   it("breakdown adds up to the headline and to each bucket", () => {
     const sum = earnings.breakdown.reduce((s, b) => s + b.amount, 0);
@@ -17,6 +17,13 @@ describe("Ember & Oak demo data", () => {
   it("no two bookings share a table at the same time", () => {
     const keys = bookingsToday.map((b) => `${b.table}@${b.time}`);
     expect(new Set(keys).size).toBe(keys.length);
+  });
+  it("daily figures add up to the week", () => {
+    expect(earnings.daily.reduce((t, d) => t + d.amount, 0)).toBe(weekTotal);
+  });
+  it("paid ads are parked: no ad approval or ad revenue in the seed", () => {
+    expect(approvals.some((a) => a.kind === "ad")).toBe(false);
+    expect(earnings.breakdown.some((b) => /\bad\b/i.test(b.label))).toBe(false);
   });
   it("approvals have unique ids", () => {
     expect(new Set(approvals.map((a) => a.id)).size).toBe(approvals.length);

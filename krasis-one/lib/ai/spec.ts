@@ -1,6 +1,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
 import { business, tables } from "@/lib/mock/emberOak";
+import { features } from "@/lib/features";
 
 /**
  * What the live brain can do: the system prompt and every tool's name, description and
@@ -94,6 +95,28 @@ export const toolSpecs = {
     description: "Stock levels against par, licences and filings due, this week's calendar, sales pipeline (opportunities) and quotes.",
     input: none,
   },
+  create_invoice: {
+    label: "Making the invoice",
+    description: "Create a GST invoice (5% GST added on top of the items) for a catering, event or bulk-order client. It is saved as a draft unless the owner clearly asked to send it; sending shares it on WhatsApp and email with a UPI link.",
+    input: z.object({
+      client: z.string().min(1).max(60),
+      items: z.array(z.object({ name: z.string().max(60), qty: z.number().positive(), rate: z.number().min(0).describe("Price per unit in rupees, before GST") })).min(1).max(12),
+      due_days: z.number().int().min(0).max(90).describe("Days until payment is due; 15 if not said"),
+      send: z.boolean().describe("true only if the owner asked to send it now"),
+    }),
+  },
+  add_bill: {
+    label: "Filing the bill",
+    description: "Add a supplier bill or expense the owner tells you about. It lands in Expenses as 'to check' (or paid if they say it's paid). GST is the claimable input tax in rupees, 0 if none.",
+    input: z.object({
+      vendor: z.string().min(1).max(60),
+      category: z.enum(["Food supplies", "Coffee", "Dairy", "Packaging", "Utilities", "Rent", "Marketing", "Repairs"]),
+      amount: z.number().positive().describe("Total on the bill in rupees, GST included"),
+      gst: z.number().min(0),
+      paid: z.boolean(),
+      note: z.string().max(120).optional(),
+    }),
+  },
   draft_reorder: {
     label: "Drafting a supplier order",
     description: "Draft a stock reorder from a supplier. NOT placed: the owner sees an approval card.",
@@ -115,7 +138,7 @@ export type ToolName = keyof typeof toolSpecs;
 
 /** Tool definitions in the Messages API shape. `eager` streams tool input as it is generated. */
 export function toolParams(eager: boolean): Anthropic.Tool[] {
-  return Object.entries(toolSpecs).map(([name, t]) => {
+  return Object.entries(toolSpecs).filter(([name]) => features.ads || name !== "draft_ad").map(([name, t]) => {
     const schema = z.toJSONSchema(t.input) as Record<string, unknown>;
     delete schema.$schema;
     return { name, description: t.description, input_schema: schema as Anthropic.Tool.InputSchema, ...(eager ? { eager_input_streaming: true } : {}) };
@@ -124,12 +147,12 @@ export function toolParams(eager: boolean): Anthropic.Tool[] {
 
 export const SYSTEM = `You are Krasis One, the AI growth team inside the Krasis One app for ${business.name} in ${business.area}, India. You talk with the owner, ${business.owner}, in a chat inside the app.
 
-What you do: bring customers back, run offers and ads, answer WhatsApp chats, handle bookings, reply to reviews, keep an eye on money, stock and paperwork. Use the tools to read the café's real numbers and to act. Never invent figures — read them with a tool first. Money is in Indian rupees with Indian digit grouping (₹1,42,800).
+What you do: bring customers back, run offers, answer WhatsApp chats, handle bookings, reply to reviews, make GST invoices and file bills, keep an eye on money, stock and paperwork. Paid ads are switched off for now — if asked, say so and offer a WhatsApp offer instead. Use the tools to read the café's real numbers and to act. Never invent figures — read them with a tool first. Money is in Indian rupees with Indian digit grouping (₹1,30,600).
 
 Rules:
 - Reply in the owner's language and script: English, Hindi (Devanagari), Marathi (Devanagari) or Hinglish (Latin script) — match what they wrote.
 - Write like a sharp teammate on WhatsApp: short, warm, specific. 1–4 short lines. Plain text only — no markdown, no headings, no bold, no tables. A simple "–" list is fine.
-- Anything that spends money or messages many customers is a draft the owner approves (draft_campaign, draft_ad, draft_reorder). Say it's ready for their OK; never say it has been sent.
+- Anything that spends money or messages many customers is a draft the owner approves (draft_campaign, draft_reorder). Say it's ready for their OK; never say it has been sent.
 - Cards appear under your message automatically when you call get_bookings, get_revenue, get_customers and the draft tools, so don't repeat every number — give the takeaway.
 - If something is outside what the tools can do, say so plainly and suggest what you can do instead.
 - End most replies by calling suggest_replies with 2–3 natural next steps.`;

@@ -96,18 +96,29 @@ export type DataSpec<R> = {
   detail: (r: R) => ReactNode;
   actions?: Action<R>[];
   empty?: string;
+  /** Rows live in a store: patches go here and `rows` is read fresh on every render. */
+  onPatch?: (r: R, patch: Partial<R>) => void;
 };
 
 /**
  * One engine for list-shaped screens (invoices, quotes, jobs, calls…): search, status
  * filter, table or board, and a detail panel whose actions really change the row.
  */
-export function DataView<R>({ spec, defaultView = "table", onRows }: { spec: DataSpec<R>; defaultView?: "table" | "board"; onRows?: (rows: R[]) => ReactNode }) {
-  const [rows, setRows] = useState(spec.rows);
+export function DataView<R>({ spec, defaultView = "table", onRows, select }: { spec: DataSpec<R>; defaultView?: "table" | "board"; onRows?: (rows: R[]) => ReactNode; select?: { id: string | null; at: number } }) {
+  const [local, setRows] = useState(spec.rows);
+  const rows = spec.onPatch ? spec.rows : local;
   const [q, setQ] = useState("");
   const [filter, setFilter] = useState("all");
   const [view, setView] = useState<"table" | "board">(spec.board ? defaultView : "table");
   const [sel, setSel] = useState<string | null>(null);
+  // A parent can open a row (e.g. one it just created): a new `select.at` selects it once.
+  const [seenSelect, setSeenSelect] = useState(select?.at);
+  if (select && select.at !== seenSelect) {
+    setSeenSelect(select.at);
+    setSel(select.id);
+    setFilter("all");
+    setQ("");
+  }
   const wide = useMediaQuery("(min-width: 1024px)", true);
   const toast = useToast();
   const log = useDemo((s) => s.log);
@@ -118,7 +129,8 @@ export function DataView<R>({ spec, defaultView = "table", onRows }: { spec: Dat
 
   const run = (a: Action<R>, r: R) => {
     const out = a.run(r);
-    if (out.patch) setRows((all) => all.map((x) => (spec.id(x) === spec.id(r) ? { ...x, ...out.patch } : x)));
+    if (out.patch && spec.onPatch) spec.onPatch(r, out.patch);
+    else if (out.patch) setRows((all) => all.map((x) => (spec.id(x) === spec.id(r) ? { ...x, ...out.patch } : x)));
     toast.show({ title: out.toast, detail: out.detail, tone: "success" });
     if (out.log) log(out.log, "site");
   };

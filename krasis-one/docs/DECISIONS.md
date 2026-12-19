@@ -48,3 +48,11 @@
 - **One adapter, no app changes:** `lib/ai/gemini.ts` takes the Claude request the app already builds, calls Gemini's streaming API, and emits Claude stream events as JSON lines (the format `MessageStream.toReadableStream()` writes), so the browser reads it exactly as before. Tools map to Gemini function declarations, tool results to function responses.
 - Gemini wants each function call's thought signature back on the next request; the signature travels inside the `tool_use` id.
 - The Gemini model is picked at runtime (newest stable "flash" model the key can use); `GEMINI_MODEL` can pin one.
+
+## Ads parked; invoices and bills can be created
+
+- Paid ads are switched off for now with one flag, `features.ads` in `lib/features.ts`, so they can come back unchanged. While off: no Ads nav item or route, no ad approval (store v3 migration drops one saved by older visits), the chat answers ad requests with a WhatsApp-offer suggestion, the `draft_ad` tool is not sent to the model, and the ads CSV is skipped. The seed for ads stays in `lib/mock/growth.ts`.
+- The Instagram ad's ₹12,200 is gone from attributed revenue, so this week is ₹1,30,600 (measured ₹1,06,400 + estimated ₹24,200); the trend's last point and the daily split were rescaled to match, and the Meta ad expense became a print bill of the same amount. Tests check the totals still add up.
+- Invoices and expenses now live in the demo store (`invoices`, `expenses`, add/patch actions). `DataView` accepts `onPatch` for store-backed rows and `select` to open a row a parent just created.
+- New invoices take line items with 5% GST on top (`invoiceTotals`), numbers continue from the highest (`nextInvoiceNumber`), and save as a draft or send. Bills take the total with GST and work out the claimable GST from the rate. Any invoice downloads as a PDF (CGST/SGST split; seeded invoices show one line that keeps their exact total).
+- The talk bar hides while a sheet or dialog is open, so it never covers a form's buttons on a phone.

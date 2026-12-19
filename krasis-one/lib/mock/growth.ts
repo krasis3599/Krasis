@@ -2,9 +2,9 @@ import { BASE } from "@/lib/base";
 
 /**
  * Seed data for Orders, Customers, Campaigns, Creatives, Ads, Reviews, Website and Automations.
- * Figures tie back to emberOak.ts: 21 orders today, ₹3,200 ad spend this month, the
- * attributed-revenue breakdown (brunch ₹38,400, win-back ₹21,800, Instagram ₹12,200,
- * reviews & repeat ₹24,200) and the three items waiting in Approvals.
+ * Figures tie back to emberOak.ts: 21 orders today, the attributed-revenue breakdown
+ * (brunch ₹38,400, win-back ₹21,800, reviews & repeat ₹24,200) and the items waiting in
+ * Approvals. Ads are parked (lib/features.ts); their seed stays here for when they return.
  */
 
 const photo = (f: string) => `${BASE}/photos/ember-oak/${f}.webp`;

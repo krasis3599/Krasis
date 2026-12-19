@@ -33,6 +33,7 @@ import {
   Wallet,
   type LucideIcon,
 } from "lucide-react";
+import { features } from "@/lib/features";
 
 export type Group = "business" | "work" | "money" | "growth" | "operations" | "settings";
 
@@ -46,7 +47,7 @@ export type Section = {
   blurb: string;
 };
 
-export const sections: Section[] = [
+const allSections: Section[] = [
   { id: "home", label: "Home", icon: Home, group: "business", ready: true, blurb: "What your team did and earned" },
   { id: "chat", label: "Krasis One", icon: MessageCircle, group: "business", ready: true, blurb: "Your manager conversation" },
   { id: "approvals", label: "Approvals", icon: CheckCircle2, group: "business", ready: true, blurb: "Anything that spends money or messages customers" },
@@ -85,6 +86,9 @@ export const sections: Section[] = [
   { id: "settings", label: "Settings", icon: Settings, group: "settings", blurb: "Business setup, hours, brand, limits, wallpaper" },
   { id: "help", label: "Help & support", icon: LifeBuoy, group: "settings", ready: true, blurb: "Answers, guides and a real person" },
 ];
+
+/** Parked features (see lib/features.ts) are left out of the app entirely. */
+export const sections: Section[] = allSections.filter((s) => features.ads || s.id !== "ads");
 
 export const groups: Group[] = ["business", "work", "money", "growth", "operations", "settings"];
 export const groupLabel: Record<Group, string> = { business: "Business", work: "Work", money: "Money", growth: "Growth", operations: "Operations", settings: "Workspace" };

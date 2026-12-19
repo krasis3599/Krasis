@@ -66,7 +66,7 @@ export function SettingsScreen() {
         <Card>
           <CardHead title="Ask me first" meta="What Krasis One may do on its own" />
           <div className="space-y-3">
-            <Switch checked={rules.spend} onCheckedChange={(v) => setRules((r) => ({ ...r, spend: v }))} label="Any spend or message to many customers" description="Offers, ads and supplier orders wait for your OK" />
+            <Switch checked={rules.spend} onCheckedChange={(v) => setRules((r) => ({ ...r, spend: v }))} label="Any spend or message to many customers" description="Offers and supplier orders wait for your OK" />
             <Switch checked={rules.reviews} onCheckedChange={(v) => setRules((r) => ({ ...r, reviews: v }))} label="Replies to 3★ reviews and below" description="4–5★ replies go out on their own" />
             <Switch checked={rules.chats} onCheckedChange={(v) => setRules((r) => ({ ...r, chats: v }))} label="Refunds and complaints in chat" description="Krasis One hands the chat to you" />
             <Switch checked={rules.quiet} onCheckedChange={(v) => setRules((r) => ({ ...r, quiet: v }))} label="Quiet hours, 10 pm – 8 am" description="No customer messages overnight" />

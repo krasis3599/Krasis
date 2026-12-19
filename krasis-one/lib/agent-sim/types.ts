@@ -1,4 +1,5 @@
 import type { Lang } from "@/lib/mock/emberOak";
+import type { Expense, Invoice } from "@/lib/mock/operations";
 
 export type Step = { label: string; done: boolean };
 
@@ -34,4 +35,6 @@ export type Plan = {
   reply: string;
   cards?: Card[];
   chips?: string[];
+  /** Records the run creates; the runner saves them once the reply is shown. */
+  create?: { invoice?: Omit<Invoice, "id" | "number">; bill?: Omit<Expense, "id">; sendInvoice?: string };
 };

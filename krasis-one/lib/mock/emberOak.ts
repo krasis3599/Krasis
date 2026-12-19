@@ -28,31 +28,30 @@ export const tenants = [
 
 /** This week's attributed revenue, split by how sure we are. Measured + estimated = headline. */
 export const earnings = {
-  measured: 118600,
+  measured: 106400,
   estimated: 24200,
   lastWeek: 121000,
   breakdown: [
     { label: "Sunday brunch offer", amount: 38400, kind: "measured" as const },
     { label: "Bookings via chat & site", amount: 46200, kind: "measured" as const },
     { label: "Win-back messages", amount: 21800, kind: "measured" as const },
-    { label: "Instagram ad", amount: 12200, kind: "measured" as const },
     { label: "Review replies & repeat visits", amount: 24200, kind: "estimated" as const },
   ],
   /** Last 12 weeks, ₹ thousands; final point = this week. */
-  trend: [62, 70, 58, 81, 77, 96, 104, 99, 118, 126, 121, 142.8],
+  trend: [62, 70, 58, 81, 77, 96, 104, 99, 118, 126, 121, 130.6],
   daily: [
-    { day: "Mon", amount: 14200 },
-    { day: "Tue", amount: 12600 },
-    { day: "Wed", amount: 15800 },
-    { day: "Thu", amount: 17400 },
-    { day: "Fri", amount: 22900 },
-    { day: "Sat", amount: 27100 },
-    { day: "Sun", amount: 32800 },
+    { day: "Mon", amount: 13400 },
+    { day: "Tue", amount: 12000 },
+    { day: "Wed", amount: 14600 },
+    { day: "Thu", amount: 16000 },
+    { day: "Fri", amount: 20700 },
+    { day: "Sat", amount: 24100 },
+    { day: "Sun", amount: 29800 },
   ],
 };
-export const weekTotal = earnings.measured + earnings.estimated; // 1,42,800
+export const weekTotal = earnings.measured + earnings.estimated; // 1,30,600
 
-export const today = { bookings: 12, covers: 37, orders: 21, needsYou: 3 };
+export const today = { bookings: 12, covers: 37, orders: 21, needsYou: 2 };
 
 export type ApprovalKind = "campaign" | "ad" | "review" | "winback" | "purchase";
 export type Approval = {
@@ -82,16 +81,6 @@ export const approvals: Approval[] = [
     preview: "Hi {name}! This Sunday, brunch at Ember & Oak is 15% off for you — 10 am to 1 pm. Show this message at the counter. ☕",
   },
   {
-    id: "ap-ad",
-    kind: "ad",
-    title: "Instagram ad · weekend brunch",
-    detail: "3 km around Baner · 5 days · ₹400/day",
-    why: "Last weekend's ad brought 64 chats at ₹19 each.",
-    cost: 2000,
-    photo: `${BASE}/photos/ember-oak/latte-plants.webp`,
-    expiresInMin: 1180,
-  },
-  {
     id: "ap-review",
     kind: "review",
     title: "Reply to Rohan's 3★ review",
@@ -110,7 +99,6 @@ export const activity: Activity[] = [
   { id: "a3", text: "Answered a Marathi question about parking", minsAgo: 31, kind: "reply" },
   { id: "a4", text: "Posted a reply to Sneha's 5★ review", minsAgo: 62, kind: "review" },
   { id: "a5", text: "Sent 312 win-back messages · 41 replies", minsAgo: 180, kind: "campaign" },
-  { id: "a6", text: "Paused ad variant B — cost per chat 2.3× higher", minsAgo: 300, kind: "ad" },
   { id: "a7", text: "Added “Sunday brunch” to your website", minsAgo: 360, kind: "site" },
 ];
 
@@ -315,9 +303,9 @@ export const festivals = [
   { name: "Holi", date: "2027-03-22" },
 ];
 
-/** This month's usage against plan caps (ad spend matches the agent's "₹3,200 of ₹5,000"). */
+/** This month's usage against plan caps. */
 export const usage = [
   { label: "Messages", used: 1284, cap: 3000, money: false },
   { label: "AI actions", used: 412, cap: 1000, money: false },
-  { label: "Ad spend", used: 3200, cap: 5000, money: true },
+  { label: "Offer discounts", used: 3200, cap: 5000, money: true },
 ];

@@ -8,6 +8,7 @@ import { CleanScreen, ComplianceScreen, PortalScreen, StockScreen } from "@/comp
 import { CalendarScreen, CapabilitiesScreen, HelpScreen } from "@/components/app/sections/MiscScreens";
 import { CustomersScreen, OrdersScreen } from "@/components/app/sections/CommerceScreens";
 import { AdsScreen, AutomationsScreen, CampaignsScreen, CreativesScreen, ReportsScreen, ReviewsScreen, WebsiteScreen } from "@/components/app/sections/GrowthScreens";
+import { features } from "@/lib/features";
 import { SettingsScreen } from "@/components/app/sections/SettingsScreen";
 
 const screens: Record<string, ComponentType> = {
@@ -15,7 +16,7 @@ const screens: Record<string, ComponentType> = {
   customers: CustomersScreen,
   campaigns: CampaignsScreen,
   creatives: CreativesScreen,
-  ads: AdsScreen,
+  ...(features.ads ? { ads: AdsScreen } : {}),
   reviews: ReviewsScreen,
   website: WebsiteScreen,
   reports: ReportsScreen,

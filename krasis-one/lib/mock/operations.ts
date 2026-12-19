@@ -241,7 +241,24 @@ export const channels = [
 ]; // sums to 6,84,000 = this week's salesTrend
 
 /* ── Invoices ──────────────────────────────────────── */
-export type Invoice = { id: string; number: string; client: string; jobId?: string; amount: number; issuedDaysAgo: number; dueInDays: number; status: "draft" | "sent" | "paid" | "overdue"; reminders: number };
+export type Invoice = { id: string; number: string; client: string; jobId?: string; amount: number; issuedDaysAgo: number; dueInDays: number; status: "draft" | "sent" | "paid" | "overdue"; reminders: number;
+  /** Line items, before GST. Seeded invoices only carry the total. */
+  items?: { name: string; qty: number; rate: number }[];
+  note?: string;
+};
+/** INV-1187 after INV-1186: one more than the highest number so far. */
+export function nextInvoiceNumber(list: Pick<Invoice, "number">[]) {
+  const n = Math.max(0, ...list.map((i) => Number(i.number.replace(/\D/g, "")) || 0));
+  return `INV-${n + 1}`;
+}
+/** GST on café food and catering. */
+export const GST_RATE = 0.05;
+/** Items to an invoice total, with 5% GST, rounded to the rupee. */
+export const invoiceTotals = (items: { qty: number; rate: number }[]) => {
+  const sub = Math.round(items.reduce((t, i) => t + i.qty * i.rate, 0));
+  const gst = Math.round(sub * GST_RATE);
+  return { sub, gst, total: sub + gst };
+};
 export const invoices: Invoice[] = [
   { id: "inv-1", number: "INV-1186", client: "91springboard Baner", jobId: "j-4", amount: 13230, issuedDaysAgo: 0, dueInDays: 15, status: "draft", reminders: 0 },
   { id: "inv-2", number: "INV-1185", client: "Pulse Studio", jobId: "j-5", amount: 12600, issuedDaysAgo: 2, dueInDays: 13, status: "sent", reminders: 0 },
@@ -260,7 +277,7 @@ export const expenses: Expense[] = [
   { id: "e-3", vendor: "Metro Cash & Carry", category: "Food supplies", amount: 23150, gst: 1890, dayOffset: -1, status: "approved", fromPhoto: true },
   { id: "e-4", vendor: "MSEDCL", category: "Utilities", amount: 14280, gst: 0, dayOffset: -3, status: "paid", fromPhoto: false },
   { id: "e-5", vendor: "EcoWare", category: "Packaging", amount: 6120, gst: 734, dayOffset: -4, status: "paid", fromPhoto: true },
-  { id: "e-6", vendor: "Meta (Instagram ads)", category: "Marketing", amount: 3200, gst: 576, dayOffset: -6, status: "paid", fromPhoto: false, note: "Matches ad spend on Home" },
+  { id: "e-6", vendor: "Print Hub Baner", category: "Marketing", amount: 3200, gst: 576, dayOffset: -6, status: "paid", fromPhoto: true, note: "Brunch menu cards and table tents" },
   { id: "e-7", vendor: "CoolAir Services", category: "Repairs", amount: 2800, gst: 504, dayOffset: -9, status: "approved", fromPhoto: true },
   { id: "e-8", vendor: "Landlord · Baner Rd", category: "Rent", amount: 95000, gst: 17100, dayOffset: -17, status: "paid", fromPhoto: false },
 ];
@@ -313,7 +330,7 @@ export const calendar: CalEvent[] = [
   { id: "ev-4", title: "Evening rush · 6 staff", dayOffset: 0, start: "18:30", end: "22:30", kind: "staff" },
   { id: "ev-5", title: "Birthday cake pickup", dayOffset: 1, start: "19:00", end: "19:30", kind: "catering" },
   { id: "ev-6", title: "Infosys breakfast · 60", dayOffset: 1, start: "08:30", end: "10:00", kind: "catering" },
-  { id: "ev-7", title: "Weekend brunch ad goes live", dayOffset: 1, start: "09:00", end: "10:00", kind: "marketing" },
+  { id: "ev-7", title: "Weekend brunch offer goes out", dayOffset: 1, start: "09:00", end: "10:00", kind: "marketing" },
   { id: "ev-8", title: "Sunday brunch · full house", dayOffset: 2, start: "10:00", end: "13:00", kind: "event" },
   { id: "ev-9", title: "Runners meet · 18", dayOffset: 2, start: "07:00", end: "08:30", kind: "event" },
   { id: "ev-10", title: "Deep clean · closed till 11", dayOffset: 3, start: "08:00", end: "11:00", kind: "staff" },

@@ -236,7 +236,7 @@ function Rules() {
         <Switch
           checked={small}
           onCheckedChange={setSmall}
-          label="Spend up to ₹500 a day on ads"
+          label="Reorder stock up to ₹2,000 on its own"
           description="Anything above waits for you"
         />
         <Switch
@@ -369,7 +369,7 @@ export function ApprovalsScreen() {
             <Card>
               <EmptyState
                 title="Nothing waiting."
-                body="When your team wants to run an offer, boost an ad or answer a tricky review, it lands here first."
+                body="When your team wants to run an offer, reorder stock or answer a tricky review, it lands here first."
               />
             </Card>
           )}
