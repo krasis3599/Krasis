@@ -4,8 +4,9 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 
 /**
- * The owner's own Anthropic API key, kept only in this browser's localStorage.
- * It is never bundled, committed or sent anywhere except straight to the Claude API.
+ * The owner's own AI key — Anthropic (Claude) or Google AI Studio (Gemini, free) — kept
+ * only in this browser's localStorage. It is never bundled, committed or sent anywhere
+ * except straight to that provider's API.
  * With no key, the chat runs on the scripted brain.
  */
 type AIState = {
@@ -36,4 +37,5 @@ export const hasLiveBrain = () => {
 };
 
 /** Shape check only: catches pasted junk before a request goes out. */
-export const looksLikeKey = (k: string) => /^sk-ant-[A-Za-z0-9_-]{20,}$/.test(k.trim());
+export const looksLikeKey = (k: string) => /^sk-ant-[A-Za-z0-9_-]{20,}$/.test(k.trim()) || isGeminiKey(k);
+export const isGeminiKey = (k: string) => /^AIza[A-Za-z0-9_-]{30,}$/.test(k.trim());

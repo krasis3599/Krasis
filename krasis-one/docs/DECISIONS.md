@@ -42,3 +42,9 @@
 - **The backend's health check now makes one tiny model call** and caches the answer (10 min if OK, 2 min if not). Having credentials isn't enough — AI Gateway refuses calls until the team has a card on file — so "ready" now means "a call actually worked". When the backend can't reach Claude, the app answers with the built-in brain without an error card.
 - **The built-in brain covers small talk and every screen** (`lib/agent-sim/more.ts`): greetings get today's snapshot instead of a refusal; each feature (orders, inbox, money, stock, licences, calendar, automations, campaigns, website, downloads, catering, staff, calls, channels) has an intent; and every button that hands a task to the chat has a matching answer. Short-message small talk is checked first, so "hi, run an offer" still runs the offer.
 - **Automations are built in a sheet, not in chat:** pick when → what to do → the message (with a live preview) → ask-first. New ones are saved in the demo store with the seeded six, and every message can be edited in place.
+
+## Free live AI with Gemini (Dec 2026)
+- The owner has no card, and both ways to reach Claude (AI Gateway, Anthropic API) need one. Google's Gemini API has a free tier that needs only a Google account, so it's the stand-in until Claude is set up. Claude stays first choice: the server uses Gemini only while its Claude probe fails.
+- **One adapter, no app changes:** `lib/ai/gemini.ts` takes the Claude request the app already builds, calls Gemini's streaming API, and emits Claude stream events as JSON lines (the format `MessageStream.toReadableStream()` writes), so the browser reads it exactly as before. Tools map to Gemini function declarations, tool results to function responses.
+- Gemini wants each function call's thought signature back on the next request; the signature travels inside the `tool_use` id.
+- The Gemini model is picked at runtime (newest stable "flash" model the key can use); `GEMINI_MODEL` can pin one.

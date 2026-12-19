@@ -4,7 +4,8 @@ import Anthropic from "@anthropic-ai/sdk";
 import { MessageStream } from "@anthropic-ai/sdk/lib/MessageStream";
 import type { z } from "zod";
 import { useDemo } from "@/lib/store/demo";
-import { useAI } from "@/lib/ai/key";
+import { isGeminiKey, useAI } from "@/lib/ai/key";
+import { GeminiError, geminiStream } from "@/lib/ai/gemini";
 import { systemBlocks, toolParams, toolSpecs, type ToolName } from "@/lib/ai/spec";
 import { bestCustomers, business, earnings, festivals, menu, tables, today, weekTotal } from "@/lib/mock/emberOak";
 import { calendar, channels, compliance, dayLabel, expenses, invoices, jobCost, jobs, opportunities, quoteTotal, quotes, salesTrend, stock } from "@/lib/mock/operations";
@@ -299,8 +300,31 @@ async function viaBackend(messages: Param[], onText: (delta: string) => void): P
   return { content: msg.content, stop_reason: msg.stop_reason };
 }
 
+/** One model call straight to Gemini with the owner's own (free) Google AI Studio key. */
+async function viaOwnGemini(key: string, messages: Param[], onText: (delta: string) => void): Promise<Reply> {
+  try {
+    const body = await geminiStream({ key, system: systemBlocks(), tools: toolParams(false), messages });
+    const stream = MessageStream.fromReadableStream(body);
+    stream.on("text", onText);
+    const msg = await stream.finalMessage();
+    return { content: msg.content, stop_reason: msg.stop_reason };
+  } catch (e) {
+    if (e instanceof GeminiError) {
+      if (e.auth) {
+        useAI.getState().markInvalid();
+        throw new BrainError("Your Gemini key was rejected. Add a new one in Settings, or remove it.", "auth");
+      }
+      if (e.status === 429) throw new BrainError("The free Gemini plan is busy (rate limit). Try again in a minute.", "rate");
+      throw new BrainError(`Gemini returned an error (${e.status}).`, "other");
+    }
+    if (e instanceof TypeError) throw new BrainError("Couldn't reach Gemini — check your connection.", "network");
+    throw e;
+  }
+}
+
 /** One model call straight to the Claude API with the owner's own key. */
 async function viaOwnKey(key: string, messages: Param[], onText: (delta: string) => void): Promise<Reply> {
+  if (isGeminiKey(key)) return viaOwnGemini(key, messages, onText);
   const client = new Anthropic({ apiKey: key, dangerouslyAllowBrowser: true, maxRetries: 1 });
   try {
     const m = await pickModel(client);

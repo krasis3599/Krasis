@@ -9,7 +9,7 @@ const pkg = JSON.parse(readFileSync("package.json", "utf8"));
 const dep = (n) => pkg.dependencies[n] ?? pkg.devDependencies[n];
 
 rmSync(out, { recursive: true, force: true });
-for (const f of ["lib/ai/spec.ts", "lib/base.ts"]) {
+for (const f of ["lib/ai/spec.ts", "lib/ai/gemini.ts", "lib/base.ts"]) {
   mkdirSync(`${out}/${f.split("/").slice(0, -1).join("/")}`, { recursive: true });
   cpSync(f, `${out}/${f}`);
 }

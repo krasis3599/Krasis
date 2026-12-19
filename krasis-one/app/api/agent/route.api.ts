@@ -2,6 +2,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import type { MessageStream } from "@anthropic-ai/sdk/lib/MessageStream";
 import { getVercelOidcToken } from "@vercel/oidc";
 import { systemBlocks, toolParams } from "@/lib/ai/spec";
+import { GeminiError, geminiStream, pickGeminiModel } from "@/lib/ai/gemini";
 
 /**
  * POST /api/agent — the Krasis One brain's model call.
@@ -15,7 +16,8 @@ import { systemBlocks, toolParams } from "@/lib/ai/spec";
  *   ANTHROPIC_API_KEY   → the Claude API directly
  *   AI_GATEWAY_API_KEY  → Vercel AI Gateway
  *   Vercel OIDC token   → Vercel AI Gateway (automatic on Vercel deployments)
- * KRASIS_MODEL can pin a model; otherwise the newest Claude Opus available is used.
+ *   GEMINI_API_KEY      → Google Gemini (free tier), used while Claude can't be reached
+ * KRASIS_MODEL can pin a Claude model, GEMINI_MODEL a Gemini one; otherwise they're picked at runtime.
  *
  * Excluded from the static GitHub Pages export (see pageExtensions in next.config.ts).
  */
@@ -105,11 +107,37 @@ async function usable(c: Conn): Promise<boolean> {
   return ok;
 }
 
+/** Gemini is ready if its key can list models (free, no quota used). */
+let geminiProbe: { ok: boolean; at: number } | null = null;
+async function geminiUsable(): Promise<boolean> {
+  const key = process.env.GEMINI_API_KEY;
+  if (!key) return false;
+  if (geminiProbe && Date.now() - geminiProbe.at < (geminiProbe.ok ? 10 : 2) * 60_000) return geminiProbe.ok;
+  let ok = true;
+  try {
+    await pickGeminiModel(key, process.env.GEMINI_MODEL);
+  } catch (e) {
+    console.error("agent: gemini not usable", e instanceof GeminiError ? e.status : "", e instanceof Error ? e.message : e);
+    ok = false;
+  }
+  geminiProbe = { ok, at: Date.now() };
+  return ok;
+}
+
+/** Which brain answers: Claude when it works, else Gemini when it has a key. */
+async function choose(): Promise<{ claude: Conn } | { gemini: true } | null> {
+  const c = await connect();
+  if (c && (c.via === "anthropic" || !process.env.GEMINI_API_KEY || (await usable(c)))) return { claude: c };
+  if (await geminiUsable()) return { gemini: true };
+  return c ? { claude: c } : null;
+}
+
 /** Health check: tells the app whether live AI is available right now. */
 export async function GET(req: Request) {
   const c = await connect();
-  const ready = c ? await usable(c) : false;
-  return Response.json({ ready, via: c?.via ?? null }, { headers: { ...cors(req), "cache-control": "no-store" } });
+  const claude = c ? await usable(c) : false;
+  const gemini = claude ? false : await geminiUsable();
+  return Response.json({ ready: claude || gemini, via: claude ? c!.via : gemini ? "gemini" : (c?.via ?? null) }, { headers: { ...cors(req), "cache-control": "no-store" } });
 }
 
 export async function POST(req: Request) {
@@ -129,8 +157,10 @@ export async function POST(req: Request) {
     return fail(400, "Bad request.");
   }
 
-  const c = await connect();
-  if (!c) return fail(503, "Live AI isn't set up on this server yet.");
+  const brain = await choose();
+  if (!brain) return fail(503, "Live AI isn't set up on this server yet.");
+  if ("gemini" in brain) return viaGemini(messages, headers, fail);
+  const c = brain.claude;
 
   try {
     const model = await pickModel(c);
@@ -151,6 +181,7 @@ export async function POST(req: Request) {
     if (e instanceof Anthropic.AuthenticationError || e instanceof Anthropic.PermissionDeniedError) {
       console.error("agent: credentials rejected", e.status, e.message);
       probe = { ok: false, at: Date.now() };
+      if (await geminiUsable()) return viaGemini(messages, headers, fail);
       return fail(502, "The server's AI credentials were rejected.");
     }
     if (e instanceof Anthropic.RateLimitError) return fail(429, "Claude is busy right now — try again in a moment.");
@@ -160,6 +191,25 @@ export async function POST(req: Request) {
       return fail(502, `Claude returned an error (${e.status ?? "unknown"}).`);
     }
     console.error("agent: failed", e);
+    return fail(500, "Something went wrong on the server.");
+  }
+}
+
+async function viaGemini(messages: Anthropic.MessageParam[], headers: Record<string, string>, fail: (status: number, error: string) => Response) {
+  try {
+    const body = await geminiStream({ key: process.env.GEMINI_API_KEY!, model: process.env.GEMINI_MODEL, system: systemBlocks(), tools: toolParams(false), messages });
+    return new Response(body, { headers: { ...headers, "content-type": "text/event-stream", "cache-control": "no-store" } });
+  } catch (e) {
+    if (e instanceof GeminiError) {
+      console.error("agent: gemini error", e.status, e.message);
+      if (e.auth) {
+        geminiProbe = { ok: false, at: Date.now() };
+        return fail(502, "The server's Gemini key was rejected.");
+      }
+      if (e.status === 429) return fail(429, "The free AI is busy right now — try again in a moment.");
+      return fail(502, `Gemini returned an error (${e.status}).`);
+    }
+    console.error("agent: gemini failed", e);
     return fail(500, "Something went wrong on the server.");
   }
 }
