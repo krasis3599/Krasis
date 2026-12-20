@@ -26,6 +26,7 @@
     if (isOpen) return;
     isOpen = true;
     menu.hidden = false;
+    menu.scrollTop = 0;
     document.body.classList.add("menu-open");
     btn.setAttribute("aria-expanded", "true");
     btn.querySelector(".nav__menu-label").textContent = "Close";

@@ -174,17 +174,25 @@ html.hide-ph .ph-tag { display: none; }
 /* ---------- Menu overlay ---------- */
 .menu {
   position: fixed; inset: 0; z-index: 550;
+  height: 100vh; height: 100dvh;
   background: var(--bg);
-  display: flex; flex-direction: column; justify-content: space-between;
+  display: flex; flex-direction: column; gap: 32px;
   padding: calc(var(--nav-h) + var(--safe-top) + 4vh) var(--margin) calc(28px + var(--safe-bottom));
   clip-path: circle(0% at 100% 0%);
+  /* The menu scrolls inside itself when its links don't fit (short screens, landscape) */
+  overflow-x: hidden; overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
 }
+.menu__nav { flex: 0 0 auto; }
+.menu__foot { margin-top: auto; flex: 0 0 auto; }
 .menu[hidden] { display: none; }
 .menu__list { display: flex; flex-direction: column; }
 .menu__item { overflow: hidden; }
 .menu__link {
   display: inline-flex; align-items: baseline; gap: 18px;
-  font-size: clamp(2.4rem, min(9vw, 9.4vh), 9.5rem); /* seven lines always fit the viewport height */
+  font-size: clamp(2.2rem, min(9vw, 7.2vh), 9.5rem); /* nine lines fit most screens; the menu scrolls when they don't */
   font-weight: 300;
   letter-spacing: -0.055em;
   line-height: 0.98;
