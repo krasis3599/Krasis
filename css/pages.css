@@ -516,6 +516,8 @@
 .founder__n { color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }
 .founder__name { grid-column: 2; margin: 0; font-size: clamp(3rem, 10vw, 10.5rem); font-weight: 300; line-height: 0.95; letter-spacing: -0.055em; color: var(--text); transition: transform 0.8s var(--ease-out); }
 .founder__name .serif { color: var(--text-warm); letter-spacing: -0.02em; }
+/* The word masks clip the italic overhang of the last letter; give it room without shifting the line */
+.founder__name .sw { padding-right: 0.12em; margin-right: -0.12em; }
 .founder__role { grid-column: 2; }
 .founder__rule { position: absolute; left: 0; right: 0; bottom: 0; width: auto; }
 @media (min-width: 1024px) {
