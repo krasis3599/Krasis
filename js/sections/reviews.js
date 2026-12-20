@@ -100,7 +100,7 @@
         }
         setActive(0);
 
-        gsap.set(lis.slice(1), { autoAlpha: 0 });
+        gsap.set(lis.slice(1), { opacity: 0 }); // opacity only, so screen readers still reach every review
         var tl = gsap.timeline({
           defaults: { ease: "none" },
           scrollTrigger: {
@@ -118,8 +118,8 @@
             .fromTo(K.$$(".rv__star.is-on", li), { opacity: 0.15, scale: 0.7 }, { opacity: 1, scale: 1, duration: 0.06, stagger: 0.05, ease: "back.out(2)" }, at + 0.12);
           if (i < n - 1) {
             var next = lis[i + 1];
-            tl.to(li, { autoAlpha: 0, y: -40, duration: 0.14, ease: "power2.in" }, at + 0.84)
-              .fromTo(next, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.01 }, at + 0.95)
+            tl.to(li, { opacity: 0, y: -40, duration: 0.14, ease: "power2.in" }, at + 0.84)
+              .fromTo(next, { opacity: 0 }, { opacity: 1, duration: 0.01 }, at + 0.95)
               .fromTo(K.$(".rv__text", next), { clipPath: "inset(100% 0% 0% 0%)", y: 60 }, { clipPath: "inset(0% 0% -20% 0%)", y: 0, duration: 0.16, ease: "power2.out" }, at + 0.95)
               .fromTo(K.$(".rv__mark", next), { opacity: 0, scale: 0.6, rotation: -12 }, { opacity: 1, scale: 1, rotation: 0, duration: 0.14, ease: "back.out(1.6)" }, at + 0.97)
               .fromTo(K.$(".rv__meta", next), { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.14, ease: "power2.out" }, at + 0.99);
