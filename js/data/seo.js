@@ -9,7 +9,7 @@
     home: {
       path: "",
       title: "Krasis | Website Design & Development Company in Pune",
-      description: "Krasis is a boutique web design and development studio in Pune, India. We build custom, cinematic, scroll-driven websites with no templates. Plans from ₹20,000."
+      description: "Krasis is a boutique web design studio in Pune, India, founded by Arrth Shelke and Dhruv Shelke. Custom, cinematic, scroll-driven websites. Plans from ₹20,000."
     },
     work: {
       path: "work",

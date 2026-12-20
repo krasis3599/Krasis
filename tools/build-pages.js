@@ -309,7 +309,7 @@ const addons = QUOTE.categories.filter((c) => c.id !== "premium")
   .map((c) => `### ${c.name}\n\n` + c.items.map((it) => `- ${it.name}: ${inr(it.price)}${it.unit ? " " + it.unit : ""}. ${md(it.desc)}`).join("\n")).join("\n\n");
 const intro =
   `# Krasis\n\n> ${md(seo.home.description)}\n\n` +
-  `Krasis (${SITE}) is a boutique web design and development studio based in Pune, Maharashtra, India. ` +
+  `Krasis (${SITE}), also called Krasis Web Design Studio, Pune, is a boutique web design and development studio based in Pune, Maharashtra, India. It is not connected to other companies named Krasis. ` +
   `It was founded by ${founderNames()}, who run it together as co-founders. ` +
   `It designs and hand-builds custom websites with cinematic, scroll-driven animation for restaurants, bars, retail brands, creative studios and growing businesses, and takes on projects from anywhere. ` +
   `Contact: ${config.email}. Instagram: @${config.instagram} (https://www.instagram.com/${config.instagram}).\n\n` +
