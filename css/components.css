@@ -189,7 +189,7 @@ html.hide-ph .ph-tag { display: none; }
 .menu__foot { margin-top: auto; flex: 0 0 auto; }
 .menu[hidden] { display: none; }
 .menu__list { display: flex; flex-direction: column; }
-.menu__item { overflow: hidden; }
+.menu__item { overflow: hidden; padding-bottom: 0.08em; margin-bottom: -0.08em; } /* room for descenders (the g in Pricing) inside the reveal mask */
 .menu__link {
   display: inline-flex; align-items: baseline; gap: 18px;
   font-size: clamp(2.2rem, min(9vw, 7.2vh), 9.5rem); /* nine lines fit most screens; the menu scrolls when they don't */
