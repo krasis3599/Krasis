@@ -35,9 +35,10 @@
     var links = K.$$(".menu__link", menu);
     if (tl) tl.kill();
     if (K.flags.reduced) {
-      tl = gsap.timeline().fromTo(menu, { opacity: 0, clipPath: "circle(150% at " + origin() + ")" }, { opacity: 1, duration: 0.4 });
+      tl = gsap.timeline().fromTo(menu, { opacity: 0, clipPath: "none" }, { opacity: 1, duration: 0.4 });
     } else {
-      tl = gsap.timeline()
+      // Clear the clip once open, so rotating a tablet or resizing the window never crops the menu
+      tl = gsap.timeline({ onComplete: function () { gsap.set(menu, { clipPath: "none" }); } })
         .fromTo(menu, { clipPath: "circle(0% at " + origin() + ")" }, { clipPath: "circle(150% at " + origin() + ")", duration: 1, ease: "kInOut" })
         .fromTo(links, { yPercent: 110 }, { yPercent: 0, duration: 1.1, stagger: 0.06, ease: "kOut" }, 0.35)
         .fromTo(".menu__foot", { opacity: 0 }, { opacity: 1, duration: 0.8 }, 0.7);
@@ -55,7 +56,7 @@
     if (tl) tl.kill();
     tl = gsap.timeline({ onComplete: function () { menu.hidden = true; } });
     if (K.flags.reduced) tl.to(menu, { opacity: 0, duration: 0.4 });
-    else tl.to(menu, { clipPath: "circle(0% at " + origin() + ")", duration: 0.8, ease: "kInOut" });
+    else tl.fromTo(menu, { clipPath: "circle(150% at " + origin() + ")" }, { clipPath: "circle(0% at " + origin() + ")", duration: 0.8, ease: "kInOut" });
     btn.focus({ preventScroll: true });
   }
 
