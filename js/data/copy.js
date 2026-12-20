@@ -135,8 +135,8 @@
       closing: "We're builders at heart. We love what we do, and that shows in the work.",
       foundersLabel: "The founders",
       founders: [
-        { name: "Arrth Shelke", role: "Co-founder" },
-        { name: "Dhruv Shelke", role: "Co-founder" }
+        { name: "Arrth Shelke", role: "Co-founder", page: "founderArrth", path: "arrth-shelke" },
+        { name: "Dhruv Shelke", role: "Co-founder", page: "founderDhruv", path: "dhruv-shelke" }
       ],
       foundersNote: "When you work with Krasis, you work with us directly. No account managers, no middlemen. Just the people building your site, from the first conversation to launch day."
     },

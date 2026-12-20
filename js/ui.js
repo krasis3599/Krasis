@@ -111,7 +111,7 @@
   function founded() {
     var f = (K.copy.about && K.copy.about.founders) || [];
     if (!f.length) return "";
-    var names = f.map(function (x) { return esc(x.name); });
+    var names = f.map(function (x) { return x.path ? '<a class="link-draw" href="' + K.link(x.path) + '">' + esc(x.name) + "</a>" : esc(x.name); });
     return "Founded by " + (names.length > 1 ? names.slice(0, -1).join(", ") + " and " + names[names.length - 1] : names[0]) + ". ";
   }
 

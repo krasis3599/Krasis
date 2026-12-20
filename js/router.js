@@ -9,7 +9,7 @@
 */
 (function (K) {
   var viewEl, panel, busy = false, pending = null, first = true;
-  var PAGES = ["work", "services", "process", "pricing", "about", "faq", "web-design-pune", "contact"];
+  var PAGES = ["work", "services", "process", "pricing", "about", "arrth-shelke", "dhruv-shelke", "faq", "web-design-pune", "contact"];
 
   // The current address as "/about?plan=x" (path mode) or from "#/about?plan=x" (file mode)
   function current() {

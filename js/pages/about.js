@@ -20,7 +20,7 @@
       var founders = a.founders.map(function (f, i) {
         return '<li class="founder">' +
           '<span class="founder__n label">' + K.pad(i + 1) + "</span>" +
-          '<h3 class="founder__name" data-anim="lines">' + founderName(f.name) + "</h3>" +
+          '<h3 class="founder__name" data-anim="lines"><a class="founder__link" href="' + K.link(f.path) + '">' + founderName(f.name) + "</a></h3>" +
           '<p class="founder__role label">' + K.esc(f.role) + "</p>" +
           '<span class="rule-x founder__rule" aria-hidden="true"></span>' +
           "</li>";

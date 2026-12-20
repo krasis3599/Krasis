@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<!--
+  Krasis — studio site shell.
+  Open by double-clicking this file. Every view (Home, Work, Services,
+  Process, Pricing, About, Contact, 404) is rendered into <main id="view"> by js/router.js.
+  No modules, no fetch(): everything is classic deferred scripts so it runs from file://.
+-->
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Arrth Shelke | Co-founder of Krasis, Web Design Studio in Pune</title>
+  <meta name="description" content="Arrth Shelke is a co-founder of Krasis, a boutique web design and development studio in Pune, India, started with Dhruv Shelke.">
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
+  <meta name="theme-color" content="#0e0e0e">
+  <meta name="color-scheme" content="dark">
+  <script>document.documentElement.className += " js";</script>
+  <link rel="canonical" href="https://krasis.in/arrth-shelke/">
+  <link rel="icon" type="image/png" href="../assets/og/favicon.png">
+  <link rel="apple-touch-icon" href="../assets/og/favicon.png">
+
+  <!-- Open Graph / Twitter -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Krasis">
+  <meta property="og:title" content="Arrth Shelke | Co-founder of Krasis, Web Design Studio in Pune">
+  <meta property="og:description" content="Arrth Shelke is a co-founder of Krasis, a boutique web design and development studio in Pune, India, started with Dhruv Shelke.">
+  <meta property="og:url" content="https://krasis.in/arrth-shelke/">
+  <meta property="og:image" content="https://krasis.in/assets/og/og-card.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Krasis, web design and development studio in Pune">
+  <meta property="og:locale" content="en_IN">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Arrth Shelke | Co-founder of Krasis, Web Design Studio in Pune">
+  <meta name="twitter:description" content="Arrth Shelke is a co-founder of Krasis, a boutique web design and development studio in Pune, India, started with Dhruv Shelke.">
+  <meta name="twitter:image" content="https://krasis.in/assets/og/og-card.png">
+
+  <!-- Plain-text guides for AI assistants (see llms.txt) -->
+  <link rel="alternate" type="text/markdown" title="Krasis for AI assistants" href="https://krasis.in/llms.txt">
+
+  <!-- Fonts (self-hosted, display weights preloaded) -->
+  <link rel="preload" href="../assets/fonts/montserrat-latin-var.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="../assets/fonts/instrument-serif-italic.woff2" as="font" type="font/woff2" crossorigin>
+
+  <!-- Styles: tokens → base → layout → components → pages → animations -->
+  <link rel="stylesheet" href="../css/tokens.css?v=21">
+  <link rel="stylesheet" href="../css/base.css?v=21">
+  <link rel="stylesheet" href="../css/layout.css?v=21">
+  <link rel="stylesheet" href="../css/components.css?v=21">
+  <link rel="stylesheet" href="../css/pages.css?v=29">
+  <link rel="stylesheet" href="../css/animations.css?v=21">
+
+  <!-- Site-wide structured data: who Krasis is (same on every page) -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebSite",
+        "@id": "https://krasis.in/#website",
+        "url": "https://krasis.in/",
+        "name": "Krasis",
+        "alternateName": ["Krasis Studio", "Krasis Web Design"],
+        "description": "Website of Krasis, a boutique web design and development studio in Pune, India.",
+        "inLanguage": "en-IN",
+        "publisher": { "@id": "https://krasis.in/#studio" }
+      },
+      {
+        "@type": "ProfessionalService",
+        "@id": "https://krasis.in/#studio",
+        "name": "Krasis",
+        "alternateName": "Krasis Studio",
+        "description": "Boutique web design and development studio in Pune, India, building custom, cinematic, scroll-driven websites with no templates.",
+        "disambiguatingDescription": "Krasis (krasis.in) is a web design and development studio based in Pune, India.",
+        "slogan": "We don't build templates. We build identities.",
+        "url": "https://krasis.in/",
+        "email": "contact@krasis.in",
+        "image": "https://krasis.in/assets/og/og-card.png",
+        "logo": { "@type": "ImageObject", "url": "https://krasis.in/assets/logos/krasis-square.png", "width": 1563, "height": 1563 },
+        "address": { "@type": "PostalAddress", "addressLocality": "Pune", "addressRegion": "Maharashtra", "addressCountry": "IN" },
+        "areaServed": [
+          { "@type": "City", "name": "Pune" },
+          { "@type": "Country", "name": "India" },
+          "Worldwide"
+        ],
+        "priceRange": "₹20,000 to ₹25,000",
+        "currenciesAccepted": "INR",
+        "contactPoint": {
+          "@type": "ContactPoint",
+          "contactType": "sales",
+          "email": "contact@krasis.in",
+          "url": "https://krasis.in/contact/",
+          "availableLanguage": ["English"]
+        },
+        "knowsAbout": [
+          "Web design", "Website development", "Custom website design", "Scroll animation",
+          "Scroll-driven storytelling", "GSAP", "WebGL", "Responsive web design",
+          "Hospitality websites", "Restaurant websites", "E-commerce websites"
+        ],
+        "founder": [
+          { "@type": "Person", "@id": "https://krasis.in/arrth-shelke/#person", "name": "Arrth Shelke", "jobTitle": "Co-founder", "worksFor": { "@id": "https://krasis.in/#studio" }, "url": "https://krasis.in/arrth-shelke/" },
+          { "@type": "Person", "@id": "https://krasis.in/dhruv-shelke/#person", "name": "Dhruv Shelke", "jobTitle": "Co-founder", "worksFor": { "@id": "https://krasis.in/#studio" }, "url": "https://krasis.in/dhruv-shelke/" }
+        ],
+        "sameAs": ["https://www.instagram.com/krasis0"],
+        "makesOffer": [
+          { "@type": "Offer", "name": "Standard website", "price": "20000", "priceCurrency": "INR", "url": "https://krasis.in/pricing/" },
+          { "@type": "Offer", "name": "Premium website", "price": "25000", "priceCurrency": "INR", "url": "https://krasis.in/pricing/" }
+        ]
+      }
+    ]
+  }
+  </script>
+  <!-- PAGE-LD:START (generated by tools/build-pages.js: this page's own structured data) -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "ProfilePage",
+        "@id": "https://krasis.in/arrth-shelke/#webpage",
+        "url": "https://krasis.in/arrth-shelke/",
+        "name": "Arrth Shelke | Co-founder of Krasis, Web Design Studio in Pune",
+        "description": "Arrth Shelke is a co-founder of Krasis, a boutique web design and development studio in Pune, India, started with Dhruv Shelke.",
+        "isPartOf": {
+          "@id": "https://krasis.in/#website"
+        },
+        "about": {
+          "@id": "https://krasis.in/arrth-shelke/#person"
+        },
+        "inLanguage": "en-IN",
+        "primaryImageOfPage": {
+          "@type": "ImageObject",
+          "url": "https://krasis.in/assets/og/og-card.png"
+        },
+        "mainEntity": {
+          "@id": "https://krasis.in/arrth-shelke/#person"
+        },
+        "breadcrumb": {
+          "@id": "https://krasis.in/arrth-shelke/#breadcrumb"
+        }
+      },
+      {
+        "@type": "Person",
+        "@id": "https://krasis.in/arrth-shelke/#person",
+        "name": "Arrth Shelke",
+        "jobTitle": "Co-founder",
+        "url": "https://krasis.in/arrth-shelke/",
+        "worksFor": {
+          "@id": "https://krasis.in/#studio"
+        },
+        "affiliation": {
+          "@id": "https://krasis.in/#studio"
+        },
+        "colleague": {
+          "@id": "https://krasis.in/dhruv-shelke/#person"
+        }
+      },
+      {
+        "@type": "BreadcrumbList",
+        "@id": "https://krasis.in/arrth-shelke/#breadcrumb",
+        "itemListElement": [
+          {
+            "@type": "ListItem",
+            "position": 1,
+            "name": "Home",
+            "item": "https://krasis.in/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 2,
+            "name": "Arrth Shelke",
+            "item": "https://krasis.in/arrth-shelke/"
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+  <!-- PAGE-LD:END -->
+</head>
+<body class="is-loading">
+  <a class="skip-link" href="#view" data-skip>Skip to content</a>
+
+  <noscript>
+    <div class="noscript">
+      <img src="../assets/logos/krasis.png" alt="Krasis" width="240" height="67">
+      <p>This site is built around motion and needs JavaScript to run. Turn it on and reload, or reach us directly at
+        <a href="mailto:contact@krasis.in">contact@krasis.in</a> or on Instagram
+        <a href="https://www.instagram.com/krasis0">@krasis0</a>. Krasis, Pune, India.</p>
+    </div>
+  </noscript>
+
+  <!-- Preloader (first visit only, see js/preloader.js) -->
+  <div class="preloader" id="preloader" aria-hidden="true">
+    <div class="preloader__line"><span></span><span></span></div>
+    <div class="preloader__logo"><img src="../assets/logos/krasis.png" alt="" width="840" height="235"></div>
+    <div class="preloader__count label">(<span data-count-out>000</span>/100)</div>
+    <button class="preloader__skip label" type="button" tabindex="-1">Skip</button>
+  </div>
+
+  <!-- Navigation bar (mix-blend difference) -->
+  <header class="nav" id="nav">
+    <a class="nav__logo" href="/" data-route="" aria-label="Krasis, home">
+      <img src="../assets/logos/krasis.png" alt="Krasis" width="840" height="235">
+    </a>
+    <div class="nav__right">
+      <a class="nav__cta link-draw" href="/book/">Book now</a>
+      <button class="nav__menu" type="button" aria-expanded="false" aria-controls="menu">
+        <span class="nav__menu-label">Menu</span>
+        <span class="nav__menu-icon" aria-hidden="true"><i></i><i></i></span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Full-screen menu overlay -->
+  <div class="menu" id="menu" role="dialog" aria-modal="true" aria-label="Site menu" hidden>
+    <nav class="menu__nav" aria-label="Primary">
+      <ul class="menu__list"></ul>
+    </nav>
+    <div class="menu__foot label">
+      <button type="button" class="menu__copy" data-copy="contact@krasis.in">contact@krasis.in</button>
+      <a href="https://www.instagram.com/krasis0" target="_blank" rel="noopener">Instagram krasis0</a>
+      <span>Pune, India</span>
+    </div>
+  </div>
+
+  <!-- Route content -->
+  <main id="view" class="view" tabindex="-1">
+    <!-- SEO:START (generated by tools/build-pages.js; replaced by the live view once JavaScript runs) -->
+    <div class="seo-text"><nav aria-label="Site pages"><ul><li><a href="/">Home</a></li><li><a href="/work/">Work</a></li><li><a href="/services/">Services</a></li><li><a href="/process/">Process</a></li><li><a href="/pricing/">Pricing</a></li><li><a href="/about/">About</a></li><li><a href="/faq/">FAQ</a></li><li><a href="/contact/">Contact</a></li><li><a href="/book/">Book now</a></li><li><a href="/web-design-pune/">Web design in Pune</a></li></ul></nav><h1>Arrth Shelke</h1><p>Co-founder of Krasis</p><p>Arrth Shelke is a co-founder of Krasis, a boutique web design and development studio in Pune, India. Arrth started Krasis with Dhruv Shelke: two teenagers with a goal to change websites forever.</p><h2>The studio Arrth co-founded</h2><p>We believe a website should feel less like browsing a page and more like stepping into a world, one that reflects the brand behind it. So we build every site from scratch: custom design, cinematic scroll animation and clean code, made for one brand at a time.</p><p>Krasis has designed and built websites for 1BHK (Bar Haute Kitchen), 2BHK (Bar Haute Kitchen), Ballr, Home Decor and Luminae.</p><p>When you work with Krasis, you work with Arrth and Dhruv directly. No account managers, no middlemen.</p><p><a href="/dhruv-shelke/">Meet Dhruv Shelke</a> · <a href="/about/">Read the Krasis story</a></p><p>© 2026 Krasis. Founded by <a href="/arrth-shelke/">Arrth Shelke</a> and <a href="/dhruv-shelke/">Dhruv Shelke</a>. Pune, India</p></div>
+    <!-- SEO:END -->
+  </main>
+
+  <!-- Page transition panel -->
+  <div class="transition" id="transition" aria-hidden="true">
+    <img src="../assets/logos/krasis.png" alt="" width="840" height="235">
+  </div>
+
+  <!-- Custom cursor (fine pointer only) -->
+  <div class="cursor" id="cursor" aria-hidden="true"><span class="cursor__label"></span></div>
+
+  <!-- Toast -->
+  <div class="toast label" id="toast" role="status" aria-live="polite"></div>
+
+  <!--
+    Script order (all classic + deferred, executed in this order):
+    1. Vendor: GSAP core, ScrollTrigger, CustomEase, Lenis
+    2. Config + data: config.js, data/seo.js, data/copy.js, data/projects.js
+    3. Core helpers: utils.js (namespace, split text, reveals), ui.js (shared markup)
+    4. Global systems: smooth-scroll, cursor, nav, preloader, squares, grid-lines, form
+    5. Home sections: hero.js + sections/*
+    6. Views: pages/*
+    7. Router, then main.js (boot)
+  -->
+  <script defer src="../assets/vendor/gsap.min.js"></script>
+  <script defer src="../assets/vendor/ScrollTrigger.min.js"></script>
+  <script defer src="../assets/vendor/CustomEase.min.js"></script>
+  <script defer src="../assets/vendor/lenis.min.js"></script>
+
+  <script defer src="../js/config.js?v=21"></script>
+  <script defer src="../js/data/seo.js?v=26"></script>
+  <script defer src="../js/data/copy.js?v=29"></script>
+  <script defer src="../js/data/projects.js?v=22"></script>
+  <script defer src="../js/data/reviews.js?v=2"></script>
+
+  <script defer src="../js/utils.js?v=21"></script>
+  <script defer src="../js/reveal.js?v=22"></script>
+  <script defer src="../js/ui.js?v=26"></script>
+
+  <script defer src="../js/smooth-scroll.js?v=21"></script>
+  <script defer src="../js/cursor.js?v=21"></script>
+  <script defer src="../js/nav.js?v=21"></script>
+  <script defer src="../js/preloader.js?v=21"></script>
+  <script defer src="../js/squares.js?v=21"></script>
+  <script defer src="../js/grid-lines.js?v=21"></script>
+  <script defer src="../js/form.js?v=21"></script>
+
+  <script defer src="../js/hero.js?v=22"></script>
+  <script defer src="../js/sections/problem.js?v=21"></script>
+  <script defer src="../js/sections/intro.js?v=21"></script>
+  <script defer src="../js/sections/vision.js?v=21"></script>
+  <script defer src="../js/sections/work.js?v=21"></script>
+  <script defer src="../js/sections/process.js?v=22"></script>
+  <script defer src="../js/sections/included.js?v=22"></script>
+  <script defer src="../js/sections/pricing.js?v=22"></script>
+  <script defer src="../js/sections/why.js?v=22"></script>
+  <script defer src="../js/sections/reviews.js?v=4"></script>
+  <script defer src="../js/sections/cta.js?v=22"></script>
+
+  <script defer src="../js/pages/home.js?v=23"></script>
+  <script defer src="../js/pages/work.js?v=22"></script>
+  <script defer src="../js/pages/services.js?v=21"></script>
+  <script defer src="../js/pages/process.js?v=21"></script>
+  <script defer src="../js/pages/pricing.js?v=21"></script>
+  <script defer src="../js/pages/about.js?v=23"></script>
+  <script defer src="../js/pages/faq.js?v=1"></script>
+  <script defer src="../js/pages/pune.js?v=1"></script>
+  <script defer src="../js/pages/founder.js?v=1"></script>
+  <script defer src="../js/pages/contact.js?v=21"></script>
+  <script defer src="../js/pages/notfound.js?v=21"></script>
+
+  <script defer src="../js/router.js?v=24"></script>
+  <script defer src="../js/main.js?v=21"></script>
+</body>
+</html>

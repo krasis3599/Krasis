@@ -549,6 +549,13 @@ button.wrow__link { width: 100%; text-align: left; cursor: pointer; }
 }
 @media (hover: hover) { .founder:hover .founder__name { transform: translateX(24px); } }
 
+/* Founder pages (pages/founder.js) */
+.founder-hero__title.display { font-size: clamp(3.6rem, 13vw, 14rem); line-height: 0.92; }
+.founder-hero__title .serif { color: var(--text-warm); letter-spacing: -0.02em; }
+.founder-hero__title .sw { padding-right: 0.12em; margin-right: -0.12em; }
+.founder-links { display: flex; flex-wrap: wrap; gap: 14px; }
+.founder__link { color: inherit; }
+
 /* ======================= WEB DESIGN IN PUNE ======================= */
 .pune-cost { padding-top: 28px; max-width: 40ch; color: var(--text); }
 .faq-group .practice { margin-top: 20px; }
