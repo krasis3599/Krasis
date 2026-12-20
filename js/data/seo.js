@@ -33,19 +33,19 @@
     },
     about: {
       path: "about",
-      title: "About Krasis | Founders Arrth & Dhruv Shelke, Pune",
-      description: "Krasis was founded by Arrth Shelke and Dhruv Shelke, two teenagers with a goal to change websites forever. A boutique web design studio in Pune, India."
+      title: "Krasis Founders: Arrth Shelke and Dhruv Shelke | About Krasis",
+      description: "The founders of Krasis are Arrth Shelke and Dhruv Shelke, two teenagers who started the Pune web design studio with a goal to change websites forever."
     },
     // One page per founder (pages/founder.js), so a search for either name finds them as co-founders of Krasis
     founderArrth: {
       path: "arrth-shelke",
-      title: "Arrth Shelke | Co-founder of Krasis, Web Design Studio in Pune",
-      description: "Arrth Shelke is a co-founder of Krasis, a boutique web design and development studio in Pune, India, started with Dhruv Shelke."
+      title: "Arrth Shelke, Co-founder of Krasis | Web Design Studio, Pune",
+      description: "Arrth Shelke is a co-founder of Krasis, one of its two founders with Dhruv Shelke. Krasis is a boutique web design and development studio in Pune, India."
     },
     founderDhruv: {
       path: "dhruv-shelke",
-      title: "Dhruv Shelke | Co-founder of Krasis, Web Design Studio in Pune",
-      description: "Dhruv Shelke is a co-founder of Krasis, a boutique web design and development studio in Pune, India, started with Arrth Shelke."
+      title: "Dhruv Shelke, Co-founder of Krasis | Web Design Studio, Pune",
+      description: "Dhruv Shelke is a co-founder of Krasis, one of its two founders with Arrth Shelke. Krasis is a boutique web design and development studio in Pune, India."
     },
     faq: {
       path: "faq",

@@ -44,7 +44,7 @@
           '<div class="about__squares" aria-hidden="true"></div>' +
           '<div class="container grid">' +
           '<p class="label c-1-5" data-anim="fade">' + K.esc(c.label) + "</p>" +
-          '<h1 class="display page-hero__title founder-hero__title c-1-12 mt-s" id="founder-h1" data-anim="lines" data-manual data-label="' + K.esc(f.name) + '">' + nameHtml(f.name) + "</h1>" +
+          '<h1 class="display page-hero__title founder-hero__title c-1-12 mt-s" id="founder-h1" data-anim="lines" data-manual data-label="' + K.esc(f.name + ", " + f.role + " of Krasis") + '">' + nameHtml(f.name) + "</h1>" +
           '<p class="lead c-5-11 mt-l" data-anim="fade">' + K.esc(c.lead) + "</p>" +
           "</div></section>" +
 

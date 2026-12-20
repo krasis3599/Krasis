@@ -133,7 +133,7 @@
         "Being young isn't something we work around. It's why we see the web differently. We don't carry old habits about what a website is supposed to look like, and we're not interested in doing it the way it's always been done."
       ],
       closing: "We're builders at heart. We love what we do, and that shows in the work.",
-      foundersLabel: "The founders",
+      foundersLabel: "The Krasis founders",
       founders: [
         { name: "Arrth Shelke", role: "Co-founder", page: "founderArrth", path: "arrth-shelke" },
         { name: "Dhruv Shelke", role: "Co-founder", page: "founderDhruv", path: "dhruv-shelke" }
@@ -162,7 +162,7 @@
           title: "The studio",
           items: [
             { q: "What is Krasis?", a: "Krasis is a boutique web design and development studio based in Pune, India. We design and build custom, cinematic websites with scroll-driven animation, made from scratch for each brand with no templates or page builders." },
-            { q: "Who founded Krasis?", a: "Krasis was founded by Arrth Shelke and Dhruv Shelke, who run the studio together as co-founders. When you work with Krasis, you work with them directly, from the first conversation to launch day, with no account managers in between." },
+            { q: "Who founded Krasis?", a: "The founders of Krasis are Arrth Shelke and Dhruv Shelke, who run the studio together as co-founders. When you work with Krasis, you work with them directly, from the first conversation to launch day, with no account managers in between." },
             { q: "Where is Krasis based, and do you work with clients outside Pune?", a: "Krasis is based in Pune, Maharashtra, India, and takes on projects from businesses anywhere. Wherever you are, the first step is the same: email contact@krasis.in or build a quote at krasis.in/book." },
             { q: "What kinds of businesses does Krasis build websites for?", a: "Krasis builds websites for restaurants, bars and hospitality brands, retail and product brands, creative studios and growing businesses. Our work includes 1BHK and 2BHK (Bar Haute Kitchen), Ballr, Home Decor and the candle brand Luminae." },
             { q: "How is Krasis different from Wix, Squarespace or a big agency?", a: "Krasis builds every site by hand for your brand, which a template builder can't do, and you work directly with the people building it, which a big agency rarely offers. Template builders are fast and cheap but look generic. Big agencies are expensive and slow, and you become a ticket in their system." }

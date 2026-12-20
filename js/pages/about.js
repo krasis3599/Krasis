@@ -30,7 +30,7 @@
         K.ui.rule() +
         '<div class="about__squares" aria-hidden="true"></div>' +
         '<div class="container grid">' +
-        '<h1 class="display page-hero__title c-1-9" id="about-h1" data-anim="lines" data-manual>About</h1>' +
+        '<h1 class="display page-hero__title c-1-9" id="about-h1" data-anim="lines" data-manual data-label="About Krasis and its founders">About</h1>' +
         '<p class="label c-1-5 mt-xl" data-anim="fade">' + K.esc(a.label) + "</p>" +
         '<h2 class="h2 c-1-9 mt-s about__title" data-anim="lines">' + K.esc(a.title) + "</h2>" +
         '<p class="lead c-5-11 mt-l" data-anim="fade">' + K.esc(a.lead) + "</p>" +

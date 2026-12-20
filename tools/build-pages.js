@@ -72,7 +72,7 @@ const contact = () =>
 function founderBody(i) {
   const f = copy.about.founders[i], partner = copy.about.founders[1 - i];
   const c = K.founderCopy(f, partner);
-  return `<h1>${esc(f.name)}</h1>` + p(c.label) + p(c.lead) + `<h2>${esc(c.studioTitle)}</h2>` + c.studio.map(p).join("") + p(c.direct) +
+  return `<h1>${esc(f.name)}, ${esc(f.role)} of Krasis</h1>` + p(c.label) + p(c.lead) + `<h2>${esc(c.studioTitle)}</h2>` + c.studio.map(p).join("") + p(c.direct) +
     `<p><a href="${href(partner.path)}">Meet ${esc(partner.name)}</a> · <a href="${href("about")}">Read the Krasis story</a></p>`;
 }
 const BODY = {
@@ -93,7 +93,7 @@ const BODY = {
   services: () => `<h1>Services</h1>` + p(copy.intro.body) + services() + p("Tools we build with: GSAP, WebGL, Figma, modern web standards."),
   process: () => `<h1>${esc(copy.process.title)}</h1>` + steps(),
   pricing: () => `<h1>${esc(copy.pricing.title)}</h1>` + plans(),
-  about: () => `<h1>About</h1><h2>${esc(copy.about.title)}</h2>` + p(copy.about.lead) + `<h2>${esc(copy.about.storyLabel)}</h2>` + copy.about.story.map(p).join("") + p(copy.about.closing) +
+  about: () => `<h1>About Krasis and its founders</h1><h2>${esc(copy.about.title)}</h2>` + p(copy.about.lead) + `<h2>${esc(copy.about.storyLabel)}</h2>` + copy.about.story.map(p).join("") + p(copy.about.closing) +
     `<h2>${esc(copy.about.foundersLabel)}</h2>` + `<ul>${copy.about.founders.map((f) => `<li><a href="${href(f.path)}">${esc(f.name)}</a>, ${esc(f.role)}</li>`).join("")}</ul>` + p(copy.about.foundersNote) +
     `<h2>Vision</h2>` + p(copy.vision) + `<h2>Mission</h2>` + p(copy.mission),
   faq: () => `<h1>${esc(copy.faq.title)}</h1>` + p(copy.faq.lead) + faq(),
@@ -225,6 +225,7 @@ function founderLd(i) {
     webPage(f.page, "ProfilePage", { mainEntity: { "@id": url + "#person" }, about: { "@id": url + "#person" } }),
     {
       "@type": "Person", "@id": url + "#person", name: f.name, jobTitle: f.role, url,
+      description: `${f.name} is a co-founder of Krasis, a web design studio in Pune, India, which ${f.name.split(" ")[0]} founded with ${partner.name}.`,
       worksFor: STUDIO, affiliation: STUDIO, colleague: { "@id": pageUrl(partner.page) + "#person" }
     },
     crumbs(f.page, f.name)
