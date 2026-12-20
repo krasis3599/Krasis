@@ -56,6 +56,8 @@ const brands = () => list(projects.map((x) => `${x.fullName} (${x.category}): ${
 const plans = () => copy.pricing.plans.map((pl) =>
   `<h3>${esc(pl.name)}: ₹${pl.price.toLocaleString("en-IN")}/-*</h3>${list(pl.features.concat(pl.extras))}${pl.note ? p(pl.note) : ""}`
 ).join("") + p(copy.pricing.footnote);
+// Reviews are shown as plain text only. No Review or AggregateRating markup: Google treats reviews a business
+// publishes about itself as self-serving and doesn't show stars for them, so the markup would only add risk.
 const reviewsText = () => reviews.length ? `<h2>${esc(K.reviews.title)}</h2>` + p(K.reviews.lead) +
   reviews.map((r) => `<blockquote>${p(r.quote)}<p>${esc(txt(K.projectBySlug(r.slug).fullName))}, rated ${r.rating} out of 5</p></blockquote>`).join("") : "";
 const faqItems = () => copy.faq.groups.reduce((all, g) => all.concat(g.items), []);
@@ -178,7 +180,7 @@ const LD = {
         })))
     }
   ],
-  about: () => [webPage("about", "AboutPage", { mainEntity: STUDIO }), crumbs("about", "About")],
+  about: () => [webPage("about", "AboutPage", { mainEntity: STUDIO, mentions: [{ "@id": SITE + "/about/#arrth-shelke" }, { "@id": SITE + "/about/#dhruv-shelke" }] }), crumbs("about", "About")],
   faq: () => [
     webPage("faq", "FAQPage", {
       mainEntity: faqItems().map((it) => ({ "@type": "Question", name: it.q, acceptedAnswer: { "@type": "Answer", text: it.a } }))

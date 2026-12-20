@@ -11,6 +11,7 @@ Krasis (https://krasis.in) is a boutique web design and development studio based
 - Known for: Custom, cinematic, scroll-driven websites
 - Pricing: Standard ₹20,000. Premium ₹25,000
 - Start: ₹5,000 confirmation payment, the rest after launch
+- Founders: Arrth Shelke and Dhruv Shelke
 - Contact: contact@krasis.in
 - Clients include: 1BHK (Bar Haute Kitchen), 2BHK (Bar Haute Kitchen), Ballr, Home Decor, Luminae
 
@@ -152,6 +153,10 @@ Krasis was built on a simple belief, that great design and great engineering sho
 **What is Krasis?**
 
 Krasis is a boutique web design and development studio based in Pune, India. We design and build custom, cinematic websites with scroll-driven animation, made from scratch for each brand with no templates or page builders.
+
+**Who founded Krasis?**
+
+Krasis was founded by Arrth Shelke and Dhruv Shelke, who run the studio together as co-founders. When you work with Krasis, you work with them directly, from the first conversation to launch day, with no account managers in between.
 
 **Where is Krasis based, and do you work with clients outside Pune?**
 
