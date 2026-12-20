@@ -103,9 +103,17 @@
       (compact ? "" : '<div class="footer__contact" data-anim="fade">' + ui.contactLinks() + "</div>") +
       '<div class="footer__mark" data-footer-mark>' + ui.krasis("", { lazy: true }) + "</div>" +
       '<div class="footer__bar label"><nav class="footer__links" aria-label="Footer">' + links + "</nav>" +
-      "<span>© 2026 Krasis. " + esc(cfg.location) + "</span></div>" +
+      "<span>© 2026 Krasis. " + founded() + esc(cfg.location) + "</span></div>" +
       "</div></footer>";
   };
+
+  // "Founded by Arrth Shelke and Dhruv Shelke. " from copy.about.founders, so every page names the founders
+  function founded() {
+    var f = (K.copy.about && K.copy.about.founders) || [];
+    if (!f.length) return "";
+    var names = f.map(function (x) { return esc(x.name); });
+    return "Founded by " + (names.length > 1 ? names.slice(0, -1).join(", ") + " and " + names[names.length - 1] : names[0]) + ". ";
+  }
 
   K.ui = ui;
 })(window.KRASIS);
