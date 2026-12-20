@@ -39,7 +39,7 @@
   };
   ui.plus = function (cls) { return '<span class="plus ' + (cls || "") + '" aria-hidden="true"></span>'; };
   ui.counter = function (n, total, cls) {
-    return '<p class="counter ' + (cls || "") + '" aria-hidden="true">(' + K.pad(n) + "/" + K.pad(total || 10) + ")</p>";
+    return '<p class="counter ' + (cls || "") + '" aria-hidden="true">(' + K.pad(n) + "/" + K.pad(total || 11) + ")</p>";
   };
   ui.rule = function () { return '<span class="rule-y" data-anim="rule-y" aria-hidden="true"></span>'; };
   ui.arrow = function () {

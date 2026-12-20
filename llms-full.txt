@@ -16,9 +16,15 @@ Krasis (https://krasis.in) is a boutique web design and development studio based
 
 ## About
 
-Krasis is a premium web design and development studio dedicated to creating sophisticated, high-performance websites that elevate businesses and strengthen their digital presence. We combine modern aesthetics with strategic functionality to deliver websites that are visually refined, responsive across all devices, and designed to inspire trust and drive growth. Every project is crafted with precision, attention to detail, and a commitment to excellence, ensuring that each client receives a bespoke digital experience that reflects the quality and ambition of their brand. At Krasis, we believe a website is more than an online presence. It's the foundation of a business's digital identity.
+Two teenagers with a goal to change websites forever. Krasis was started by two founders, Arrth Shelke and Dhruv Shelke. We're young, we're hungry, and we started this studio with one goal: to change what a website can be.
 
-At Krasis, our objective is to empower businesses with exceptional digital experiences through the creation of modern, luxurious, and high-performing websites. We strive to combine timeless design with innovative technology to help brands establish credibility, engage their audience, and achieve sustainable growth. Our commitment is to deliver tailored solutions that not only reflect each client's unique identity but also create a lasting impact in an increasingly competitive digital landscape.
+Look around the web today and most of it feels the same. Businesses are stuck with an outdated site, a template that looks like a thousand others, or no website at all. Every one of them deserves better, because your website is the first impression most customers ever get.
+
+We believe a website should feel less like browsing a page and more like stepping into a world, one that reflects the brand behind it. So we build every site from scratch: custom design, cinematic scroll animation and clean code, made for one brand at a time.
+
+Being young isn't something we work around. It's why we see the web differently. We don't carry old habits about what a website is supposed to look like, and we're not interested in doing it the way it's always been done.
+
+Founders: Arrth Shelke (Co-founder), Dhruv Shelke (Co-founder).
 
 ## Services
 
@@ -130,6 +136,14 @@ At Krasis, we envision a digital landscape where the line between design and exp
 ## Mission
 
 Krasis was built on a simple belief, that great design and great engineering should never be a luxury. Our mission is to deliver custom, high-quality web experiences that are as thoughtful as they are technically precise. Every project we take on, whether it's an immersive hospitality website with cinematic scroll animations or a clean e-commerce build for a growing brand, is approached with the same level of care and intention. We work closely with our clients, taking the time to understand not just what they do, but why they do it, because that's what makes the difference between a website that exists and a website that works. At Krasis, we don't build templates. We build identities.
+
+## Client reviews
+
+- 1BHK (Bar Haute Kitchen) (5 out of 5): "Working with Krasis was a great experience. They understood the vision for our brand and translated it into a clean, modern website. The overall design and attention to detail made the process enjoyable. Really happy with the result!"
+- 2BHK (Bar Haute Kitchen) (5 out of 5): "Krasis did an excellent job bringing our website to life. The design feels professional, the layout is easy to navigate, and the final result reflects our brand well. Communication throughout the process was smooth. Highly recommended!"
+- Ballr (5 out of 5): "Great experience working with the Krasis team! They delivered a website with a modern look and a strong visual identity. We appreciated the effort put into the design and the overall experience. Definitely a studio worth considering."
+- Home Decor (5 out of 5): "Krasis understood the importance of creating a website that showcases our brand effectively. The result was elegant, visually appealing and professionally presented. We are very pleased with the outcome and would happily recommend their services."
+- Luminae (5 out of 5): "A smooth and satisfying experience from start to finish. Krasis brought a fresh perspective to our website and created something that feels polished and thoughtfully designed. Their work made a positive impression on us. Five stars!"
 
 ## Frequently asked questions
 

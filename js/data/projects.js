@@ -54,6 +54,8 @@
       logo: "assets/logos/home-decor.png",
       // The supplied artwork is light-filled with dark outlines; inverting keeps the outlines readable on black.
       logoFilter: "grayscale(1) invert(1) contrast(1.6) brightness(1.5)",
+      // At small sizes (the reviews section) the thin inverted outlines disappear; the solid light fill reads better
+      logoFilterSmall: "grayscale(1) brightness(1.2)",
       category: "Retail",
       type: "Retail website",
       year: "2026",

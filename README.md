@@ -10,7 +10,7 @@ Every page is a view inside the same shell, swapped by the router. On the live s
 
 | Live address | From disk | View |
 | --- | --- | --- |
-| `/` | `#/` | Home (10 sections) |
+| `/` | `#/` | Home (11 sections) |
 | `/work/` | `#/work` | Work index |
 | `/services/` | `#/services` | Services |
 | `/process/` | `#/process` | Process |
@@ -61,13 +61,14 @@ js/
   data/seo.js         ← page addresses, titles and descriptions
   data/copy.js        ← all site copy
   data/projects.js    ← all client projects (logos, names, categories)
+  data/reviews.js     ← client reviews on Home (clients' own words, star ratings)
   utils.js            namespace, flags, eases, view lifecycle, clipboard/toast
   reveal.js           split-text helper + declarative reveals (data-anim)
   ui.js               shared markup (logo element, buttons, devices, plans, footer)
   smooth-scroll.js    Lenis wired to the GSAP ticker
   cursor.js nav.js preloader.js squares.js grid-lines.js form.js
   hero.js             Home 01: the parallax hero (port of hero-parallax-react.html)
-  sections/           Home 02–10, one file each
+  sections/           Home 02–11, one file each
   pages/              one file per view
   router.js           hash router + page transitions
   main.js             boot

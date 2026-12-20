@@ -121,9 +121,24 @@
 
     cta: { title: "Let's build something great together." },
 
+    // About (/about/): the founders' story first, then Vision and Mission (sections/vision.js, stacked)
     about: {
-      overview: "Krasis is a premium web design and development studio dedicated to creating sophisticated, high-performance websites that elevate businesses and strengthen their digital presence. We combine modern aesthetics with strategic functionality to deliver websites that are visually refined, responsive across all devices, and designed to inspire trust and drive growth. Every project is crafted with precision, attention to detail, and a commitment to excellence, ensuring that each client receives a bespoke digital experience that reflects the quality and ambition of their brand. At Krasis, we believe a website is more than an online presence. It's the foundation of a business's digital identity.",
-      mission: "At Krasis, our objective is to empower businesses with exceptional digital experiences through the creation of modern, luxurious, and high-performing websites. We strive to combine timeless design with innovative technology to help brands establish credibility, engage their audience, and achieve sustainable growth. Our commitment is to deliver tailored solutions that not only reflect each client's unique identity but also create a lasting impact in an increasingly competitive digital landscape."
+      label: "Our story",
+      title: "Two teenagers with a goal to change websites forever.",
+      lead: "Krasis was started by two founders, Arrth Shelke and Dhruv Shelke. We're young, we're hungry, and we started this studio with one goal: to change what a website can be.",
+      storyLabel: "Why we started",
+      story: [
+        "Look around the web today and most of it feels the same. Businesses are stuck with an outdated site, a template that looks like a thousand others, or no website at all. Every one of them deserves better, because your website is the first impression most customers ever get.",
+        "We believe a website should feel less like browsing a page and more like stepping into a world, one that reflects the brand behind it. So we build every site from scratch: custom design, cinematic scroll animation and clean code, made for one brand at a time.",
+        "Being young isn't something we work around. It's why we see the web differently. We don't carry old habits about what a website is supposed to look like, and we're not interested in doing it the way it's always been done."
+      ],
+      closing: "We're builders at heart. We love what we do, and that shows in the work.",
+      foundersLabel: "The founders",
+      founders: [
+        { name: "Arrth Shelke", role: "Co-founder" },
+        { name: "Dhruv Shelke", role: "Co-founder" }
+      ],
+      foundersNote: "When you work with Krasis, you work with us directly. No account managers, no middlemen. Just the people building your site, from the first conversation to launch day."
     },
 
     // FAQ (/faq/): answer-first questions and answers. The first sentence of every answer stands on its own,

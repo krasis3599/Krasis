@@ -34,7 +34,7 @@
       '<div class="hero__stage" aria-hidden="true">' + row("hero__row--a") + row("hero__row--b") + row("hero__row--a") + "</div>" +
       '<div class="hero__fold" aria-hidden="true">' +
       K.ui.plus("plus--accent hero__plus") +
-      K.ui.counter(1, 10, "counter--with-plus") +
+      K.ui.counter(1, 11, "counter--with-plus") +
       "</div>" +
       "</section>";
   }

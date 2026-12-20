@@ -58,6 +58,7 @@ Skip: click, Esc, Enter or Space jumps to 1.1s and plays at 2.5×.
 | Included items | each item | top 88% | once | hairline 1.2s + star/text rise |
 | Plans | each panel | top 85% | once | fade up 1.3s, 0.12s apart |
 | Why contrasts | pivot line | top 90% → top 45% | scrub true | contrast columns opacity 1 → 0.28 |
+| Reviews (`sections/reviews.js`) | `.rv__stage` | top top → +=75% per review | **pin**, scrub 0.6 | each quote's words opacity 0.15 → 1, stars fill one by one, next review wipes up (clip-path) with its quote mark; client tabs track progress and jump on click. Below 1024px / reduced motion: stacked cards, once-only reveals |
 | CTA grid (`cta.js`) | `.cta` | top 90% → center center | scrub 0.6 | grid lines diverge 0.05 → 1 |
 | Footer mark | mark | top 95% | once | yPercent 30 → 0, fade, 1.4s |
 | Process page (`pages/process.js`) | each step | top 50% → bottom 50% | toggle + scrub | numeral swap, ring stroke fills |

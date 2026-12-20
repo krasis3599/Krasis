@@ -1,10 +1,10 @@
 /*
-  pages/home.js — Home view (/): ten sections in order. Each section owns its markup and motion.
+  pages/home.js — Home view (/): eleven sections in order. Each section owns its markup and motion.
   Depends on: hero.js, sections/*.js, utils.js.
 */
 (function (K) {
   K.pages = K.pages || {};
-  var order = ["problem", "intro", "vision", "work", "process", "included", "pricing", "why", "cta"];
+  var order = ["problem", "intro", "vision", "work", "process", "included", "pricing", "why", "reviews", "cta"];
 
   K.pages.home = {
     compactFooter: true,

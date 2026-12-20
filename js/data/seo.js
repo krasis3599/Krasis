@@ -34,7 +34,7 @@
     about: {
       path: "about",
       title: "About Krasis | Premium Web Design Studio in Pune",
-      description: "Krasis is a premium web design and development studio in Pune, India, crafting bespoke, high-performance websites that build trust and drive growth."
+      description: "Krasis was founded by Arrth Shelke and Dhruv Shelke, two teenagers with a goal to change websites forever. A boutique web design studio in Pune, India."
     },
     faq: {
       path: "faq",

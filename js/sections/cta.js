@@ -1,5 +1,5 @@
 /*
-  sections/cta.js — Home section 10, final call to action and visual bookend.
+  sections/cta.js — Home section 11, final call to action and visual bookend.
   Perspective grid lines diverge outward (scrubbed) behind the huge supplied logo and the closing line.
   Depends on: GSAP, ScrollTrigger, utils.js, ui.js, grid-lines.js, data/copy.js.
 */
@@ -17,7 +17,7 @@
         '<div class="cta__links mt-m" data-anim="fade">' + K.ui.contactLinks() + "</div>" +
         '<div class="mt-l" data-anim="fade">' + K.ui.ctaPair() + "</div>" +
         "</div>" +
-        K.ui.counter(10) +
+        K.ui.counter(11) +
         "</section>";
     },
     mount: function (root) {

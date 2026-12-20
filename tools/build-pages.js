@@ -36,10 +36,11 @@ const write = (f, s) => {
 // ---------- Load the site's data files exactly as the browser does ----------
 const sandbox = { window: {} };
 vm.createContext(sandbox);
-["js/config.js", "js/data/seo.js", "js/data/copy.js", "js/data/projects.js", "js/book/data.js"].forEach((f) => vm.runInContext(read(f), sandbox, { filename: f }));
+["js/config.js", "js/data/seo.js", "js/data/copy.js", "js/data/projects.js", "js/data/reviews.js", "js/book/data.js"].forEach((f) => vm.runInContext(read(f), sandbox, { filename: f }));
 const K = sandbox.window.KRASIS;
 const QUOTE = sandbox.window.QUOTE; // the quote builder's packages and add-ons (book/data.js)
 const { seo, copy, projects, config } = K;
+const reviews = (K.reviews && K.reviews.items || []).filter((r) => r.quote && K.projectBySlug(r.slug));
 const SITE = config.siteUrl.replace(/\/$/, "");
 
 const esc = (s) => String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -55,6 +56,8 @@ const brands = () => list(projects.map((x) => `${x.fullName} (${x.category}): ${
 const plans = () => copy.pricing.plans.map((pl) =>
   `<h3>${esc(pl.name)}: ₹${pl.price.toLocaleString("en-IN")}/-*</h3>${list(pl.features.concat(pl.extras))}${pl.note ? p(pl.note) : ""}`
 ).join("") + p(copy.pricing.footnote);
+const reviewsText = () => reviews.length ? `<h2>${esc(K.reviews.title)}</h2>` + p(K.reviews.lead) +
+  reviews.map((r) => `<blockquote>${p(r.quote)}<p>${esc(txt(K.projectBySlug(r.slug).fullName))}, rated ${r.rating} out of 5</p></blockquote>`).join("") : "";
 const faqItems = () => copy.faq.groups.reduce((all, g) => all.concat(g.items), []);
 const faq = () =>
   `<h2>Krasis at a glance</h2><dl>${copy.faq.facts.map((f) => `<dt>${esc(f.k)}</dt><dd>${esc(f.v)}</dd>`).join("")}</dl>` +
@@ -76,13 +79,15 @@ const BODY = {
     `<h2>${esc(copy.included.title)}</h2>` + p(copy.included.intro) + list(copy.included.items) +
     `<h2>${esc(copy.pricing.title)}</h2>` + plans() +
     `<h2>${esc(copy.why.title)}</h2>` + p(copy.why.opening) + copy.why.contrasts.map(p).join("") + p(copy.why.pivot) + list(copy.why.principles) +
+    reviewsText() +
     `<h2>${esc(copy.cta.title)}</h2>` + contact(),
   work: () => `<h1>Work</h1>` + p(copy.work.subtitle) + brands(),
   services: () => `<h1>Services</h1>` + p(copy.intro.body) + services() + p("Tools we build with: GSAP, WebGL, Figma, modern web standards."),
   process: () => `<h1>${esc(copy.process.title)}</h1>` + steps(),
   pricing: () => `<h1>${esc(copy.pricing.title)}</h1>` + plans(),
-  about: () => `<h1>About</h1><h2>Overview</h2>` + p(copy.about.overview) + `<h2>Our Mission</h2>` + p(copy.about.mission) +
-    `<h2>Vision</h2>` + p(copy.vision) + `<h2>Who you'll work with</h2>` + p(copy.why.principles[1]),
+  about: () => `<h1>About</h1><h2>${esc(copy.about.title)}</h2>` + p(copy.about.lead) + `<h2>${esc(copy.about.storyLabel)}</h2>` + copy.about.story.map(p).join("") + p(copy.about.closing) +
+    `<h2>${esc(copy.about.foundersLabel)}</h2>` + list(copy.about.founders.map((f) => `${f.name}, ${f.role}`)) + p(copy.about.foundersNote) +
+    `<h2>Vision</h2>` + p(copy.vision) + `<h2>Mission</h2>` + p(copy.mission),
   faq: () => `<h1>${esc(copy.faq.title)}</h1>` + p(copy.faq.lead) + faq(),
   pune: () => `<h1>${esc(copy.pune.title)}</h1>` + p(copy.pune.lead) +
     `<h2>${esc(copy.pune.whoTitle)}</h2>` + copy.pune.who.map((w) => `<h3>${esc(w.t)}</h3>${p(w.d)}`).join("") +
@@ -288,7 +293,7 @@ write("llms.txt", intro +
 built.push("llms.txt");
 
 write("llms-full.txt", intro +
-  `## About\n\n${md(copy.about.overview)}\n\n${md(copy.about.mission)}\n\n` +
+  `## About\n\n${md(copy.about.title)} ${md(copy.about.lead)}\n\n` + copy.about.story.map(md).join("\n\n") + `\n\nFounders: ` + copy.about.founders.map((f) => `${f.name} (${f.role})`).join(", ") + `.\n\n` +
   `## Services\n\n${md(copy.intro.body)}\n\n` + copy.intro.services.map((x) => `- ${x.title}: ${cap(x.text)}.`).join("\n") + `\n\n${md(copy.intro.closing)}\n\n` +
   `## Work\n\n` + projects.map((x) => `- ${txt(x.fullName)} (${x.category}, ${txt(x.year)}): ${txt(x.type)}. ${x.services.join(", ")}.`).join("\n") + `\n\n` +
   `## Process\n\n` + copy.process.steps.map((x) => `${Number(x.n)}. ${x.title}: ${x.text}`).join("\n") + `\n\n` +
@@ -296,6 +301,7 @@ write("llms-full.txt", intro +
   `\n\n${md(QUOTE.depositNote)}\n\n## Add-ons (build a quote at ${SITE}/book/)\n\n${addons}\n\n` +
   `## Why Krasis\n\n${md(copy.why.opening)}\n\n` + copy.why.contrasts.map(md).join("\n\n") + `\n\n${md(copy.why.pivot)}\n\n` + copy.why.principles.map((x) => `- ${x}`).join("\n") + `\n\n` +
   `## Vision\n\n${md(copy.vision)}\n\n## Mission\n\n${md(copy.mission)}\n\n` +
+  (reviews.length ? `## Client reviews\n\n` + reviews.map((r) => `- ${txt(K.projectBySlug(r.slug).fullName)} (${r.rating} out of 5): "${md(r.quote)}"`).join("\n") + `\n\n` : "") +
   `## Frequently asked questions\n\n` + copy.faq.groups.map((g) => `### ${g.title}\n\n` + g.items.map((it) => `**${it.q}**\n\n${it.a}`).join("\n\n")).join("\n\n") + `\n\n` +
   `## Contact\n\n- Email: ${config.email}\n- Instagram: @${config.instagram}\n- Book: ${SITE}/book/\n- Location: ${config.location}\n`);
 built.push("llms-full.txt");
