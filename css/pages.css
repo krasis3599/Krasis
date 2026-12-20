@@ -190,7 +190,7 @@
 }
 @media (max-width: 767px) and (max-height: 760px) { .wcard__logo { aspect-ratio: 1 / 1; } }
 
-/* ======================= HOME 06 · PROCESS ======================= */
+/* ======================= HOME 07 · PROCESS ======================= */
 .process__aside { position: relative; }
 @media (min-width: 768px) {
   .process__grid { align-items: start; }
@@ -221,14 +221,14 @@
 .is-desktop .pstep__toggle { display: none; }
 .is-desktop .pstep__body { display: block; padding: 0; }
 
-/* ======================= HOME 07 · INCLUDED ======================= */
+/* ======================= HOME 08 · INCLUDED ======================= */
 .inc__item { position: relative; display: flex; align-items: flex-start; gap: 20px; padding: 26px 0; }
 .inc__item .star { margin-top: 0.55em; }
 .inc__text { font-size: var(--fs-lead); font-weight: 300; line-height: 1.35; color: var(--text); letter-spacing: -0.015em; }
 .inc__rule { position: absolute; left: 0; right: 0; bottom: 0; width: auto; }
 .included__dots { left: 4%; bottom: 10%; width: 300px; height: 300px; }
 
-/* ======================= HOME 09 · WHY ======================= */
+/* ======================= HOME 10 · WHY ======================= */
 .why { overflow: hidden; }
 .why__squares { position: absolute; inset: 0; z-index: 0; }
 .why .container { position: relative; z-index: 1; }
@@ -241,7 +241,7 @@
 .why__principle .h3 { color: var(--text); }
 .why__principle .label { padding-top: 0.6em; }
 
-/* ======================= HOME 10 · REVIEWS ======================= */
+/* ======================= HOME 06 · REVIEWS ======================= */
 .rv { position: relative; }
 .rv__dots { right: 4%; top: 8%; width: 320px; height: 320px; }
 .rv__head { position: relative; z-index: 1; }

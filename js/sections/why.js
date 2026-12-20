@@ -1,5 +1,5 @@
 /*
-  sections/why.js — Home section 09, "Why not just use Wix? Or hire a big agency?"
+  sections/why.js — Home section 10, "Why not just use Wix? Or hire a big agency?"
   The two contrast columns dim out (scrubbed) as the Krasis pivot arrives; four principles then reveal one at a time.
   The outlined-squares cluster drifts behind as ambient texture.
   Depends on: GSAP, ScrollTrigger, utils.js, ui.js, squares.js, data/copy.js.
@@ -26,7 +26,7 @@
         }).join("") +
         "</ol>" +
         "</div>" +
-        K.ui.counter(9) +
+        K.ui.counter(10) +
         "</section>";
     },
     mount: function (root) {

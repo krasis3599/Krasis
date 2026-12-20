@@ -1,5 +1,5 @@
 /*
-  sections/pricing.js — Home section 08, "Transparent pricing. No surprises."
+  sections/pricing.js — Home section 09, "Transparent pricing. No surprises."
   Two panels from ui.plans() (full feature lists, counting prices, accent dots on Premium extras).
   Depends on: GSAP, ScrollTrigger, utils.js, ui.js, data/copy.js.
 */
@@ -14,7 +14,7 @@
         '<div class="grid"><h2 class="h2 c-1-9" id="pricing-title" data-anim="lines">' + K.brk(K.copy.pricing.title) + "</h2></div>" +
         '<div class="mt-l" data-plans>' + K.ui.plans() + "</div>" +
         "</div>" +
-        K.ui.counter(8) +
+        K.ui.counter(9) +
         "</section>";
     },
     mount: function (root) {

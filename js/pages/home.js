@@ -4,7 +4,7 @@
 */
 (function (K) {
   K.pages = K.pages || {};
-  var order = ["problem", "intro", "vision", "work", "process", "included", "pricing", "why", "reviews", "cta"];
+  var order = ["problem", "intro", "vision", "work", "reviews", "process", "included", "pricing", "why", "cta"];
 
   K.pages.home = {
     compactFooter: true,

@@ -1,5 +1,5 @@
 /*
-  sections/process.js — Home section 06, "Simple process. Zero guesswork."
+  sections/process.js — Home section 07, "Simple process. Zero guesswork."
   Desktop: headline sticks in the left column while six steps scroll past on the right; the step crossing
   the centre is active (full opacity, others 25%) and a vertical progress line fills with scroll.
   Mobile: an accordion list with the same hairlines (one step open at a time).
@@ -29,7 +29,7 @@
         '<span class="process__track" aria-hidden="true"><span class="process__fill"></span></span>' +
         '<ol class="process__list">' + steps + "</ol>" +
         "</div></div>" +
-        K.ui.counter(6) +
+        K.ui.counter(7) +
         "</section>";
     },
 

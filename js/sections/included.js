@@ -1,5 +1,5 @@
 /*
-  sections/included.js — Home section 07, "Here's exactly what's included."
+  sections/included.js — Home section 08, "Here's exactly what's included."
   Seven items, each with an SVG four-point star; the hairline under each draws and the text rises on scroll.
   Depends on: GSAP, ScrollTrigger, utils.js, ui.js, data/copy.js.
 */
@@ -21,7 +21,7 @@
         '<ul class="inc c-2-12 mt-s">' + items + "</ul>" +
         "</div>" +
         '<div class="dots included__dots" aria-hidden="true"></div>' +
-        K.ui.counter(7) +
+        K.ui.counter(8) +
         "</section>";
     },
     mount: function (root) {

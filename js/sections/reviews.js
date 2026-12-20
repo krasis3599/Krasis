@@ -1,5 +1,5 @@
 /*
-  sections/reviews.js — Home section 10, "Five brands. Five stars.": client reviews.
+  sections/reviews.js — Home section 06, "Five brands. Five stars.": client reviews.
   Desktop (1024px and up, motion allowed): the stage pins and each review takes a turn. Its words light up
   from 15% to full opacity as you scroll, the five stars fill one by one, then the next client wipes in.
   The client names along the bottom track progress and jump to a review when clicked.
@@ -72,7 +72,7 @@
         '<ol class="rv__list">' + list.map(function (r, i) { return item(r, i, list.length); }).join("") + "</ol>" +
         '<nav class="rv__nav" aria-label="Jump to a client review"><span class="rv__bar" aria-hidden="true"><i></i></span><ol class="rv__tabs">' + tabs + "</ol></nav>" +
         "</div></div>" +
-        K.ui.counter(10) +
+        K.ui.counter(6) +
         "</section>";
     },
 

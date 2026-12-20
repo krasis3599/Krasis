@@ -77,11 +77,11 @@ const BODY = {
     `<h2>That's where Krasis comes in.</h2>` + p(copy.intro.body) + `<h3>${esc(copy.intro.listLabel)}</h3>` + services() + p(copy.intro.closing) +
     `<h2>Vision</h2>` + p(copy.vision) + `<h2>Mission</h2>` + p(copy.mission) +
     `<h2>${esc(copy.work.title)}</h2>` + p(copy.work.subtitle) + brands() +
+    reviewsText() +
     `<h2>${esc(copy.process.title)}</h2>` + steps() +
     `<h2>${esc(copy.included.title)}</h2>` + p(copy.included.intro) + list(copy.included.items) +
     `<h2>${esc(copy.pricing.title)}</h2>` + plans() +
     `<h2>${esc(copy.why.title)}</h2>` + p(copy.why.opening) + copy.why.contrasts.map(p).join("") + p(copy.why.pivot) + list(copy.why.principles) +
-    reviewsText() +
     `<h2>${esc(copy.cta.title)}</h2>` + contact(),
   work: () => `<h1>Work</h1>` + p(copy.work.subtitle) + brands(),
   services: () => `<h1>Services</h1>` + p(copy.intro.body) + services() + p("Tools we build with: GSAP, WebGL, Figma, modern web standards."),

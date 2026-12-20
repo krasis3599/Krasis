@@ -1,5 +1,5 @@
 /*
-  data/reviews.js — client reviews shown on Home (section 10, "Five brands. Five stars.").
+  data/reviews.js — client reviews shown on Home (section 06, "Five brands. Five stars.").
   Depends on: config.js (window.KRASIS), data/projects.js (logo, category and name come from there by slug).
 
   To add, edit or remove a review:
