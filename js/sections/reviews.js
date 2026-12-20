@@ -48,6 +48,12 @@
   }
 
   K.sections.reviews = {
+    stars: stars,
+    byslug: function (slug) {
+      var list = items();
+      for (var i = 0; i < list.length; i++) if (list[i].p.slug === slug) return list[i];
+      return null;
+    },
     render: function () {
       var list = items();
       if (!list.length) return "";
