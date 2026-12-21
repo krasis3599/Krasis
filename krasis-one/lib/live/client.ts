@@ -18,7 +18,7 @@ export type LiveConfig = {
   live: boolean;
   supabaseUrl: string | null;
   supabaseAnonKey: string | null;
-  server: { email: boolean; emailInbound: boolean; whatsapp: boolean };
+  server: { email: boolean; emailTestMode?: boolean; emailInbound: boolean; whatsapp: boolean };
 };
 
 const OFF: LiveConfig = { live: false, supabaseUrl: null, supabaseAnonKey: null, server: { email: false, emailInbound: false, whatsapp: false } };

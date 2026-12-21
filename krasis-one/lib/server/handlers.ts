@@ -4,6 +4,7 @@ import { z } from "zod";
 import { audit, rateLimit, requireMember, requireUser } from "./auth";
 import { check, db } from "./db";
 import { env, ready } from "./env";
+import { ensureSchema } from "./migrate";
 import { HttpError, json, parseJson, readBody } from "./http";
 import { normalizeEmail, normalizePhone, parseAddress, safeLine } from "./phone";
 import { receivedEmailText, sendEmail, verifyEmailWebhook } from "./email";
@@ -13,16 +14,20 @@ import { addMessage, applyStatus, conversationFor, getContact, getConversation, 
 const uuid = z.uuid();
 const WINDOW_MS = 24 * 3600_000;
 
+const serverState = () => ({ email: ready.email(), emailTestMode: ready.email() && ready.emailTestMode(), emailInbound: ready.emailInbound(), whatsapp: ready.whatsapp() });
+
 /* ── GET /api/config: public settings the app needs before sign-in ───────────────── */
 export async function config(req: Request) {
   const e = env();
-  const live = Boolean(ready.db() && e.SUPABASE_ANON_KEY);
+  // A freshly connected Supabase project has no tables yet: create them on first start.
+  const schemaOk = ready.db() ? await ensureSchema() : false;
+  const live = Boolean(ready.db() && e.SUPABASE_ANON_KEY && (schemaOk || !(e.POSTGRES_URL_NON_POOLING ?? e.POSTGRES_URL)));
   return json(req, {
     live,
     // Both values are public by design: the anon key can only read what RLS allows.
     supabaseUrl: live ? e.SUPABASE_URL : null,
     supabaseAnonKey: live ? e.SUPABASE_ANON_KEY : null,
-    server: { email: ready.email(), emailInbound: ready.emailInbound(), whatsapp: ready.whatsapp() },
+    server: serverState(),
   });
 }
 
@@ -48,7 +53,7 @@ export async function me(req: Request) {
   return json(req, {
     user: { id: user.id, email: user.email ?? null },
     businesses: rows.filter((r) => r.businesses).map((r) => ({ id: r.business_id, name: r.businesses!.name, role: r.role, channels: channels.filter((c) => c.business_id === r.business_id) })),
-    server: { email: ready.email(), emailInbound: ready.emailInbound(), whatsapp: ready.whatsapp() },
+    server: serverState(),
   });
 }
 

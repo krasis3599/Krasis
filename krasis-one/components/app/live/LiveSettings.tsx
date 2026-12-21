@@ -133,6 +133,11 @@ function Channels({ biz, server, onChange }: { biz: LiveBusiness; server: Me["se
           <p className="text-12 text-ink-3">Waiting on the server: email sending isn’t set up yet.</p>
         ) : (
           <>
+            {server.emailTestMode && (
+              <p className="mb-2 text-12 text-ink-3">
+                Test mode: mail goes out from Resend’s test address and only reaches the email you signed up to Resend with. Verify your domain in Resend to send to customers.
+              </p>
+            )}
             {email?.email_inbound && (
               <div className="mb-2 space-y-1">
                 <p className="text-12 text-ink-2">Customer replies come back to:</p>

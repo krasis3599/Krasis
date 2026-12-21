@@ -19,6 +19,7 @@ beforeEach(() => {
   delete process.env.SUPABASE_URL;
   delete process.env.SUPABASE_SERVICE_ROLE_KEY;
   delete process.env.SUPABASE_ANON_KEY;
+  for (const k of ["NEXT_PUBLIC_SUPABASE_URL", "SUPABASE_SECRET_KEY", "SUPABASE_PUBLISHABLE_KEY", "NEXT_PUBLIC_SUPABASE_ANON_KEY", "POSTGRES_URL", "POSTGRES_URL_NON_POOLING"]) delete process.env[k];
   resetEnv();
 });
 afterEach(() => resetEnv());
@@ -161,5 +162,26 @@ describe("app API", () => {
     const raw = await res.text();
     expect(JSON.parse(raw)).toMatchObject({ live: true, supabaseUrl: "https://abc.supabase.co", supabaseAnonKey: "public-anon-key-value-00000000" });
     for (const secret of ["service-role-secret-value", "re_test_123456", "EAAtesttoken", SECRET, "whsec_", "verify-token"]) expect(raw).not.toContain(secret);
+  });
+});
+
+describe("setup helpers", () => {
+  it("accepts the names the Vercel integrations create, and falls back to Resend's test sender", async () => {
+    const from = process.env.EMAIL_FROM;
+    delete process.env.EMAIL_FROM;
+    process.env.NEXT_PUBLIC_SUPABASE_URL = "https://abc.supabase.co";
+    process.env.SUPABASE_SECRET_KEY = "service-role-secret-value-0000";
+    process.env.SUPABASE_PUBLISHABLE_KEY = "public-anon-key-value-00000000";
+    resetEnv();
+    const raw = await (await handle(config)(new Request("https://x/api/config"))).text();
+    expect(JSON.parse(raw)).toMatchObject({ live: true, supabaseUrl: "https://abc.supabase.co", server: { email: true, emailTestMode: true } });
+    expect(raw).not.toContain("service-role-secret-value");
+    if (from) process.env.EMAIL_FROM = from;
+  });
+
+  it("embedded schema matches the migration file", async () => {
+    const { readFileSync } = await import("node:fs");
+    const { SCHEMA_SQL } = await import("./schema");
+    expect(SCHEMA_SQL).toBe(readFileSync("supabase/migrations/0001_messaging.sql", "utf8"));
   });
 });

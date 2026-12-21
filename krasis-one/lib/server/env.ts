@@ -25,14 +25,35 @@ const schema = z.object({
   WHATSAPP_APP_SECRET: z.string().min(16).optional(),
   WHATSAPP_VERIFY_TOKEN: z.string().min(16).optional(),
   GRAPH_API_VERSION: z.string().regex(/^v\d+\.\d+$/).default("v23.0"),
+
+  /** Direct Postgres connection (set by the Vercel Supabase integration); used only to create the tables on first start. */
+  POSTGRES_URL_NON_POOLING: z.string().startsWith("postgres").optional(),
+  POSTGRES_URL: z.string().startsWith("postgres").optional(),
 });
+
+/**
+ * The Vercel Marketplace integrations name things their own way (and Supabase's newer
+ * keys have new names), so accept those too: connecting Supabase or Resend to the project
+ * in Vercel is then all it takes.
+ */
+const ALIASES: Record<string, string[]> = {
+  SUPABASE_URL: ["NEXT_PUBLIC_SUPABASE_URL"],
+  SUPABASE_SERVICE_ROLE_KEY: ["SUPABASE_SECRET_KEY"],
+  SUPABASE_ANON_KEY: ["NEXT_PUBLIC_SUPABASE_ANON_KEY", "SUPABASE_PUBLISHABLE_KEY", "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY"],
+};
+
+/** Resend's shared test sender: works before you verify a domain, but only delivers to the Resend account's own address. */
+export const TEST_SENDER = "onboarding@resend.dev";
 
 export type Env = z.infer<typeof schema>;
 let cached: Env | null = null;
 
 export function env(): Env {
   if (cached) return cached;
-  const parsed = schema.safeParse(Object.fromEntries(Object.entries(process.env).filter(([, v]) => v !== "")));
+  const raw: Record<string, string | undefined> = Object.fromEntries(Object.entries(process.env).filter(([, v]) => v !== ""));
+  for (const [name, alts] of Object.entries(ALIASES)) raw[name] ??= alts.map((a) => raw[a]).find(Boolean);
+  if (raw.RESEND_API_KEY && !raw.EMAIL_FROM) raw.EMAIL_FROM = TEST_SENDER;
+  const parsed = schema.safeParse(raw);
   if (!parsed.success) {
     // Name the bad settings, never their values.
     throw new Error(`Bad server configuration: ${parsed.error.issues.map((i) => i.path.join(".")).join(", ")}`);
@@ -49,6 +70,8 @@ export function resetEnv() {
 export const ready = {
   db: () => Boolean(env().SUPABASE_URL && env().SUPABASE_SERVICE_ROLE_KEY),
   email: () => Boolean(env().RESEND_API_KEY && env().EMAIL_FROM),
+  /** Sending from Resend's test address: only the Resend account owner receives mail. */
+  emailTestMode: () => env().EMAIL_FROM === TEST_SENDER,
   emailInbound: () => Boolean(env().RESEND_API_KEY && env().RESEND_WEBHOOK_SECRET && env().EMAIL_INBOUND_DOMAIN),
   whatsapp: () => Boolean(env().WHATSAPP_TOKEN && env().WHATSAPP_APP_SECRET && env().WHATSAPP_VERIFY_TOKEN),
 };

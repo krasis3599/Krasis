@@ -10,7 +10,7 @@ export type LiveBusiness = {
   role: "owner" | "staff";
   channels: { kind: Channel; display_phone: string | null; email_reply_to: string | null; email_inbound: string | null; active: boolean }[];
 };
-export type Me = { user: { id: string; email: string | null }; businesses: LiveBusiness[]; server: { email: boolean; emailInbound: boolean; whatsapp: boolean } };
+export type Me = { user: { id: string; email: string | null }; businesses: LiveBusiness[]; server: { email: boolean; emailTestMode?: boolean; emailInbound: boolean; whatsapp: boolean } };
 
 export type LiveContact = { id: string; name: string | null; email: string | null; phone: string | null; whatsapp_opt_in: boolean };
 export type LiveConversation = {
