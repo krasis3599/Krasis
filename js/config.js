@@ -26,7 +26,7 @@ window.KRASIS.config = {
   analytics: { provider: null, plausibleDomain: "", gaId: "" },
 
   // Show dashed "replace me" tags on placeholder content. Set false before launch.
-  showPlaceholderTags: true,
+  showPlaceholderTags: false,
 
   // Preloader runs once per browser (localStorage). Set true to always show it.
   alwaysShowPreloader: false,

@@ -7,7 +7,7 @@
 */
 window.QUOTE = {
   deposit: 5000,
-  depositNote: "A confirmation payment of ₹5,000 starts your project. The rest is paid after launch.",
+  depositNote: "A non-refundable confirmation payment of ₹5,000 starts your project. The rest is paid when your website is complete, before launch.",
 
   emailjs: { serviceId: "service_Krasis", templateId: "template_2ushekd", publicKey: "VQbaMhEWsr4x7DzRM" },
   contactEmail: "contact@krasis.in",
@@ -34,7 +34,7 @@ window.QUOTE = {
       name: "Premium",
       price: 25000,
       badge: "Best value",
-      tagline: "Everything in Standard, plus care that never ends.",
+      tagline: "Everything in Standard, plus care after launch.",
       note: "Three extras for ₹5,000 more.",
       features: [
         "Fully custom website design, made for your brand, no templates",
@@ -46,7 +46,7 @@ window.QUOTE = {
         "Post-launch check-in, we follow up to make sure everything's running smoothly"
       ],
       extras: [
-        "Updates forever, you can request ANY changes to be made after the launch, forever",
+        "Free updates after launch, request changes to your website after it goes live, at no extra cost (fair use)",
         "Comprehensive walkthrough after the work is done, we will give a complete tour of the website",
         "Priority pass, we will assist you and make your website on priority"
       ]
@@ -61,7 +61,7 @@ window.QUOTE = {
       name: "Premium features",
       note: "Free with Premium. On Standard, add the ones you want.",
       items: [
-        { id: "updates", name: "Updates forever", desc: "Request any change to your website after launch, forever.", price: 5000, includedIn: ["premium"] },
+        { id: "updates", name: "Free updates after launch", desc: "Request changes to your website after it goes live, at no extra cost. Fair use: edits to existing text, images and layout. New pages or features are quoted separately.", price: 5000, includedIn: ["premium"] },
         { id: "walkthrough", name: "Comprehensive walkthrough", desc: "A complete guided tour of your website once the work is done.", price: 2000, includedIn: ["premium"] },
         { id: "priority", name: "Priority pass", desc: "We assist you and build your website on priority.", price: 3000, includedIn: ["premium"] }
       ]

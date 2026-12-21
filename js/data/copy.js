@@ -23,7 +23,7 @@
     "Post-launch check-in, we follow up to make sure everything's running smoothly"
   ];
   var planExtras = [
-    "Updates forever, you can request ANY changes to be made after the launch, forever",
+    "Free updates after launch, request changes to your website after it goes live, at no extra cost (fair use)",
     "Comprehensive walkthrough after the work is done, we will give a complete tour of the website",
     "Priority pass, we will assist you and make your website on priority"
   ];
@@ -72,7 +72,7 @@
 
     work: {
       title: "Trusted By",
-      subtitle: "We have worked with countless brands including brands like:"
+      subtitle: "Brands we have worked with:"
     },
 
     process: {
@@ -100,7 +100,7 @@
         { id: "standard", name: "Standard", price: 20000, features: planBase, extras: [], cta: "Start with Standard" },
         { id: "premium", name: "Premium", price: 25000, features: planBase, extras: planExtras, cta: "Go Premium", note: "Three extras for ₹5,000 more." }
       ],
-      footnote: "*A confirmation payment of ₹5,000 is required before the start of the project. The remaining funds will be transferred after completion."
+      footnote: "*A non-refundable confirmation payment of ₹5,000 is required before the start of the project. The rest is paid when your website is complete, before launch."
     },
 
     why: {
@@ -153,7 +153,7 @@
         { k: "Based in", v: "Pune, India. Working with clients anywhere" },
         { k: "Known for", v: "Custom, cinematic, scroll-driven websites" },
         { k: "Pricing", v: "Standard ₹20,000. Premium ₹25,000" },
-        { k: "Start", v: "₹5,000 confirmation payment, the rest after launch" },
+        { k: "Start", v: "₹5,000 confirmation payment, the rest on completion" },
         { k: "Founders", v: "Arrth Shelke and Dhruv Shelke" },
         { k: "Contact", v: "contact@krasis.in" }
       ],
@@ -172,8 +172,8 @@
           title: "Pricing and payment",
           items: [
             { q: "How much does a website from Krasis cost?", a: "A Krasis website costs ₹20,000 on the Standard plan or ₹25,000 on the Premium plan. Both include a fully custom design, development, responsive builds, scroll animation where it fits, launch support and full ownership. Optional add-ons are priced individually in the quote builder at krasis.in/book." },
-            { q: "What is the difference between the Standard and Premium plans?", a: "Premium costs ₹5,000 more than Standard and adds three things: updates forever after launch, a complete guided walkthrough of your finished website, and priority scheduling for your build. Everything else is the same." },
-            { q: "How does payment work?", a: "You pay a ₹5,000 confirmation payment before your project starts, and the rest after the website is complete. There are no other payments in between." },
+            { q: "What is the difference between the Standard and Premium plans?", a: "Premium costs ₹5,000 more than Standard and adds three things: free updates after launch (fair use), a complete guided walkthrough of your finished website, and priority scheduling for your build. Everything else is the same." },
+            { q: "How does payment work?", a: "You pay a ₹5,000 confirmation payment before your project starts, and the rest when the website is complete, before it launches. There are no other payments in between. The confirmation payment is non-refundable once work begins, as our Terms and Conditions explain." },
             { q: "Are there any hidden fees?", a: "No. Your proposal sets out exactly what we'll build and what it costs, and the quote builder shows every line before you book. The only cost passed on separately is a domain name, which is billed at cost if you ask us to register one." },
             { q: "How many pages are included?", a: "Each plan covers up to 5 pages. Extra pages are ₹2,000 each, and you can add as many as you need." }
           ]
@@ -183,7 +183,7 @@
           items: [
             { q: "How does Krasis build a website?", a: "Krasis builds every website in six steps: Discovery, Proposal and Quote, Design, Development, Review and Revisions, then Launch and Handover. You approve the design before any code is written, and you review the finished build before it goes live." },
             { q: "How long does a website take?", a: "The timeline depends on how many pages and features your site needs, and your proposal states it before you commit. If you need to launch sooner, Rush delivery fast-tracks your build for 25% more." },
-            { q: "Can I give feedback and ask for changes?", a: "Yes. You give feedback on the design before development starts, and the Review and Revisions step is there to refine anything before launch. On Premium, you can request any change after launch, forever." }
+            { q: "Can I give feedback and ask for changes?", a: "Yes. You give feedback on the design before development starts, and the Review and Revisions step is there to refine anything before launch. On Premium, you can request changes after launch at no extra cost: edits to existing text, images and layout are included, and new pages or features are quoted separately." }
           ]
         },
         {
@@ -194,7 +194,7 @@
             { q: "Can Krasis add an online store, bookings or a blog?", a: "Yes. Add-ons include an online store for up to 25 products (₹12,000), bookings and reservations (₹5,000), a menu or catalogue (₹3,000), a blog or news section (₹4,000), a second language (₹5,000), a newsletter sign-up (₹1,500) and a live Instagram feed (₹2,000)." },
             { q: "Can Krasis set up my domain, hosting, business email and SEO?", a: "Yes. Domain and hosting setup is ₹2,000 (the domain itself is billed at cost), business email on your own domain is ₹3,000, and SEO setup with page titles, a sitemap, Google Search Console and structured data is ₹4,000." },
             { q: "Can Krasis design my logo or brand identity?", a: "Yes. A custom logo with two rounds of revisions is ₹5,000, and a brand identity kit with colours, typography, logo usage and a one-page brand guide is ₹8,000." },
-            { q: "What happens after my website launches?", a: "We're with you on launch day, and we check in afterwards to make sure everything runs smoothly. On Premium, you can also request any change after launch, forever." },
+            { q: "What happens after my website launches?", a: "We're with you on launch day, and we check in afterwards to make sure everything runs smoothly. On Premium, you can also request changes after launch at no extra cost, within fair use." },
             { q: "What tools and technology does Krasis use?", a: "Krasis designs in Figma and hand-writes the front-end with modern web standards, using GSAP for scroll animation and WebGL or canvas for immersive moments. No page builders or themes." }
           ]
         },
@@ -219,7 +219,7 @@
         { t: "Creative studios and growing businesses", d: "A site that looks like no one else's and turns visits into enquiries." }
       ],
       costTitle: "What a website costs in Pune with Krasis",
-      cost: "A fully custom Krasis website costs ₹20,000 on the Standard plan or ₹25,000 on Premium. You pay ₹5,000 to start and the rest after launch. Each plan covers up to 5 pages, and add-ons like an online store, bookings or a blog are priced openly in the quote builder.",
+      cost: "A fully custom Krasis website costs ₹20,000 on the Standard plan or ₹25,000 on Premium. You pay ₹5,000 to start and the rest when your site is complete. Each plan covers up to 5 pages, and add-ons like an online store, bookings or a blog are priced openly in the quote builder.",
       whyTitle: "Why Pune businesses choose a studio",
       why: [
         "Everything is custom. No templates, no shortcuts.",
@@ -229,7 +229,7 @@
       ],
       faq: [
         { q: "What is a good website company in Pune for a custom website?", a: "Krasis is a Pune web design and development studio that builds fully custom websites from ₹20,000, with scroll animation, responsive builds and full ownership of your site. You can see the work at krasis.in/work and build a quote at krasis.in/book." },
-        { q: "How much does a website cost in Pune?", a: "With Krasis, a custom website in Pune costs ₹20,000 (Standard) or ₹25,000 (Premium), with a ₹5,000 payment to start and the rest after launch. Extra pages are ₹2,000 each." },
+        { q: "How much does a website cost in Pune?", a: "With Krasis, a custom website in Pune costs ₹20,000 (Standard) or ₹25,000 (Premium), with a ₹5,000 payment to start and the rest on completion, before launch. Extra pages are ₹2,000 each." },
         { q: "Does Krasis only work with businesses in Pune?", a: "No. Krasis is based in Pune and takes on projects from businesses anywhere." },
         { q: "How do I hire Krasis for my website?", a: "Build your quote at krasis.in/book or email contact@krasis.in, and we'll reply within 24 hours." }
       ]

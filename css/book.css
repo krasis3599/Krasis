@@ -278,6 +278,8 @@ html:not(.js) .curtain { display: none; }
 .submit-row { display: flex; flex-wrap: wrap; align-items: center; gap: 24px; margin-top: 52px; padding-bottom: 80px; }
 .form-status { margin: 0; color: var(--accent); font-size: 0.9rem; }
 .form-status a { text-decoration: underline; }
+.form-legal { flex-basis: 100%; margin: 0; max-width: 60ch; font-size: 0.8rem; line-height: 1.5; opacity: 0.7; }
+.form-legal a { text-decoration: underline; }
 
 /* Summary (receipt) */
 .summary { position: sticky; top: calc(var(--hdr) + 24px); margin-top: 40px; }

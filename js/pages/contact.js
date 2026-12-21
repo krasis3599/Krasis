@@ -57,7 +57,8 @@
         // Honeypot: hidden from people, tempting for bots
         '<div class="hp" aria-hidden="true"><label for="f-website">Website</label><input id="f-website" name="website" type="text" tabindex="-1" autocomplete="off"></div>' +
         '<div class="form__foot"><button class="btn btn--lg" type="submit" data-magnetic><span>Send enquiry</span>' + K.ui.arrow() + "</button>" +
-        '<p class="form__status" data-form-status role="alert"></p></div>' +
+        '<p class="form__status" data-form-status role="alert"></p>' +
+        '<p class="form__legal">By sending this, you agree that we use these details to reply to you, as our <a class="link-draw" href="' + (K.pathMode ? "/legal/" : "legal/") + 'krasis-privacy-policy.pdf" download="krasis-privacy-policy.pdf" type="application/pdf">Privacy policy</a> explains.</p></div>' +
         "</form>" +
         '<div class="form-success" hidden tabindex="-1">' +
         '<p class="h1">Thank you. We\'ll be in touch.</p>' +

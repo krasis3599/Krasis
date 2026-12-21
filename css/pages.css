@@ -485,6 +485,8 @@ button.wrow__link { width: 100%; text-align: left; cursor: pointer; }
 .hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
 .form__foot { display: flex; flex-wrap: wrap; align-items: center; gap: 24px; }
 .form__status { font-size: 0.9rem; color: var(--text-warm); }
+.form__legal { flex-basis: 100%; margin: 0; font-size: 0.8rem; line-height: 1.5; color: var(--text-warm); opacity: 0.75; }
+.form__legal a { text-decoration: underline; }
 .form-success { outline: none; }
 .form-success .h1 { font-size: clamp(2.6rem, 5.6vw, 6rem); }
 .form-success__mark { width: 220px; }
