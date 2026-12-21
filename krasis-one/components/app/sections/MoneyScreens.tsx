@@ -12,11 +12,12 @@ import { useDemo } from "@/lib/store/demo";
 import { send } from "@/lib/agent-sim/runner";
 import { NewBillSheet, NewInvoiceSheet } from "@/components/app/sections/MoneyForms";
 import { downloadInvoicePdf, invoicePdfName } from "@/lib/reports/download";
-import { channels, dayLabel, jobCost, jobs, salesTrend, type Expense, type Invoice, type Job } from "@/lib/mock/operations";
+import { GST_RATE, channels, dayLabel, jobCost, jobs, salesTrend, type Expense, type Invoice, type Job } from "@/lib/mock/operations";
 import { earnings, weekTotal } from "@/lib/mock/emberOak";
 import { inr, inrCompact, pct } from "@/lib/format/money";
 import { useMounted } from "@/lib/hooks/useMounted";
 import { cn } from "@/lib/cn";
+import { pick } from "@/lib/tenant";
 
 function useAsk() {
   const setTalk = useUI((s) => s.setTalk);
@@ -45,7 +46,7 @@ export function RevenueScreen() {
       <ScreenHeader
         label="Money · revenue"
         title="Revenue"
-        sub="Every rupee coming in, from the till, delivery apps, catering and direct orders."
+        sub={pick("Every rupee coming in, from the till, delivery apps, catering and direct orders.", "Every rupee coming in — website projects, add-ons, care plans, branding and hosting.")}
         actions={
           <GlassButton size="sm" variant="secondary" onClick={() => ask("How did last week go?")}>
             Explain this week
@@ -56,8 +57,8 @@ export function RevenueScreen() {
         stats={[
           { label: "This week", value: inr(thisWeek), hint: `${pct((thisWeek - last) / last, 1)} vs last week` },
           { label: "From Krasis One", value: inr(fromK1), tone: "accent", hint: `${pct(fromK1 / thisWeek)} of sales · ${inr(earnings.measured + extra)} measured` },
-          { label: "Avg bill", value: inr(612), hint: "Dine-in, this week" },
-          { label: "This month", value: inrCompact(2_642_000 + extra), hint: "18 days in" },
+          { label: pick("Avg bill", "Avg project"), value: inr(pick(612, 27000)), hint: pick("Dine-in, this week", "Signed this month, before GST") },
+          { label: "This month", value: inrCompact(pick(2_642_000, 540_000) + extra), hint: "18 days in" },
         ]}
       />
       <div className="grid grid-cols-[minmax(0,1fr)] gap-3 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
@@ -74,14 +75,14 @@ export function RevenueScreen() {
               onChange={setRange}
               options={[
                 { value: "12w", label: "12 weeks" },
-                { value: "ch", label: "Channels" },
+                { value: "ch", label: pick("Channels", "Services") },
               ]}
             />
           </div>
           {range === "12w" ? (
             <LineChart data={trend} labels={trend.map((_, i) => (i === trend.length - 1 ? "This week" : `${trend.length - 1 - i}w ago`))} format={inr} height={180} label="Weekly sales" />
           ) : (
-            <BarChart data={channels.map((c) => ({ label: c.label.split(" ")[0]!, value: c.value }))} format={inr} height={180} label="Sales by channel" highlightLast={false} />
+            <BarChart data={channels.map((c) => ({ label: c.label.split(" ")[0]!, value: c.value }))} format={inr} height={180} label={pick("Sales by channel", "Billing by service")} highlightLast={false} />
           )}
         </Card>
         <Card>
@@ -100,7 +101,7 @@ export function RevenueScreen() {
             ))}
           </ul>
           <p className="mt-4 border-t border-white/[0.06] pt-3 text-12 text-ink-3">
-            Krasis One’s share counts bookings, orders and catering that came through its chats, calls and campaigns. The rest is your regular business.
+            {pick("Krasis One’s share counts bookings, orders and catering that came through its chats, calls and campaigns. The rest is your regular business.", "Krasis One’s share counts projects signed and payments collected through its chats, calls, follow-ups and campaigns. The rest is your regular business.")}
           </p>
         </Card>
       </div>
@@ -155,7 +156,7 @@ export function InvoicesScreen() {
         ) : null}
         <KV
           rows={[
-            ["Amount (incl. 5% GST)", inr(r.amount)],
+            [`Amount (incl. ${Math.round(GST_RATE * 100)}% GST)`, inr(r.amount)],
             ["GST", inr(Math.round(r.amount - r.amount / 1.05))],
             ["Issued", r.issuedDaysAgo === 0 ? "Today" : `${r.issuedDaysAgo} days ago`],
             ["Reminders sent", String(r.reminders)],
@@ -185,7 +186,7 @@ export function InvoicesScreen() {
       <ScreenHeader
         label="Money · invoices"
         title="Invoices"
-        sub="GST invoices made from your jobs. Krasis One chases payments politely so you don’t have to."
+        sub={pick("GST invoices made from your jobs. Krasis One chases payments politely so you don’t have to.", "GST invoices made from your projects. Krasis One chases payments politely so you don’t have to.")}
         actions={
           <GlassButton size="sm" variant="primary" leading={<Plus />} onClick={() => setCreating(true)}>
             New invoice
@@ -320,7 +321,7 @@ export function ProfitScreen() {
     ],
     search: (r) => `${r.title} ${r.client}`,
     columns: [
-      { key: "t", label: "Job", render: (r) => (
+      { key: "t", label: pick("Job", "Project"), render: (r) => (
           <span>
             <span className="block font-medium">{r.title}</span>
             <span className="block text-12 text-ink-3">{r.client}</span>
@@ -346,26 +347,26 @@ export function ProfitScreen() {
         <KV
           rows={[
             ["Revenue", inr(r.revenue)],
-            ["Food", `− ${inr(r.costs.food)}`],
-            ["Staff", `− ${inr(r.costs.staff)}`],
-            ["Delivery", `− ${inr(r.costs.delivery)}`],
+            [pick("Food", "Freelancers"), `− ${inr(r.costs.food)}`],
+            [pick("Staff", "Team time"), `− ${inr(r.costs.staff)}`],
+            [pick("Delivery", "Hosting & tools"), `− ${inr(r.costs.delivery)}`],
             ["Other", `− ${inr(r.costs.other)}`],
             ["Profit", <b key="p" className="text-ink">{inr(r.revenue - jobCost(r))}</b>],
           ]}
         />
         <p className="mt-3 text-12 text-ink-2">
-          {r.guests} guests · {inr(Math.round((r.revenue - jobCost(r)) / r.guests))} profit per guest.
-          {(r.revenue - jobCost(r)) / r.revenue < 0.4 && " Staff hours ran long — next time quote 1 fewer server or add a service charge."}
+          {r.guests} {pick("guests", "pages")} · {inr(Math.round((r.revenue - jobCost(r)) / r.guests))} profit per {pick("guest", "page")}.
+          {(r.revenue - jobCost(r)) / r.revenue < 0.4 && pick(" Staff hours ran long — next time quote 1 fewer server or add a service charge.", " Design rounds ran long — next time cap revisions at two or quote the extra round.")}
         </p>
       </>
     ),
   };
   return (
     <Page wide>
-      <ScreenHeader label="Money · job profit" title="Job profit" sub="What every catering job and event really made, after food, staff and delivery." />
+      <ScreenHeader label={pick("Money · job profit", "Money · project profit")} title={pick("Job profit", "Project profit")} sub={pick("What every catering job and event really made, after food, staff and delivery.", "What every website really made, after freelancers, team time and hosting.")} />
       <StatStrip
         stats={[
-          { label: "Jobs", value: String(done.length) },
+          { label: pick("Jobs", "Projects"), value: String(done.length) },
           { label: "Revenue", value: inr(revenue) },
           { label: "Profit", value: inr(revenue - cost), tone: "success" },
           { label: "Average margin", value: pct(margin) },

@@ -19,6 +19,7 @@ import { useUI } from "@/lib/store/ui";
 import { sectionById } from "@/lib/nav";
 import { business } from "@/lib/mock/emberOak";
 import { BASE } from "@/lib/base";
+import { pick } from "@/lib/tenant";
 
 /**
  * The Krasis One app, full window — the way it runs once installed.
@@ -99,7 +100,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               { value: "home", label: "Home", icon: <Home /> },
               { value: "chat", label: "Chat", icon: <MessageCircle /> },
               { value: "inbox", label: "Inbox", icon: <Inbox />, badge: counts.inbox },
-              { value: "bookings", label: "Bookings", icon: <CalendarDays /> },
+              { value: "bookings", label: pick("Bookings", "Meetings"), icon: <CalendarDays /> },
               { value: "more", label: "More", icon: <MoreHorizontal />, badge: counts.approvals },
             ]}
           />

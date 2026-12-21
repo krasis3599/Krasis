@@ -5,7 +5,13 @@ import { detectLang, say } from "./lang";
 import type { Plan } from "./types";
 import { features as flags } from "@/lib/features";
 
-import { early, fallbackReply, features, smallTalk, type Ctx, type Intent } from "./more";
+import { creators, early, fallbackReply, features, smallTalk, type Ctx, type Intent } from "./more";
+import { studio } from "@/lib/tenant";
+import { studioFallbackChips, studioIntents, studioOpener } from "./studio";
+
+/** Studio answers, most specific first so "Offer past clients a care plan" isn't read as an offer. */
+const studioFirst = ["make_proposal", "care_plan", "ask_reviews", "customers_count", "tell_client", "case_study", "send_reminders"];
+const studioOrder = [...studioFirst.map((id) => studioIntents.find((i) => i.id === id)!), ...studioIntents.filter((i) => !studioFirst.includes(i.id))];
 
 const P = `${BASE}/photos/ember-oak`;
 
@@ -287,13 +293,16 @@ export function plan(text: string, ctx: Ctx): Plan {
   const short = t.split(/\s+/).length <= 4;
   const download = features.find((f) => f.id === "download")!;
   const money = features.find((f) => f.id === "money")!;
-  const order = [...smallTalk.filter((s) => !s.short || short), download, ...early, money, ...intents, ...features.filter((f) => f !== download && f !== money)];
+  // The studio's own answers come first, after the one-sentence invoice and bill makers.
+  const own = studio ? [...creators, ...studioOrder.filter((s) => !s.short || short)] : [];
+  const order = [...own, ...smallTalk.filter((s) => !s.short || short), download, ...early, money, ...intents, ...features.filter((f) => f !== download && f !== money)];
   for (const it of order) if (it.patterns.some((p) => p.test(t))) return it.plan(lang, t, ctx);
-  return { intent: "fallback", lang, steps: [], reply: fallbackReply(lang), chips: fallbackChips };
+  return { intent: "fallback", lang, steps: [], reply: fallbackReply(lang), chips: studio ? studioFallbackChips : fallbackChips };
 }
 
 /** The agent's opener for today, based on the calendar. */
 export function proactiveOpener(now: Date, owner: string): { text: string; chips: string[] } {
+  if (studio) return studioOpener(now, owner);
   const f = nextFestival(now);
   const hour = Number(new Intl.DateTimeFormat("en-IN", { hour: "numeric", hour12: false, timeZone: "Asia/Kolkata" }).format(now));
   const greet = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";

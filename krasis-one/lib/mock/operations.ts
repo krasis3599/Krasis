@@ -270,7 +270,11 @@ export const invoices: Invoice[] = [
 ];
 
 /* ── Expenses ──────────────────────────────────────── */
-export type Expense = { id: string; vendor: string; category: "Food supplies" | "Coffee" | "Dairy" | "Packaging" | "Utilities" | "Rent" | "Marketing" | "Repairs"; amount: number; gst: number; dayOffset: number; status: "review" | "approved" | "paid"; fromPhoto: boolean; note?: string };
+/** Every expense category either edition uses; `expenseCategories` is this business's own list. */
+export const EXPENSE_CATEGORIES = ["Food supplies", "Coffee", "Dairy", "Packaging", "Utilities", "Rent", "Marketing", "Repairs", "Software", "Hosting", "Contractors", "Equipment"] as const;
+export type ExpenseCategory = (typeof EXPENSE_CATEGORIES)[number];
+export const expenseCategories: ExpenseCategory[] = ["Food supplies", "Coffee", "Dairy", "Packaging", "Utilities", "Rent", "Marketing", "Repairs"];
+export type Expense = { id: string; vendor: string; category: ExpenseCategory; amount: number; gst: number; dayOffset: number; status: "review" | "approved" | "paid"; fromPhoto: boolean; note?: string };
 export const expenses: Expense[] = [
   { id: "e-1", vendor: "Blue Tokai Roasters", category: "Coffee", amount: 18400, gst: 920, dayOffset: 0, status: "review", fromPhoto: true, note: "Read from a photo of the bill · 2 lines checked" },
   { id: "e-2", vendor: "Chitale Dairy", category: "Dairy", amount: 9640, gst: 0, dayOffset: 0, status: "review", fromPhoto: true },

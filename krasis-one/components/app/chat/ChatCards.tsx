@@ -13,6 +13,7 @@ import { approveCard, cancelCard, postReply, send } from "@/lib/agent-sim/runner
 import { inr, num } from "@/lib/format/money";
 import { spring } from "@/lib/motion";
 import { cn } from "@/lib/cn";
+import { pick } from "@/lib/tenant";
 
 function Shell({ children, className }: { children: React.ReactNode; className?: string }) {
   return (
@@ -48,7 +49,7 @@ function ApprovalCard({ card, msgId, idx }: { card: Extract<Card, { type: "appro
         </div>
         {card.preview && (
           <div className="mt-3 rounded-[16px] rounded-tl-[6px] bg-white/[0.05] p-3 text-13 leading-relaxed text-ink">
-            <p className="mb-1 text-12 text-ink-3">What customers will see</p>
+            <p className="mb-1 text-12 text-ink-3">{pick("What customers will see", "What clients will see")}</p>
             {card.preview.replace("{name}", "Priya")}
           </div>
         )}

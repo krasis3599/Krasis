@@ -14,6 +14,7 @@ import { groupLabel, groups as groupOrder, sections, type Group, type Section } 
 import { inr, num } from "@/lib/format/money";
 import { useMounted } from "@/lib/hooks/useMounted";
 import { cn } from "@/lib/cn";
+import { pick } from "@/lib/tenant";
 
 export function useCounts(): Record<string, number | undefined> {
   const mounted = useMounted();
@@ -21,7 +22,7 @@ export function useCounts(): Record<string, number | undefined> {
   const inbox = useDemo((s) => s.conversations.reduce((n, c) => n + c.unread, 0));
   const bookings = useDemo((s) => s.bookings.filter((b) => b.status === "confirmed" || b.status === "pending" || b.status === "seated").length);
   if (!mounted) return {};
-  return { approvals: approvals || undefined, inbox: inbox || undefined, bookings, orders: today.orders };
+  return { approvals: approvals || undefined, inbox: inbox || undefined, bookings, [pick("orders", "jobs")]: today.orders };
 }
 
 export function WorkspaceSwitcher() {

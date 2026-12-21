@@ -10,6 +10,7 @@ import { send } from "@/lib/agent-sim/runner";
 import { customers, customersOnFile, optedIn, orderTotal, orders, type Customer, type Order, type Segment } from "@/lib/mock/growth";
 import { inr, num } from "@/lib/format/money";
 import { cn } from "@/lib/cn";
+import { pick } from "@/lib/tenant";
 
 export function useAsk() {
   const setTalk = useUI((s) => s.setTalk);
@@ -155,9 +156,9 @@ export function OrdersScreen() {
 
 const segStatus: { value: Segment; label: string; tone: Tone }[] = [
   { value: "vip", label: "VIP", tone: "accent" },
-  { value: "regular", label: "Regular", tone: "success" },
-  { value: "new", label: "New", tone: "info" },
-  { value: "lapsing", label: "Slipping away", tone: "warning" },
+  { value: "regular", label: pick("Regular", "Client"), tone: "success" },
+  { value: "new", label: pick("New", "New lead"), tone: "info" },
+  { value: "lapsing", label: pick("Slipping away", "Gone quiet"), tone: "warning" },
 ];
 
 const lastSeen = (d: number) => (d === 0 ? "Today" : d === 1 ? "Yesterday" : `${d} days ago`);
@@ -192,20 +193,20 @@ export function CustomersScreen() {
         ),
       },
       { key: "s", label: "Group", render: (r) => <StatusTag tone={segStatus.find((s) => s.value === r.segment)!.tone}>{segStatus.find((s) => s.value === r.segment)!.label}</StatusTag> },
-      { key: "v", label: "Visits", align: "right", hide: "sm", render: (r) => String(r.visits) },
-      { key: "l", label: "Last visit", hide: "md", render: (r) => <span className={cn("text-12", r.lastDays >= 30 ? "text-warning" : "text-ink-2")}>{lastSeen(r.lastDays)}</span> },
+      { key: "v", label: pick("Visits", "Projects"), align: "right", hide: "sm", render: (r) => String(r.visits) },
+      { key: "l", label: pick("Last visit", "Last contact"), hide: "md", render: (r) => <span className={cn("text-12", r.lastDays >= 30 ? "text-warning" : "text-ink-2")}>{lastSeen(r.lastDays)}</span> },
       { key: "lang", label: "Speaks", hide: "lg", render: (r) => <span className="text-12 text-ink-2">{r.lang}</span> },
-      { key: "ltv", label: "Spent", align: "right", render: (r) => inr(r.ltv) },
+      { key: "ltv", label: pick("Spent", "Billed"), align: "right", render: (r) => inr(r.ltv) },
     ],
     detail: (r) => (
       <>
         <KV
           rows={[
             ["Phone", r.phone],
-            ["Visits", String(r.visits)],
-            ["Spent with you", inr(r.ltv)],
-            ["Last visit", lastSeen(r.lastDays)],
-            ["Favourite", r.favourite],
+            [pick("Visits", "Projects"), String(r.visits)],
+            [pick("Spent with you", "Billed so far"), inr(r.ltv)],
+            [pick("Last visit", "Last contact"), lastSeen(r.lastDays)],
+            [pick("Favourite", "Interested in"), r.favourite],
             ["Language", r.lang],
             ...(r.birthday ? ([["Birthday", r.birthday]] as [string, string][]) : []),
             ["WhatsApp offers", r.optedIn ? "Opted in" : "Not opted in"],
@@ -218,9 +219,9 @@ export function CustomersScreen() {
       </>
     ),
     actions: [
-      { label: "Send a win-back offer", icon: <Gift />, primary: true, when: (r) => r.segment === "lapsing" && r.optedIn, run: (r) => ({ patch: { segment: "regular" as Segment }, toast: "Win-back sent", detail: `Free dessert offer to ${r.name.split(" ")[0]} on WhatsApp`, log: `Sent a win-back offer to ${r.name}` }) },
-      { label: "Make VIP", icon: <HeartHandshake />, when: (r) => r.segment !== "vip", run: (r) => ({ patch: { segment: "vip" as Segment }, toast: `${r.name.split(" ")[0]} is now a VIP`, detail: "Gets first dibs on events and a birthday treat" }) },
-      { label: "Send a thank-you", icon: <MessageCircle />, when: (r) => r.optedIn && r.segment !== "lapsing", run: (r) => ({ toast: "Thank-you sent", detail: `To ${r.name} on WhatsApp`, log: `Thanked ${r.name} for visiting` }) },
+      { label: pick("Send a win-back offer", "Send a follow-up"), icon: <Gift />, primary: true, when: (r) => r.segment === "lapsing" && r.optedIn, run: (r) => ({ patch: { segment: "regular" as Segment }, toast: pick("Win-back sent", "Follow-up sent"), detail: pick(`Free dessert offer to ${r.name.split(" ")[0]} on WhatsApp`, `A fresh call slot to ${r.name} on WhatsApp`), log: pick(`Sent a win-back offer to ${r.name}`, `Followed up with ${r.name}`) }) },
+      { label: "Make VIP", icon: <HeartHandshake />, when: (r) => r.segment !== "vip", run: (r) => ({ patch: { segment: "vip" as Segment }, toast: `${r.name.split(" ")[0]} is now a VIP`, detail: pick("Gets first dibs on events and a birthday treat", "Gets priority support and first look at new work") }) },
+      { label: "Send a thank-you", icon: <MessageCircle />, when: (r) => r.optedIn && r.segment !== "lapsing", run: (r) => ({ toast: "Thank-you sent", detail: `To ${r.name} on WhatsApp`, log: pick(`Thanked ${r.name} for visiting`, `Thanked ${r.name}`) }) },
       { label: "Plan a birthday treat", icon: <Cake />, when: (r) => !!r.birthday, run: (r) => ({ toast: "Birthday treat set", detail: `${r.name.split(" ")[0]} gets a free slice the week of ${r.birthday}` }) },
       { label: "Ask to opt in", icon: <Phone />, when: (r) => !r.optedIn, run: (r) => ({ patch: { optedIn: true }, toast: "Opt-in request sent", detail: `${r.name.split(" ")[0]} can reply YES to get offers` }) },
     ],
@@ -229,9 +230,9 @@ export function CustomersScreen() {
   return (
     <Page wide>
       <ScreenHeader
-        label="Business · customers"
-        title="Customers"
-        sub="Everyone who has booked, ordered or messaged — grouped so you know who to thank and who to win back."
+        label={pick("Business · customers", "Business · clients")}
+        title={pick("Customers", "Clients")}
+        sub={pick("Everyone who has booked, ordered or messaged — grouped so you know who to thank and who to win back.", "Every client and lead who has called, messaged or signed — grouped so you know who to thank and who to follow up.")}
         actions={
           <GlassButton size="sm" variant="secondary" leading={<Gift />} onClick={() => ask("Bring back old customers")}>
             Win back the quiet ones
@@ -244,9 +245,9 @@ export function CustomersScreen() {
           <StatStrip
             stats={[
               { label: "On file", value: num(customersOnFile), hint: `${num(optedIn)} get WhatsApp offers` },
-              { label: "VIPs", value: String(rows.filter((r) => r.segment === "vip").length), tone: "accent", hint: "Top spenders" },
-              { label: "New this week", value: "38", tone: "success", hint: "From bookings and orders" },
-              { label: "Slipping away", value: String(rows.filter((r) => r.segment === "lapsing").length), tone: "warning", hint: "30+ days since last visit" },
+              { label: "VIPs", value: String(rows.filter((r) => r.segment === "vip").length), tone: "accent", hint: pick("Top spenders", "Most billed") },
+              { label: "New this week", value: pick("38", "11"), tone: "success", hint: pick("From bookings and orders", "Enquiries from chat, calls and the site") },
+              { label: pick("Slipping away", "Gone quiet"), value: String(rows.filter((r) => r.segment === "lapsing").length), tone: "warning", hint: pick("30+ days since last visit", "30+ days since last contact") },
             ]}
           />
         )}

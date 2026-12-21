@@ -23,6 +23,7 @@ import { inr, inrCompact, num } from "@/lib/format/money";
 import { useMounted } from "@/lib/hooks/useMounted";
 import { spring } from "@/lib/motion";
 import { cn } from "@/lib/cn";
+import { pick } from "@/lib/tenant";
 
 const kindColour: Record<Activity["kind"], string> = {
   reply: "text-info",
@@ -178,9 +179,9 @@ function TodayRow() {
   const bookings = useDemo((s) => s.bookings);
   const live = bookings.filter((b) => b.status !== "no-show");
   const stats = [
-    { label: "Bookings today", value: mounted ? num(bookings.length) : num(today.bookings), href: "/app/bookings" },
-    { label: "Covers", value: mounted ? num(live.reduce((t, b) => t + b.party, 0)) : num(today.covers), href: "/app/bookings" },
-    { label: "Orders", value: num(today.orders), href: "/app/orders" },
+    { label: pick("Bookings today", "Meetings today"), value: mounted ? num(bookings.length) : num(today.bookings), href: "/app/bookings" },
+    { label: pick("Covers", "Attending"), value: mounted ? num(live.reduce((t, b) => t + b.party, 0)) : num(today.covers), href: "/app/bookings" },
+    { label: pick("Orders", "Projects live"), value: num(today.orders), href: pick("/app/orders", "/app/jobs") },
     { label: "Need you", value: mounted ? num(needs) : "—", href: "/app/approvals", hot: true },
   ];
   return (
@@ -283,13 +284,14 @@ function Suggestion() {
   };
   return (
     <section className="relative isolate overflow-hidden rounded-card shadow-[inset_0_0_0_1px_rgb(var(--k1-fg)/0.08)]">
-      <Image src={`${BASE}/photos/ember-oak/cheers.webp`} alt="" fill sizes="420px" className="-z-10 object-cover" />
+      <Image src={pick(`${BASE}/photos/ember-oak/cheers.webp`, `${BASE}/photos/krasis/desk.webp`)} alt="" fill sizes="420px" className="-z-10 object-cover" />
       <div className="absolute inset-0 -z-10 bg-[linear-gradient(180deg,rgb(12_12_14/0.25),rgb(12_12_14/0.9))]" />
       <div className="flex min-h-[176px] flex-col justify-end p-4">
-        <p className="k1-label !text-ink-2">Suggestion</p>
-        <p className="mt-1 text-14 leading-snug text-ink">
-          <span className="k1-serif text-20">{f.name}</span> is {f.days === 1 ? "tomorrow" : `in ${f.days} days`}. A festive brunch for your 842 regulars could bring about{" "}
-          {inrCompact(30000)}.
+        {/* Always light text: it sits on a darkened photo in both themes. */}
+        <p className="k1-label !text-[rgb(245_242_238/0.72)]">Suggestion</p>
+        <p className="mt-1 text-14 leading-snug text-[rgb(245_242_238)]">
+          <span className="k1-serif text-20">{f.name}</span> is {f.days === 1 ? "tomorrow" : `in ${f.days} days`}. {pick("A festive brunch for your 842 regulars could bring about", "A year-end website offer to your 186 past leads could sign about")}{" "}
+          {inrCompact(pick(30000, 50000))}.
         </p>
         <div className="mt-3 flex gap-1.5">
           <GlassButton variant="primary" size="sm" onClick={() => ask(`Plan a ${f.name} offer`)}>
@@ -337,8 +339,8 @@ function QuickActions() {
     void send(t);
   };
   const actions = [
-    { label: "Run an offer", icon: <Megaphone />, run: () => ask("Run a weekend offer") },
-    { label: "New booking", icon: <CalendarPlus />, run: () => setBookingOpen(true) },
+    { label: "Run an offer", icon: <Megaphone />, run: () => ask(pick("Run a weekend offer", "Run a New Year offer")) },
+    { label: pick("New booking", "New meeting"), icon: <CalendarPlus />, run: () => setBookingOpen(true) },
     { label: "Make a post", icon: <ImagePlus />, run: () => ask("Make a Christmas post") },
   ];
   return (

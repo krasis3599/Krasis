@@ -1,4 +1,4 @@
-import { earnings } from "./emberOak";
+import { earnings } from "@/lib/mock/emberOak";
 
 /**
  * A year of "Krasis One made you" revenue, by day, for the Home yearly view.

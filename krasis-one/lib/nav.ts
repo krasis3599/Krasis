@@ -34,6 +34,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { features } from "@/lib/features";
+import { studio } from "@/lib/tenant";
 
 export type Group = "business" | "work" | "money" | "growth" | "operations" | "settings";
 
@@ -87,8 +88,35 @@ const allSections: Section[] = [
   { id: "help", label: "Help & support", icon: LifeBuoy, group: "settings", ready: true, blurb: "Answers, guides and a real person" },
 ];
 
+/** The studio edition's names for the same screens. Orders, Dispatch and Vans & stock have no place in a studio. */
+const studioLabels: Record<string, Partial<Section>> = {
+  approvals: { blurb: "Anything that spends money or messages clients" },
+  inbox: { blurb: "Enquiries and client conversations" },
+  bookings: { label: "Meetings", blurb: "Discovery calls, reviews and check-ins today" },
+  calendar: { blurb: "Meetings, design sprints, launches and posts in one week" },
+  customers: { label: "Clients", blurb: "Clients and leads, projects and timelines" },
+  opportunities: { label: "Leads", blurb: "Enquiries your team found, and where each one stands" },
+  quotes: { label: "Proposals", blurb: "Website proposals, sent and signed" },
+  jobs: { label: "Projects", blurb: "Every website, from signed to live" },
+  time: { blurb: "Hours for your team and freelancers" },
+  revenue: { blurb: "Everything billed, by service" },
+  invoices: { blurb: "GST invoices, sent, paid and overdue" },
+  expenses: { blurb: "Software, hosting, freelancers and bills" },
+  profit: { label: "Project profit", blurb: "What each project really made" },
+  campaigns: { blurb: "Offers and follow-ups with results" },
+  creatives: { blurb: "Posts and stories from your work" },
+  reviews: { blurb: "Replies drafted, low stars wait for you" },
+  automations: { blurb: "Follow-ups, payment reminders, review asks" },
+  compliance: { blurb: "GST, TDS, domains and licences, before they're due" },
+  portal: { label: "Client portal", blurb: "What your clients see and can do themselves" },
+};
+const studioHidden = new Set(["orders", "dispatch", "stock"]);
+
 /** Parked features (see lib/features.ts) are left out of the app entirely. */
-export const sections: Section[] = allSections.filter((s) => features.ads || s.id !== "ads");
+export const sections: Section[] = allSections
+  .filter((s) => features.ads || s.id !== "ads")
+  .filter((s) => !studio || !studioHidden.has(s.id))
+  .map((s) => (studio && studioLabels[s.id] ? { ...s, ...studioLabels[s.id] } : s));
 
 export const groups: Group[] = ["business", "work", "money", "growth", "operations", "settings"];
 export const groupLabel: Record<Group, string> = { business: "Business", work: "Work", money: "Money", growth: "Growth", operations: "Operations", settings: "Workspace" };

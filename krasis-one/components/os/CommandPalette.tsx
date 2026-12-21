@@ -12,6 +12,7 @@ import { send } from "@/lib/agent-sim/runner";
 import { allQuestions } from "@/lib/agent-sim/questions";
 import { sections } from "@/lib/nav";
 import { cn } from "@/lib/cn";
+import { pick } from "@/lib/tenant";
 
 type Cmd = { id: string; group: string; label: string; hint?: string; icon: ReactNode; run: () => void };
 
@@ -45,7 +46,7 @@ export function CommandPalette() {
         return { id: `go-${s.id}`, group: "Screens", label: s.label, hint: s.blurb, icon: <Icon />, run: () => router.push(`/app/${s.id}`) };
       }),
       ...conversations.map((c) => ({ id: `c-${c.id}`, group: "Customers", label: c.name, hint: `${c.visits} visits · ${c.tags.join(", ") || "Customer"}`, icon: <User />, run: () => router.push(`/app/inbox?c=${c.id}`) })),
-      { id: "new-booking", group: "Actions", label: "New booking", icon: <CalendarPlus />, run: () => ui.setBookingOpen(true) },
+      { id: "new-booking", group: "Actions", label: pick("New booking", "New meeting"), icon: <CalendarPlus />, run: () => ui.setBookingOpen(true) },
       { id: "act-log", group: "Panels", label: "Open activity log", icon: <TerminalSquare />, run: () => ui.setPanel("activity") },
       { id: "act-graph", group: "Panels", label: "Open agent run", icon: <Workflow />, run: () => ui.setPanel("agent") },
       {
@@ -90,7 +91,7 @@ export function CommandPalette() {
       ]
     : all.filter((c) => c.group === "Screens" || c.group === "Windows" || c.id === "reset");
 
-  const pick = (c: Cmd | undefined) => {
+  const choose = (c: Cmd | undefined) => {
     if (!c) return;
     setOpen(false);
     setQ("");
@@ -145,7 +146,7 @@ export function CommandPalette() {
                         setSel((s) => Math.max(s - 1, 0));
                       } else if (e.key === "Enter") {
                         e.preventDefault();
-                        pick(results[sel]);
+                        choose(results[sel]);
                       }
                     }}
                     placeholder="Search screens, customers, actions — or find a question"
@@ -170,7 +171,7 @@ export function CommandPalette() {
                           role="option"
                           aria-selected={i === sel}
                           onMouseMove={() => setSel(i)}
-                          onClick={() => pick(c)}
+                          onClick={() => choose(c)}
                           className={cn("flex h-8 cursor-default items-center gap-2.5 rounded-[7px] px-2.5 text-13 [&_svg]:size-[15px] [&_svg]:stroke-[1.6]", i === sel ? "bg-white/[0.09] text-ink" : "text-ink-2")}
                         >
                           <span className={i === sel ? "text-accent-text" : "text-ink-3"}>{c.icon}</span>

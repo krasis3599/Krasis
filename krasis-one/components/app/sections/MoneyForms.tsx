@@ -7,9 +7,10 @@ import { Sheet } from "@/components/glass/Sheet";
 import { Switch } from "@/components/glass/Switch";
 import { useToast } from "@/components/glass/Toast";
 import { useDemo } from "@/lib/store/demo";
-import { invoiceTotals, jobs, type Expense, type Invoice } from "@/lib/mock/operations";
+import { GST_RATE, expenseCategories, invoiceTotals, jobs, type Expense, type Invoice } from "@/lib/mock/operations";
 import { inr } from "@/lib/format/money";
 import { cn } from "@/lib/cn";
+import { pick } from "@/lib/tenant";
 
 export const fieldCls =
   "w-full rounded-[10px] bg-white/[0.05] px-2.5 text-13 text-ink outline-none shadow-[inset_0_0_0_1px_rgb(var(--k1-fg)/0.08)] focus:shadow-[inset_0_0_0_1px_var(--k1-accent)] placeholder:text-ink-3";
@@ -76,7 +77,7 @@ export function NewInvoiceSheet({ open, onOpenChange, onCreated }: { open: boole
   };
 
   return (
-    <Sheet open={open} onOpenChange={onOpenChange} title="New invoice" description="A GST invoice with 5% GST added. Save it as a draft or send it with a UPI link." detents={[0.92]}>
+    <Sheet open={open} onOpenChange={onOpenChange} title="New invoice" description={`A GST invoice with ${Math.round(GST_RATE * 100)}% GST added. Save it as a draft or send it with a UPI link.`} detents={[0.92]}>
       <div className="space-y-5 pb-2">
         <div>
           <label className="block">
@@ -110,7 +111,7 @@ export function NewInvoiceSheet({ open, onOpenChange, onCreated }: { open: boole
             </div>
             {lines.map((l, i) => (
               <div key={l.key} className="grid grid-cols-[minmax(0,1fr)_56px_88px_32px] gap-2">
-                <input value={l.name} onChange={(e) => patch(l.key, { name: e.target.value })} maxLength={60} placeholder={i === 0 ? "e.g. Brunch buffet, per guest" : "Another item"} aria-label={`Item ${i + 1}`} className={cn(fieldCls, "h-9")} />
+                <input value={l.name} onChange={(e) => patch(l.key, { name: e.target.value })} maxLength={60} placeholder={i === 0 ? pick("e.g. Brunch buffet, per guest", "e.g. Premium website") : "Another item"} aria-label={`Item ${i + 1}`} className={cn(fieldCls, "h-9")} />
                 <input value={l.qty} onChange={(e) => patch(l.key, { qty: e.target.value })} inputMode="decimal" aria-label={`Quantity ${i + 1}`} className={cn(fieldCls, "k1-num h-9 text-right")} />
                 <input value={l.rate} onChange={(e) => patch(l.key, { rate: e.target.value })} inputMode="decimal" placeholder="0" aria-label={`Rate ${i + 1}`} className={cn(fieldCls, "k1-num h-9 text-right")} />
                 <button
@@ -144,7 +145,7 @@ export function NewInvoiceSheet({ open, onOpenChange, onCreated }: { open: boole
           </div>
           <label className="block">
             <span className="k1-label">Note (optional)</span>
-            <input value={note} onChange={(e) => setNote(e.target.value)} maxLength={120} placeholder="e.g. For the 14 Dec team brunch" className={cn(fieldCls, "mt-2 h-9")} />
+            <input value={note} onChange={(e) => setNote(e.target.value)} maxLength={120} placeholder={pick("e.g. For the 14 Dec team brunch", "e.g. 50% on design approval, 50% at launch")} className={cn(fieldCls, "mt-2 h-9")} />
           </label>
         </div>
 
@@ -155,7 +156,7 @@ export function NewInvoiceSheet({ open, onOpenChange, onCreated }: { open: boole
               <dd className="k1-num">{inr(t.sub)}</dd>
             </div>
             <div className="flex justify-between gap-3 text-ink-2">
-              <dt>GST 5% (CGST + SGST)</dt>
+              <dt>GST {Math.round(GST_RATE * 100)}% (CGST + SGST)</dt>
               <dd className="k1-num">{inr(t.gst)}</dd>
             </div>
             <div className="flex justify-between gap-3 border-t border-white/[0.06] pt-1.5 font-semibold text-ink">
@@ -183,16 +184,16 @@ export function NewInvoiceSheet({ open, onOpenChange, onCreated }: { open: boole
 
 /* ───────────────────────── New bill ───────────────────────── */
 
-const CATEGORIES: Expense["category"][] = ["Food supplies", "Coffee", "Dairy", "Packaging", "Utilities", "Rent", "Marketing", "Repairs"];
+const CATEGORIES: Expense["category"][] = expenseCategories;
 const GST_RATES = [0, 5, 12, 18] as const;
 
 export function NewBillSheet({ open, onOpenChange, onCreated }: { open: boolean; onOpenChange: (o: boolean) => void; onCreated: (e: Expense) => void }) {
   const addExpense = useDemo((s) => s.addExpense);
   const toast = useToast();
   const [vendor, setVendor] = useState("");
-  const [category, setCategory] = useState<Expense["category"]>("Food supplies");
+  const [category, setCategory] = useState<Expense["category"]>(CATEGORIES[0]!);
   const [amount, setAmount] = useState("");
-  const [rate, setRate] = useState<number>(5);
+  const [rate, setRate] = useState<number>(pick(5, 18));
   const [paid, setPaid] = useState(false);
   const [note, setNote] = useState("");
   const [photo, setPhoto] = useState<string | null>(null);
@@ -205,7 +206,7 @@ export function NewBillSheet({ open, onOpenChange, onCreated }: { open: boolean;
 
   const reset = () => {
     setVendor("");
-    setCategory("Food supplies");
+    setCategory(CATEGORIES[0]!);
     setAmount("");
     setRate(5);
     setPaid(false);
@@ -233,7 +234,7 @@ export function NewBillSheet({ open, onOpenChange, onCreated }: { open: boolean;
               value={vendor}
               onChange={(e) => setVendor(e.target.value)}
               maxLength={60}
-              placeholder="Supplier or shop"
+              placeholder={pick("Supplier or shop", "Vendor, app or freelancer")}
               aria-invalid={tried && !vendor.trim()}
               className={cn(fieldCls, "mt-2 h-9", tried && !vendor.trim() && "shadow-[inset_0_0_0_1px_var(--k1-danger)]")}
             />
@@ -279,7 +280,7 @@ export function NewBillSheet({ open, onOpenChange, onCreated }: { open: boolean;
         <div className="grid gap-4 sm:grid-cols-2">
           <label className="block">
             <span className="k1-label">Note (optional)</span>
-            <input value={note} onChange={(e) => setNote(e.target.value)} maxLength={120} placeholder="e.g. Extra milk for the weekend" className={cn(fieldCls, "mt-2 h-9")} />
+            <input value={note} onChange={(e) => setNote(e.target.value)} maxLength={120} placeholder={pick("e.g. Extra milk for the weekend", "e.g. 3 Figma seats for December")} className={cn(fieldCls, "mt-2 h-9")} />
           </label>
           <div>
             <span className="k1-label">Photo (optional)</span>

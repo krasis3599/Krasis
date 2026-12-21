@@ -15,6 +15,7 @@ import { useUI } from "@/lib/store/ui";
 import { tables, type Activity } from "@/lib/mock/emberOak";
 import { useMounted } from "@/lib/hooks/useMounted";
 import { cn } from "@/lib/cn";
+import { pick } from "@/lib/tenant";
 
 const kindColour: Record<Activity["kind"], string> = {
   reply: "text-info",
@@ -75,10 +76,10 @@ export function NewBooking({ onDone }: { onDone?: () => void } = {}) {
   const setBookingOpen = useUI((s) => s.setBookingOpen);
   const close = () => setBookingOpen(false);
   const [name, setName] = useState("");
-  const [party, setParty] = useState(2);
-  const [time, setTime] = useState("20:30");
+  const [party, setParty] = useState(pick(2, 1));
+  const [time, setTime] = useState(pick("20:30", "16:00"));
   const [table, setTable] = useState(tables[0]!);
-  const slots = ["18:00", "18:30", "19:00", "19:30", "20:00", "20:30", "21:00", "21:30", "22:00"];
+  const slots = pick(["18:00", "18:30", "19:00", "19:30", "20:00", "20:30", "21:00", "21:30", "22:00"], ["10:00", "11:00", "12:00", "14:00", "15:00", "16:00", "17:00", "18:00", "19:00"]);
   const field = "h-8 w-full rounded-[8px] bg-white/[0.05] px-2.5 text-13 text-ink shadow-[inset_0_0_0_1px_rgb(var(--k1-fg)/0.09)] outline-none focus:shadow-[inset_0_0_0_1px_var(--k1-accent)]";
   return (
     <form
@@ -87,18 +88,18 @@ export function NewBooking({ onDone }: { onDone?: () => void } = {}) {
         e.preventDefault();
         if (!name.trim()) return;
         add({ name: name.trim(), party, time, table, status: "confirmed", source: "Phone" });
-        toast.show({ title: "Booking added", detail: `${name.trim()} · ${party} people · ${time12(time)}`, tone: "success" });
+        toast.show({ title: pick("Booking added", "Meeting booked"), detail: `${name.trim()} · ${party} ${pick("people", "attending")} · ${time12(time)}`, tone: "success" });
         setName("");
         (onDone ?? close)();
       }}
     >
       <label className="block">
-        <span className="k1-label">Guest</span>
+        <span className="k1-label">{pick("Guest", "Client or lead")}</span>
         <input className={cn(field, "mt-1")} value={name} onChange={(e) => setName(e.target.value)} placeholder="Name" autoFocus />
       </label>
       <div className="grid grid-cols-2 gap-3">
         <div>
-          <span className="k1-label">People</span>
+          <span className="k1-label">{pick("People", "Attending")}</span>
           <div className="mt-1 flex h-8 items-center justify-between rounded-[8px] bg-white/[0.05] px-1 shadow-[inset_0_0_0_1px_rgb(var(--k1-fg)/0.09)]">
             <button type="button" className="grid size-6 place-items-center rounded-[6px] text-ink-2 hover:bg-white/[0.08]" onClick={() => setParty((p) => Math.max(1, p - 1))} aria-label="Fewer">
               <Minus className="size-3.5" />
@@ -121,7 +122,7 @@ export function NewBooking({ onDone }: { onDone?: () => void } = {}) {
         </label>
       </div>
       <label>
-        <span className="k1-label">Table</span>
+        <span className="k1-label">{pick("Table", "Where")}</span>
         <select className={cn(field, "mt-1")} value={table} onChange={(e) => setTable(e.target.value)}>
           {tables.map((t) => (
             <option key={t}>{t}</option>
@@ -192,7 +193,7 @@ export function BookingSheet() {
   const open = useUI((s) => s.bookingOpen);
   const setOpen = useUI((s) => s.setBookingOpen);
   return (
-    <Sheet open={open} onOpenChange={setOpen} title="New booking" detents={[0.7, 0.92]}>
+    <Sheet open={open} onOpenChange={setOpen} title={pick("New booking", "New meeting")} detents={[0.7, 0.92]}>
       <div className="-mx-4">
         <NewBooking />
       </div>

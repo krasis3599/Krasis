@@ -16,6 +16,7 @@ import {
 import type { ChatMessage } from "@/lib/agent-sim/types";
 import { automations as seedAutomations, type Automation } from "@/lib/mock/growth";
 import { expenses as seedExpenses, invoices as seedInvoices, nextInvoiceNumber, type Expense, type Invoice } from "@/lib/mock/operations";
+import { pick } from "@/lib/tenant";
 
 export type Decision = { id: string; title: string; decision: "approved" | "declined"; at: number; cost?: number };
 
@@ -168,7 +169,8 @@ export const useDemo = create<DemoState>()(
       reset: () => set(seed()),
     }),
     {
-      name: "k1-demo",
+      // The studio edition is served from the same origin, so it keeps its own copy.
+      name: pick("k1-demo", "k1-demo-krasis"),
       version: 3,
       skipHydration: true,
       // v3: paid ads are parked (lib/features.ts) — drop the ad approval saved by older visits.

@@ -24,6 +24,7 @@ import { downloadAllCsv, downloadCsv, downloadWeeklyPdf, tables as reportTables,
 import { adBudget, adDaily, ads, automations, campaigns, creatives, rating, reviews, site, type Ad, type Automation, type Campaign, type Creative, type Review } from "@/lib/mock/growth";
 import { inr, inrCompact, num, pct } from "@/lib/format/money";
 import { cn } from "@/lib/cn";
+import { pick, studio } from "@/lib/tenant";
 
 /** Where an item that went through Approvals stands now: still waiting, approved or declined. */
 function useDecision() {
@@ -120,7 +121,7 @@ export function CampaignsScreen() {
               ? ([
                   ["Read", `${num(r.read!)} · ${pct(r.read! / r.sent)}`],
                   ["Replies", num(r.replies!)],
-                  ["Visits it brought", num(r.visits!)],
+                  [pick("Visits it brought", "Calls it booked"), num(r.visits!)],
                   ["Brought in", inr(r.revenue!)],
                 ] as [string, string][])
               : []),
@@ -161,7 +162,7 @@ export function CampaignsScreen() {
         stats={[
           { label: "Brought in this month", value: inr(done.reduce((t, c) => t + (c.revenue ?? 0), 0)), tone: "accent", hint: "From finished campaigns" },
           { label: "Read rate", value: pct(done.reduce((t, c) => t + c.read!, 0) / done.reduce((t, c) => t + c.sent!, 0)), hint: "WhatsApp is ~88%" },
-          { label: "Visits from offers", value: num(done.reduce((t, c) => t + c.visits!, 0)), tone: "success" },
+          { label: pick("Visits from offers", "Calls from offers"), value: num(done.reduce((t, c) => t + c.visits!, 0)), tone: "success" },
           { label: "Cost of messages", value: inr(done.reduce((t, c) => t + c.cost, 0)), hint: "≈ ₹0.32 a message" },
         ]}
       />
@@ -208,7 +209,7 @@ export function CreativesScreen() {
       <ScreenHeader
         label="Growth · creatives"
         title="Creatives"
-        sub="Posts, stories and reel covers made from your own photos, in your café’s look. Approve, and Krasis One posts at the best time."
+        sub={pick("Posts, stories and reel covers made from your own photos, in your café’s look. Approve, and Krasis One posts at the best time.", "Posts, stories and reel covers made from your own work, in the Krasis look. Approve, and Krasis One posts at the best time.")}
         actions={
           <GlassButton size="sm" variant="primary" leading={<Wand2 />} onClick={() => ask("Make a Christmas post")}>
             Make a post
@@ -530,7 +531,7 @@ export function ReviewsScreen() {
       <ScreenHeader
         label="Growth · reviews"
         title="Reviews"
-        sub="Google and Zomato reviews with replies drafted in your voice. 4★ and up can post on their own; 3★ and below always wait for you."
+        sub={pick("Google and Zomato reviews with replies drafted in your voice. 4★ and up can post on their own; 3★ and below always wait for you.", "Google reviews with replies drafted in your voice. 4★ and up can post on their own; 3★ and below always wait for you.")}
         actions={
           <GlassButton size="sm" variant="secondary" leading={<Sparkles />} onClick={() => ask("Reply to my reviews")}>
             Reply to new reviews
@@ -540,8 +541,8 @@ export function ReviewsScreen() {
       <StatStrip
         stats={[
           { label: "Google rating", value: `${rating.google} ★`, tone: "accent", hint: `${num(rating.count)} reviews` },
-          { label: "Zomato", value: `${rating.zomato} ★` },
-          { label: "New this month", value: "58", tone: "success", hint: "From the review follow-up" },
+          ...(studio ? [] : [{ label: "Zomato", value: `${rating.zomato} ★` }]),
+          { label: "New this month", value: pick("58", "6"), tone: "success", hint: pick("From the review follow-up", "From the review & referral ask") },
           { label: "Reply rate", value: "100%", hint: "Avg reply in 2 hours" },
         ]}
       />
@@ -560,7 +561,7 @@ export function WebsiteScreen() {
   const log = useDemo((s) => s.log);
   const shownHours = mounted ? hours : business.hours;
   const [draft, setDraft] = useState<{ open: string; close: string } | null>(null);
-  const [banner, setBanner] = useState("Christmas cakes — pre-order by 23 Dec");
+  const [banner, setBanner] = useState(pick("Christmas cakes — pre-order by 23 Dec", "Sign by 31 Dec — Premium scroll animations free"));
   const [bannerOn, setBannerOn] = useState(true);
   const [booking, setBooking] = useState(true);
   const [soldOut, setSoldOut] = useState<Record<string, boolean>>({});
@@ -572,7 +573,7 @@ export function WebsiteScreen() {
       <ScreenHeader
         label="Growth · website"
         title="Website"
-        sub={`${site.url} — your site, Google profile and booking page, kept up to date from here.`}
+        sub={`${site.url} — your site, Google profile and ${pick("booking page", "call booking page")}, kept up to date from here.`}
         actions={
           <>
             <GlassButton
@@ -592,15 +593,15 @@ export function WebsiteScreen() {
       <StatStrip
         stats={[
           { label: "Visits this week", value: num(site.visitsWeek) },
-          { label: "Bookings from the site", value: num(site.bookingsWeek), tone: "success", hint: `${pct(site.conversion, 1)} of visits` },
-          { label: "Orders from the site", value: num(site.ordersWeek), hint: "No delivery-app commission" },
-          { label: "Google searches", value: "4,880", hint: "“cafe in Baner” and similar" },
+          { label: pick("Bookings from the site", "Calls booked from the site"), value: num(site.bookingsWeek), tone: "success", hint: `${pct(site.conversion, 1)} of visits` },
+          { label: pick("Orders from the site", "Enquiries from the site"), value: num(site.ordersWeek), hint: pick("No delivery-app commission", "Answered within 2 minutes") },
+          { label: "Google searches", value: pick("4,880", "1,260"), hint: pick("“cafe in Baner” and similar", "“web designer in Pune” and similar") },
         ]}
       />
       <div className="grid grid-cols-[minmax(0,1fr)] gap-3 lg:grid-cols-[minmax(0,1fr)_340px]">
         <div className="space-y-3">
           <Card>
-            <CardHead title="Opening hours" meta="Shown on the site, Google and in Krasis One’s replies" />
+            <CardHead title={pick("Opening hours", "Studio hours")} meta="Shown on the site, Google and in Krasis One’s replies" />
             <div className="flex flex-wrap items-end gap-2">
               <label className="min-w-[120px] flex-1">
                 <span className="k1-label">Opens</span>
@@ -632,7 +633,7 @@ export function WebsiteScreen() {
             <input className={cn(field, "mt-3")} value={banner} onChange={(e) => setBanner(e.target.value)} aria-label="Announcement text" maxLength={70} />
           </Card>
           <Card>
-            <CardHead title="Menu" meta="Mark something sold out and it disappears from online orders" />
+            <CardHead title={pick("Menu", "Services & prices")} meta={pick("Mark something sold out and it disappears from online orders", "Switch a service off and it disappears from the pricing page")} />
             <ul className="divide-y divide-white/[0.06]">
               {menu.map((m) => (
                 <li key={m.name} className="flex items-center gap-3 py-2">
@@ -644,7 +645,7 @@ export function WebsiteScreen() {
             </ul>
           </Card>
           <Card>
-            <Switch checked={booking} onCheckedChange={setBooking} label="Online booking" description="The “Book a table” button and the booking page" />
+            <Switch checked={booking} onCheckedChange={setBooking} label={pick("Online booking", "Book a call")} description={pick("The “Book a table” button and the booking page", "The “Book a discovery call” button and the booking page")} />
           </Card>
         </div>
 
@@ -665,17 +666,17 @@ export function WebsiteScreen() {
                 <div className="absolute bottom-2 left-4">
                   <p className="k1-serif text-24 leading-none text-ink">{business.name}</p>
                   <p className="mt-1 text-11 text-ink-2">
-                    {business.area} · Open {shownHours.open} – {shownHours.close}
+                    {business.area} · {pick("Open", "Studio")} {shownHours.open} – {shownHours.close}
                   </p>
                 </div>
               </div>
               <div className="space-y-3 p-3">
                 <div className="flex gap-1.5">
-                  {booking && <span className="flex h-8 flex-1 items-center justify-center rounded-full bg-accent text-12 font-medium text-accent-ink">Book a table</span>}
-                  <span className="flex h-8 flex-1 items-center justify-center rounded-full bg-white/[0.08] text-12 text-ink">Order online</span>
+                  {booking && <span className="flex h-8 flex-1 items-center justify-center rounded-full bg-accent text-12 font-medium text-accent-ink">{pick("Book a table", "Book a call")}</span>}
+                  <span className="flex h-8 flex-1 items-center justify-center rounded-full bg-white/[0.08] text-12 text-ink">{pick("Order online", "See our work")}</span>
                 </div>
                 <div>
-                  <p className="k1-label mb-1 px-1">Menu</p>
+                  <p className="k1-label mb-1 px-1">{pick("Menu", "Pricing")}</p>
                   <ul className="space-y-0.5">
                     {menu
                       .filter((m) => !soldOut[m.name])
@@ -755,24 +756,43 @@ export function ReportsScreen() {
       />
       <div className="grid grid-cols-[minmax(0,1fr)] gap-3 xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
         <Card className="p-5">
-          <CardHead title="What Krasis One brought in, last 12 weeks" meta="Measured sales plus estimated repeat visits" />
+          <CardHead title="What Krasis One brought in, last 12 weeks" meta={pick("Measured sales plus estimated repeat visits", "Measured projects and payments plus estimated referrals")} />
           <LineChart data={trend} labels={trend.map((_, i) => (i === trend.length - 1 ? "This week" : `${trend.length - 1 - i}w ago`))} format={inr} height={190} label="Weekly revenue from Krasis One" />
         </Card>
         <Card>
           <CardHead title="The week in one minute" />
           <ul className="space-y-2.5 text-13 leading-relaxed text-ink-2">
-            <li>
-              <span className="text-ink">Sunday brunch</span> was the big win: 88 visits and {inr(38400)} from one WhatsApp message to {num(806)} people.
-            </li>
-            <li>
-              <span className="text-ink">Win-back</span> brought 41 regulars back after a month away — {inr(21800)}.
-            </li>
-            <li>
-              <span className="text-ink">Saturday</span> was busy and service slowed; one 3★ review said so. A second weekend barista would fix it.
-            </li>
-            <li>
-              <span className="text-ink">Next:</span> Christmas cake pre-orders go out Monday; New Year’s Eve still needs your OK.
-            </li>
+            {studio ? (
+              <>
+                <li>
+                  <span className="text-ink">The December website offer</span> was the big win: 9 discovery calls and {inr(45000)} signed from one WhatsApp message to {num(172)} past leads.
+                </li>
+                <li>
+                  <span className="text-ink">Proposal follow-ups</span> signed 2 projects ({inr(25000)}) and payment reminders collected {inr(22500)}.
+                </li>
+                <li>
+                  <span className="text-ink">One launch</span> slipped by a week; a 3★ review said so. A dated plan on day one would fix it.
+                </li>
+                <li>
+                  <span className="text-ink">Next:</span> the New Year offer is waiting for your OK; 2BHK launches Thursday.
+                </li>
+              </>
+            ) : (
+              <>
+                <li>
+                  <span className="text-ink">Sunday brunch</span> was the big win: 88 visits and {inr(38400)} from one WhatsApp message to {num(806)} people.
+                </li>
+                <li>
+                  <span className="text-ink">Win-back</span> brought 41 regulars back after a month away — {inr(21800)}.
+                </li>
+                <li>
+                  <span className="text-ink">Saturday</span> was busy and service slowed; one 3★ review said so. A second weekend barista would fix it.
+                </li>
+                <li>
+                  <span className="text-ink">Next:</span> Christmas cake pre-orders go out Monday; New Year’s Eve still needs your OK.
+                </li>
+              </>
+            )}
           </ul>
           <GlassButton size="sm" variant="ghost" className="mt-3 w-full" leading={<Sparkles />} onClick={() => ask("How did last week go?")}>
             Ask a question about this week
@@ -815,7 +835,7 @@ export function ReportsScreen() {
                 leading={<Download />}
                 onClick={() => {
                   downloadAllCsv();
-                  toast.show({ title: `${reportTables.length} files downloading`, detail: "Sales, orders, customers, campaigns, reviews, invoices, expenses", tone: "success" });
+                  toast.show({ title: `${reportTables.length} files downloading`, detail: pick("Sales, orders, customers, campaigns, reviews, invoices, expenses", "Billing, clients, campaigns, reviews, invoices, expenses"), tone: "success" });
                 }}
               >
                 Download all
@@ -863,7 +883,7 @@ export function ReportsScreen() {
 
 /* ───────────────────────── Automations ───────────────────────── */
 
-const TRIGGERS = [
+const TRIGGERS = pick([
   "A regular hasn’t visited in 30 days",
   "A guest visits for the first time",
   "A table is booked",
@@ -872,16 +892,31 @@ const TRIGGERS = [
   "A guest leaves a 1–3★ review",
   "It’s a customer’s birthday week",
   "A slow hour is coming up",
-];
-const ACTIONS = {
+], [
+  "A lead hasn’t replied to a proposal in 3 days",
+  "A new enquiry comes in",
+  "A discovery call is booked",
+  "A project is signed",
+  "A website launches",
+  "An invoice is overdue",
+  "A client leaves a 1–3★ review",
+  "A domain renews in 30 days",
+]);
+const ACTIONS = pick({
   thanks: { label: "Say thank you", action: "Send a thank-you on WhatsApp", message: "Thanks for coming to Ember & Oak, {name}! Hope to see you again soon ☕" },
   offer: { label: "Send an offer", action: "Send a WhatsApp offer", message: "Hi {name}! Here’s 10% off your next visit at Ember & Oak — just show this message. ☕" },
   review: { label: "Ask for a review", action: "Ask for a Google review", message: "Thanks for visiting, {name}! If you enjoyed it, a quick Google review helps us a lot: {review_link}" },
   remind: { label: "Send a reminder", action: "Send a friendly reminder", message: "Hi {name}, a quick reminder from Ember & Oak — see you soon! Reply if anything changes." },
   tell: { label: "Tell me", action: "Tell me on WhatsApp so I can step in", message: "Heads up: {name} — want me to do anything about it?" },
-} as const;
+}, {
+  thanks: { label: "Say thank you", action: "Send a thank-you on WhatsApp", message: "Thank you for choosing Krasis, {name}! It’s been a joy building with you. ✨" },
+  offer: { label: "Send an offer", action: "Send a WhatsApp offer", message: "Hi {name}! Sign with Krasis this month and get ₹2,000 off any website. Reply YES and we’ll book a call." },
+  review: { label: "Ask for a review", action: "Ask for a Google review", message: "Hi {name}! If you’re happy with the new site, a quick Google review would mean a lot: {review_link}" },
+  remind: { label: "Send a reminder", action: "Send a friendly reminder", message: "Hi {name}, a quick reminder from Krasis — reply here if anything changes." },
+  tell: { label: "Tell me", action: "Tell me on WhatsApp so I can step in", message: "Heads up: {name} — want me to do anything about it?" },
+});
 type ActionKey = keyof typeof ACTIONS;
-const fill = (m: string) => m.replaceAll("{name}", "Neha").replaceAll("{time}", "7:30 pm").replaceAll("{party}", "4").replaceAll("{review_link}", "g.page/ember-oak");
+const fill = (m: string) => m.replaceAll("{name}", "Neha").replaceAll("{time}", "7:30 pm").replaceAll("{party}", "4").replaceAll("{review_link}", pick("g.page/ember-oak", "g.page/krasis"));
 const fieldCls = "w-full rounded-[10px] bg-white/[0.05] px-2.5 text-13 text-ink outline-none shadow-[inset_0_0_0_1px_rgb(var(--k1-fg)/0.08)] focus:shadow-[inset_0_0_0_1px_var(--k1-accent)] placeholder:text-ink-3";
 
 function Choice({ on, children, onClick }: { on: boolean; children: ReactNode; onClick: () => void }) {
@@ -904,7 +939,7 @@ function AutomationBuilder({ open, onOpenChange, onCreate }: { open: boolean; on
   const [edited, setEdited] = useState(false);
   const [name, setName] = useState("");
   const [askFirst, setAskFirst] = useState(false);
-  const pick = (k: ActionKey) => {
+  const choose = (k: ActionKey) => {
     setAct(k);
     if (!edited) setMessage(ACTIONS[k].message);
   };
@@ -949,7 +984,7 @@ function AutomationBuilder({ open, onOpenChange, onCreate }: { open: boolean; on
           <p className="k1-label mb-2">2 · Then</p>
           <div className="flex flex-wrap gap-1.5">
             {(Object.keys(ACTIONS) as ActionKey[]).map((k) => (
-              <Choice key={k} on={act === k} onClick={() => pick(k)}>
+              <Choice key={k} on={act === k} onClick={() => choose(k)}>
                 {ACTIONS[k].label}
               </Choice>
             ))}

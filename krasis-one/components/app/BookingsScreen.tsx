@@ -27,11 +27,12 @@ import { useMounted } from "@/lib/hooks/useMounted";
 import { useMediaQuery } from "@/lib/hooks/useMediaQuery";
 import { spring } from "@/lib/motion";
 import { cn } from "@/lib/cn";
+import { pick } from "@/lib/tenant";
 
 const START = 8 * 60; // 8 am
 const END = 23 * 60; // 11 pm
 const SLOT = 30;
-const LENGTH = 90; // a sitting, in minutes
+const LENGTH = pick(90, 45); // a sitting (or a meeting), in minutes
 const ROW = 46;
 const LANE_LABEL = 112;
 
@@ -44,7 +45,7 @@ const toHHMM = (m: number) =>
 
 const statusLabel: Record<Booking["status"], string> = {
   confirmed: "Confirmed",
-  seated: "Seated",
+  seated: pick("Seated", "In the call"),
   done: "Done",
   "no-show": "No-show",
   pending: "Needs confirming",
@@ -175,7 +176,7 @@ function Block({
           onMove(b.time, tables[l]!);
         }
       }}
-      aria-label={`${b.name}, ${b.party} people, ${time12(b.time)}, ${b.table}, ${statusLabel[b.status]}${movable ? ". Drag or use arrow keys to move." : ""}`}
+      aria-label={`${b.name}, ${b.party} ${pick("people", "attending")}, ${time12(b.time)}, ${b.table}, ${statusLabel[b.status]}${movable ? ". Drag or use arrow keys to move." : ""}`}
       aria-pressed={selected}
       className={cn(
         "absolute top-[5px] flex h-[36px] touch-none items-center gap-1.5 overflow-hidden rounded-[8px] px-2 text-left text-12 outline-none select-none focus-visible:shadow-[inset_0_0_0_1.5px_var(--k1-accent)]",
@@ -331,7 +332,7 @@ function Timeline({
                         onMove={(time, table) => {
                           move(b.id, time, table);
                           toast.show({
-                            title: "Booking moved",
+                            title: pick("Booking moved", "Meeting moved"),
                             detail: `${b.name.split(" ")[0]} · ${time12(time)} · ${table}. Krasis One will let them know.`,
                             tone: "agent",
                           });
@@ -389,7 +390,7 @@ function List({
       ),
     },
     {
-      label: "In the room",
+      label: pick("In the room", "Happening now"),
       items: bookings.filter((b) => b.status === "seated"),
     },
     {
@@ -437,7 +438,7 @@ function List({
                           {b.name}
                         </span>
                         <span className="block truncate text-12 text-ink-3">
-                          {b.party} people · {b.table}
+                          {b.party} {pick("people", "attending")} · {b.table}
                           {b.note ? ` · ${b.note}` : ""}
                         </span>
                       </span>
@@ -477,7 +478,7 @@ function Detail({ b, onClose }: { b: Booking; onClose: () => void }) {
     log(`${b.name.split(" ")[0]} — ${msg.toLowerCase()}`, "booking");
     toast.show({
       title: msg,
-      detail: `${b.name} · ${b.party} people`,
+      detail: `${b.name} · ${b.party} ${pick("people", "attending")}`,
       tone: "success",
     });
   };
@@ -524,7 +525,7 @@ function Detail({ b, onClose }: { b: Booking; onClose: () => void }) {
           </select>
         </label>
         <label className="col-span-2">
-          <span className="k1-label">Table</span>
+          <span className="k1-label">{pick("Table", "Where")}</span>
           <select
             className={cn(field, "mt-1")}
             value={b.table}
@@ -555,9 +556,9 @@ function Detail({ b, onClose }: { b: Booking; onClose: () => void }) {
             variant="primary"
             className="col-span-2"
             leading={<Check />}
-            onClick={() => act("confirmed", "Booking confirmed")}
+            onClick={() => act("confirmed", pick("Booking confirmed", "Meeting confirmed"))}
           >
-            Confirm booking
+            {pick("Confirm booking", "Confirm meeting")}
           </GlassButton>
         )}
         {(b.status === "confirmed" || b.status === "pending") && (
@@ -566,9 +567,9 @@ function Detail({ b, onClose }: { b: Booking; onClose: () => void }) {
               size="sm"
               variant={b.status === "confirmed" ? "primary" : "secondary"}
               leading={<UserCheck />}
-              onClick={() => act("seated", "Guests seated")}
+              onClick={() => act("seated", pick("Guests seated", "Call started"))}
             >
-              Seat now
+              {pick("Seat now", "Start now")}
             </GlassButton>
             <GlassButton
               size="sm"
@@ -586,16 +587,16 @@ function Detail({ b, onClose }: { b: Booking; onClose: () => void }) {
             variant="primary"
             className="col-span-2"
             leading={<Check />}
-            onClick={() => act("done", "Table freed")}
+            onClick={() => act("done", pick("Table freed", "Meeting done"))}
           >
-            Mark done · free table
+            {pick("Mark done · free table", "Mark done · add notes")}
           </GlassButton>
         )}
         {(b.status === "done" || b.status === "no-show") && (
           <p className="col-span-2 text-12 text-ink-3">
             {b.status === "done"
-              ? "This sitting is finished."
-              : "Krasis One will send a gentle “we missed you” tomorrow."}
+              ? pick("This sitting is finished.", "This meeting is done. Notes are in the client's timeline.")
+              : pick("Krasis One will send a gentle “we missed you” tomorrow.", "Krasis One will send a friendly note with two new times.")}
           </p>
         )}
         {conv && (
@@ -633,9 +634,9 @@ export function BookingsScreen() {
   const noShows = bookings.filter((b) => b.status === "no-show").length;
 
   const stats: [string, string, string?][] = [
-    ["Bookings today", String(bookings.length)],
-    ["Covers", String(covers)],
-    ["In the room", String(seated)],
+    [pick("Bookings today", "Meetings today"), String(bookings.length)],
+    [pick("Covers", "Attending"), String(covers)],
+    [pick("In the room", "Happening now"), String(seated)],
     ["To confirm", String(pending), pending ? "text-warning" : undefined],
     ["No-shows", String(noShows)],
   ];
@@ -643,9 +644,9 @@ export function BookingsScreen() {
   return (
     <Page wide>
       <ScreenHeader
-        label="Bookings · today"
-        title="Tonight’s room"
-        sub="Your team takes bookings on WhatsApp, Instagram and your website, and puts them here."
+        label={pick("Bookings · today", "Meetings · today")}
+        title={pick("Tonight’s room", "Today’s meetings")}
+        sub={pick("Your team takes bookings on WhatsApp, Instagram and your website, and puts them here.", "Your team books discovery calls, design reviews and check-ins from WhatsApp, Instagram and krasis.in, and puts them here.")}
         actions={
           <>
             <Segmented
@@ -664,7 +665,7 @@ export function BookingsScreen() {
               leading={<CalendarPlus />}
               onClick={() => setBookingOpen(true)}
             >
-              New booking
+              {pick("New booking", "New meeting")}
             </GlassButton>
           </>
         }
@@ -730,10 +731,10 @@ export function BookingsScreen() {
                 <Card className="grid min-h-[180px] place-items-center text-center">
                   <div>
                     <p className="k1-serif text-24 text-ink-2">
-                      Pick a booking.
+                      {pick("Pick a booking.", "Pick a meeting.")}
                     </p>
                     <p className="mt-1 text-12 text-ink-3">
-                      Seat guests, move tables, or mark a no-show.
+                      {pick("Seat guests, move tables, or mark a no-show.", "Start a call, move it, or mark a no-show.")}
                     </p>
                   </div>
                 </Card>
@@ -748,7 +749,7 @@ export function BookingsScreen() {
           <Sheet
             open={!!sel}
             onOpenChange={(o) => !o && setSelected(null)}
-            title={sel?.name ?? "Booking"}
+            title={sel?.name ?? pick("Booking", "Meeting")}
             detents={[0.6, 0.92]}
           >
             {sel && <Detail b={sel} onClose={() => setSelected(null)} />}

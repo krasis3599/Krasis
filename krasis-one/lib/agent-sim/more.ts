@@ -1,7 +1,8 @@
 import { BASE } from "@/lib/base";
 import { business, today, type Lang } from "@/lib/mock/emberOak";
 import { automations, campaigns, customers, customersOnFile, orderTotal, orders, rating, site } from "@/lib/mock/growth";
-import { calendar, calls, channels, compliance, expenses as seedExpenses, invoiceTotals, invoices as seedInvoices, nextInvoiceNumber, opportunities, staff, stock, type Expense, type Invoice } from "@/lib/mock/operations";
+import { pick, studio } from "@/lib/tenant";
+import { GST_RATE, calendar, calls, channels, compliance, expenses as seedExpenses, invoiceTotals, invoices as seedInvoices, nextInvoiceNumber, opportunities, staff, stock, type Expense, type Invoice } from "@/lib/mock/operations";
 import { bookingsToday } from "@/lib/mock/emberOak";
 import { inr, num } from "@/lib/format/money";
 import { say } from "./lang";
@@ -16,6 +17,10 @@ export type Ctx = { hours: { open: string; close: string }; now: Date; pending?:
 export type Intent = { id: string; patterns: RegExp[]; short?: boolean; plan: (lang: Lang, text: string, ctx: Ctx) => Plan };
 
 const P = `${BASE}/photos/ember-oak`;
+const gstPct = `${Math.round(GST_RATE * 100)}%`;
+/** The example sentences the help replies and chips use. */
+const exInvoice = pick("Invoice Pulse Studio for 30 guests at ₹450", "Invoice Meher Interiors, Premium website at ₹25,000");
+const exBill = pick("Add a bill from Chitale Dairy, ₹4,200, paid", "Add a bill from Figma, ₹4,100, paid");
 const first = business.owner;
 const hourIST = (now: Date) => Number(new Intl.DateTimeFormat("en-IN", { hour: "numeric", hour12: false, timeZone: "Asia/Kolkata" }).format(now));
 const pendingCount = (ctx: Ctx) => ctx.pending?.length ?? 3;
@@ -117,27 +122,35 @@ export function parseInvoice(t: string) {
   const client =
     t.match(new RegExp(String.raw`\b(?:for|to)\s+(?!\d|₹|rs\b|the\s+same\b)([a-z][\w&.'’ ]*?)` + stop, "i"))?.[1] ??
     t.match(new RegExp(String.raw`\b[Ii]nvoice\s+(?!for\b|to\b|of\b|me\b)([A-Z][\w&.'’ ]*?)` + stop))?.[1];
-  const per = t.match(/(\d+)\s*(guests?|people|persons?|pax|plates?|boxes|box|cups?|kg|units?|x|×)\s*(?:at|@|x|×|of|for)?\s*(?:₹|rs\.?\s*)?([\d,]+)/i);
+  const per = t.match(/(\d+)\s*(guests?|people|persons?|pax|plates?|boxes|box|cups?|kg|pages?|hours?|hrs?|months?|units?|x|×)\s*(?:at|@|x|×|of|for)?\s*(?:₹|rs\.?\s*)?([\d,]+)/i);
   const due = Number(t.match(/\b(\d{1,2})\s*days?\b/i)?.[1] ?? 15);
   const send = /\bsend\b/i.test(t) || /(भेज|bhej)/i.test(t);
   let items: { name: string; qty: number; rate: number }[] = [];
   if (per) {
     const unit = per[2]!.toLowerCase();
-    const name = /guest|people|person|pax/.test(unit) ? "Catering, per guest" : /plate/.test(unit) ? "Plates" : /box/.test(unit) ? "Boxes" : /cup/.test(unit) ? "Cups" : /kg/.test(unit) ? "Per kg" : "Items";
+    const name = /guest|people|person|pax/.test(unit) ? "Catering, per guest" : /plate/.test(unit) ? "Plates" : /box/.test(unit) ? "Boxes" : /cup/.test(unit) ? "Cups" : /kg/.test(unit) ? "Per kg" : /page/.test(unit) ? "Pages" : /hour|hr/.test(unit) ? "Hours" : /month/.test(unit) ? "Months" : "Items";
     items = [{ name, qty: Number(per[1]), rate: Number(per[3]!.replace(/,/g, "")) }];
   } else {
     const amt = amountIn(t);
-    if (amt > 0) items = [{ name: "Catering and service", qty: 1, rate: amt }];
+    if (amt > 0) items = [{ name: studio ? (/premium/i.test(t) ? "Premium website" : /standard/i.test(t) ? "Standard website" : "Design and development") : "Catering and service", qty: 1, rate: amt }];
   }
   return { client: client ? cap(tidy(client)) : "", items, due: Math.min(90, due), send };
 }
 
-const billRates: Record<Expense["category"], number> = { "Food supplies": 5, Coffee: 5, Dairy: 0, Packaging: 18, Utilities: 0, Rent: 18, Marketing: 18, Repairs: 18 };
+const billRates: Record<Expense["category"], number> = { "Food supplies": 5, Coffee: 5, Dairy: 0, Packaging: 18, Utilities: 0, Rent: 18, Marketing: 18, Repairs: 18, Software: 18, Hosting: 18, Contractors: 0, Equipment: 18 };
 
 /** "Add a bill from Chitale Dairy, ₹4,200 for milk, paid" → vendor, category, amount, GST. */
 export function parseBill(t: string) {
   const vendor = t.match(/\b(?:from|at|to)\s+(?!\d|₹|rs\b)([a-z][\w&.'’ ]*?)(?=\s*(?:,|·|—|\s-\s|\bfor\b|\bof\b|\bworth\b|\bpaid\b|₹|\brs\b|\d|$))/i)?.[1];
-  const category: Expense["category"] = /milk|dairy|paneer|curd|butter|cheese/i.test(t)
+  const category: Expense["category"] = /figma|adobe|software|subscription|workspace|notion|licen[cs]e|framer|webflow/i.test(t)
+    ? "Software"
+    : /hosting|vercel|domain|server|\baws\b|hostinger|godaddy|cloudflare/i.test(t)
+      ? "Hosting"
+      : /freelanc|contractor|designer|developer|copywriter|motion/i.test(t)
+        ? "Contractors"
+        : /laptop|monitor|macbook|equipment|camera|keyboard|ipad/i.test(t)
+          ? "Equipment"
+          : /milk|dairy|paneer|curd|butter|cheese/i.test(t)
     ? "Dairy"
     : /coffee|beans|roaster|espresso/i.test(t)
       ? "Coffee"
@@ -151,7 +164,9 @@ export function parseBill(t: string) {
               ? "Packaging"
               : /print|flyer|poster|marketing|menu card/i.test(t)
                 ? "Marketing"
-                : "Food supplies";
+                : studio
+                  ? "Software"
+                  : "Food supplies";
   const amount = amountIn(t);
   const rate = billRates[category];
   const gst = rate ? Math.round(amount - amount / (1 + rate / 100)) : 0;
@@ -159,7 +174,7 @@ export function parseBill(t: string) {
   return { vendor: vendor ? cap(tidy(vendor)) : "", category, amount, gst, paid };
 }
 
-const creators: Intent[] = [
+export const creators: Intent[] = [
   {
     id: "create_invoice",
     patterns: [
@@ -177,11 +192,11 @@ const creators: Intent[] = [
           lang,
           steps: [],
           reply: say(lang, {
-            en: `Happy to. Tell me who it's for and what it's for — like "Invoice Pulse Studio for 30 guests at ₹450". I'll add 5% GST${p.client ? ` for ${p.client}` : ""}. Or open Invoices → New invoice to fill it in yourself.`,
-            hi: `ज़रूर। बताइए किसके लिए और किस चीज़ का — जैसे "Invoice Pulse Studio for 30 guests at ₹450"। मैं 5% GST जोड़ दूँगा। या Invoices → New invoice खोलिए।`,
-            hinglish: `Bilkul. Batao kiske liye aur kis cheez ka — jaise "Invoice Pulse Studio for 30 guests at ₹450". Main 5% GST jod dunga. Ya Invoices → New invoice kholo.`,
+            en: `Happy to. Tell me who it's for and what it's for — like "${exInvoice}". I'll add ${gstPct} GST${p.client ? ` for ${p.client}` : ""}. Or open Invoices → New invoice to fill it in yourself.`,
+            hi: `ज़रूर। बताइए किसके लिए और किस चीज़ का — जैसे "${exInvoice}"। मैं ${gstPct} GST जोड़ दूँगा। या Invoices → New invoice खोलिए।`,
+            hinglish: `Bilkul. Batao kiske liye aur kis cheez ka — jaise "${exInvoice}". Main ${gstPct} GST jod dunga. Ya Invoices → New invoice kholo.`,
           }),
-          chips: ["Invoice Pulse Studio for 30 guests at ₹450", "Which invoices are overdue?"],
+          chips: [exInvoice, "Which invoices are overdue?"],
         };
       const all = ctx.money?.invoices ?? seedInvoices;
       const t2 = invoiceTotals(p.items);
@@ -190,13 +205,13 @@ const creators: Intent[] = [
       return {
         intent: "create_invoice",
         lang,
-        steps: ["Adding up the items", "Adding 5% GST", p.send ? "Sending it with a UPI link" : "Saving it as a draft"],
+        steps: ["Adding up the items", `Adding ${gstPct} GST`, p.send ? "Sending it with a UPI link" : "Saving it as a draft"],
         reply: say(lang, {
           en: `${number} for ${p.client} is ${p.send ? "sent on WhatsApp and email with a UPI link" : "ready as a draft"}: ${inr(t2.total)} with GST, due in ${p.due} days.${p.send ? " I'll remind them politely if it's late." : " Send it from Invoices or tell me to."}`,
           hi: `${p.client} का ${number} ${p.send ? "WhatsApp और ईमेल पर भेज दिया" : "ड्राफ़्ट में तैयार है"}: GST के साथ ${inr(t2.total)}, ${p.due} दिन में देय।`,
           hinglish: `${p.client} ka ${number} ${p.send ? "WhatsApp aur email pe bhej diya" : "draft mein ready hai"}: GST ke saath ${inr(t2.total)}, ${p.due} din mein due.`,
         }),
-        cards: [{ type: "confirm", title: `${number} · ${p.client}`, lines: [...line, `GST 5% · ${inr(t2.gst)}`, `Total ${inr(t2.total)} · due in ${p.due} days`] }],
+        cards: [{ type: "confirm", title: `${number} · ${p.client}`, lines: [...line, `GST ${gstPct} · ${inr(t2.gst)}`, `Total ${inr(t2.total)} · due in ${p.due} days`] }],
         chips: p.send ? ["Which invoices are overdue?"] : [`Send ${number}`, "Which invoices are overdue?"],
         create: { invoice: { client: p.client, amount: t2.total, issuedDaysAgo: 0, dueInDays: p.due, status: p.send ? "sent" : "draft", reminders: 0, items: p.items } },
       };
@@ -235,11 +250,11 @@ const creators: Intent[] = [
           lang,
           steps: [],
           reply: say(lang, {
-            en: `Send me a photo of the bill, or tell me who it's from and the total — like "Add a bill from Chitale Dairy, ₹4,200, paid". I'll file it and work out the GST you can claim. Or open Expenses → Add a bill.`,
-            hi: `बिल की फ़ोटो भेजिए, या बताइए किसका है और कितने का — जैसे "Add a bill from Chitale Dairy, ₹4,200, paid"। मैं GST भी निकाल दूँगा।`,
-            hinglish: `Bill ki photo bhejo, ya batao kiska hai aur kitne ka — jaise "Add a bill from Chitale Dairy, ₹4,200, paid". Main GST bhi nikaal dunga.`,
+            en: `Send me a photo of the bill, or tell me who it's from and the total — like "${exBill}". I'll file it and work out the GST you can claim. Or open Expenses → Add a bill.`,
+            hi: `बिल की फ़ोटो भेजिए, या बताइए किसका है और कितने का — जैसे "${exBill}"। मैं GST भी निकाल दूँगा।`,
+            hinglish: `Bill ki photo bhejo, ya batao kiska hai aur kitne ka — jaise "${exBill}". Main GST bhi nikaal dunga.`,
           }),
-          chips: ["Add a bill from Chitale Dairy, ₹4,200, paid", "Show this week's expenses"],
+          chips: [exBill, "Show this week's expenses"],
         };
       return {
         intent: "add_bill",

@@ -15,6 +15,7 @@ import type { Lang } from "@/lib/mock/emberOak";
 import { inr, pct } from "@/lib/format/money";
 import { useMounted } from "@/lib/hooks/useMounted";
 import { cn } from "@/lib/cn";
+import { pick } from "@/lib/tenant";
 
 const langLabel: Record<Lang, string> = { en: "English", hi: "Hindi", mr: "Marathi", hinglish: "Hinglish" };
 
@@ -37,7 +38,7 @@ const mmss = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, 
 
 const callStatus: { value: Call["outcome"]; label: string; tone: Tone }[] = [
   { value: "booked", label: "Booked", tone: "success" },
-  { value: "order", label: "Order taken", tone: "accent" },
+  { value: "order", label: pick("Order taken", "Enquiry"), tone: "accent" },
   { value: "answered", label: "Answered", tone: "neutral" },
   { value: "callback", label: "Call back", tone: "warning" },
   { value: "missed", label: "After hours", tone: "muted" },
@@ -71,7 +72,7 @@ export function CallsScreen() {
       { key: "l", label: "Language", hide: "md", render: (r) => <span className="text-12 text-ink-2">{langLabel[r.lang]}</span> },
       {
         key: "t",
-        label: "When",
+        label: pick("When", "Launch"),
         hide: "sm",
         render: (r) => (
           <span className="k1-num text-12 whitespace-nowrap text-ink-2">
@@ -123,7 +124,7 @@ export function CallsScreen() {
     ),
     actions: [
       { label: "Call back now", icon: <Phone />, primary: true, when: (r) => r.outcome === "callback" || r.outcome === "missed", run: (r) => ({ patch: { outcome: "answered" }, toast: "Calling…", detail: `${r.caller} · ${r.number}`, log: `You called back ${r.caller}` }) },
-      { label: "Add as opportunity", icon: <UserPlus />, when: (r) => r.outcome === "callback", run: (r) => ({ toast: "Added to Opportunities", detail: r.caller }) },
+      { label: pick("Add as opportunity", "Add as a lead"), icon: <UserPlus />, when: (r) => r.outcome === "callback", run: (r) => ({ toast: pick("Added to Opportunities", "Added to Leads"), detail: r.caller }) },
     ],
   };
   return (
@@ -136,7 +137,7 @@ export function CallsScreen() {
             stats={[
               { label: "Calls today", value: String(rows.filter((r) => r.dayOffset === 0).length) },
               { label: "Answered", value: pct(rows.filter((r) => r.outcome !== "missed").length / rows.length), tone: "success" },
-              { label: "Turned into bookings or orders", value: String(rows.filter((r) => r.outcome === "booked" || r.outcome === "order").length) },
+              { label: pick("Turned into bookings or orders", "Turned into meetings"), value: String(rows.filter((r) => r.outcome === "booked" || r.outcome === "order").length) },
               { label: "Need you", value: String(rows.filter((r) => r.outcome === "callback").length), tone: rows.some((r) => r.outcome === "callback") ? "warning" : undefined },
             ]}
           />
@@ -177,7 +178,7 @@ export function OpportunitiesScreen() {
       total: (rows) => inr(rows.reduce((t, r) => t + r.value, 0)),
     },
     columns: [
-      { key: "n", label: "Opportunity", render: (r) => <span className="font-medium">{r.name}</span> },
+      { key: "n", label: pick("Opportunity", "Lead"), render: (r) => <span className="font-medium">{r.name}</span> },
       { key: "c", label: "Contact", hide: "md", render: (r) => <span className="text-ink-2">{r.contact}</span> },
       { key: "s", label: "Stage", render: (r) => <StatusTag tone={oppStatus.find((s) => s.value === r.stage)!.tone}>{oppStatus.find((s) => s.value === r.stage)!.label}</StatusTag> },
       { key: "x", label: "Next step", hide: "lg", render: (r) => <span className="text-12 text-ink-2">{r.next}</span> },
@@ -210,7 +211,7 @@ export function OpportunitiesScreen() {
   };
   return (
     <Page wide>
-      <ScreenHeader label="Work · opportunities" title="Opportunities" sub="Catering asks, events and regulars’ big plans — found in your calls and chats, followed up until they’re a yes or a no." />
+      <ScreenHeader label={pick("Work · opportunities", "Work · leads")} title={pick("Opportunities", "Leads")} sub={pick("Catering asks, events and regulars’ big plans — found in your calls and chats, followed up until they’re a yes or a no.", "Website enquiries from calls, chats, Instagram and krasis.in — followed up until they’re a yes or a no. Values are before GST.")} />
       <DataView
         spec={spec}
         defaultView="board"
@@ -268,7 +269,7 @@ export function QuotesScreen() {
       },
       {
         key: "d",
-        label: "Event date",
+        label: pick("Event date", "Start"),
         hide: "md",
         render: (r) => (
           <span className="text-12 text-ink-2">
@@ -316,19 +317,19 @@ export function QuotesScreen() {
       );
     },
     actions: [
-      { label: "Send on WhatsApp", icon: <Send />, primary: true, when: (r) => r.status === "draft", run: (r) => ({ patch: { status: "sent", sentDaysAgo: 0 }, toast: "Quote sent", detail: `${r.number} to ${r.client}`, log: `Sent quote ${r.number} to ${r.client}` }) },
-      { label: "Mark accepted · create job", icon: <Check />, primary: true, when: (r) => r.status === "sent" || r.status === "viewed", run: (r) => ({ patch: { status: "accepted" }, toast: "Accepted — job created", detail: `${r.client} · ${inr(quoteTotal(r).total)}`, log: `${r.client} accepted ${r.number}` }) },
+      { label: "Send on WhatsApp", icon: <Send />, primary: true, when: (r) => r.status === "draft", run: (r) => ({ patch: { status: "sent", sentDaysAgo: 0 }, toast: pick("Quote sent", "Proposal sent"), detail: `${r.number} to ${r.client}`, log: `Sent quote ${r.number} to ${r.client}` }) },
+      { label: pick("Mark accepted · create job", "Mark signed · start project"), icon: <Check />, primary: true, when: (r) => r.status === "sent" || r.status === "viewed", run: (r) => ({ patch: { status: "accepted" }, toast: pick("Accepted — job created", "Signed — project started"), detail: `${r.client} · ${inr(quoteTotal(r).total)}`, log: `${r.client} accepted ${r.number}` }) },
       { label: "Send a gentle nudge", icon: <ArrowRight />, when: (r) => r.status === "sent" || r.status === "viewed", run: (r) => ({ toast: "Nudge sent", detail: r.client }) },
     ],
   };
   return (
     <Page wide>
       <ScreenHeader
-        label="Work · quotes"
-        title="Quotes"
-        sub="Tell Krasis One what they want. It prices it from your menu, adds GST and sends a quote they can accept in one tap."
+        label={pick("Work · quotes", "Work · proposals")}
+        title={pick("Quotes", "Proposals")}
+        sub={pick("Tell Krasis One what they want. It prices it from your menu, adds GST and sends a quote they can accept in one tap.", "Tell Krasis One what the client needs. It prices it from your services (Standard ₹20,000, Premium ₹25,000), adds 18% GST and sends a proposal they can sign in one tap — with the advance to start.")}
         actions={
-          <GlassButton size="sm" variant="primary" leading={<FileSignature />} onClick={() => ask("Make a catering quote for 60 people")}>
+          <GlassButton size="sm" variant="primary" leading={<FileSignature />} onClick={() => ask(pick("Make a catering quote for 60 people", "Make a proposal for a Premium website"))}>
             New quote
           </GlassButton>
         }
@@ -342,7 +343,7 @@ export function QuotesScreen() {
           return (
             <StatStrip
               stats={[
-                { label: "Waiting on clients", value: inr(open.reduce((t, r) => t + quoteTotal(r).total, 0)), hint: `${open.length} quotes` },
+                { label: "Waiting on clients", value: inr(open.reduce((t, r) => t + quoteTotal(r).total, 0)), hint: `${open.length} ${pick("quotes", "proposals")}` },
                 { label: "Accepted", value: inr(acc.reduce((t, r) => t + quoteTotal(r).total, 0)), tone: "success" },
                 { label: "Acceptance rate", value: decided.length ? pct(acc.length / decided.length) : "—" },
                 { label: "Drafts", value: String(rows.filter((r) => r.status === "draft").length) },
@@ -358,10 +359,10 @@ export function QuotesScreen() {
 /* ───────────────────────── Jobs ───────────────────────── */
 
 const jobStatus: { value: Job["stage"]; label: string; tone: Tone }[] = [
-  { value: "booked", label: "Booked", tone: "info" },
-  { value: "prepping", label: "Prepping", tone: "warning" },
-  { value: "out", label: "Out now", tone: "accent" },
-  { value: "done", label: "Done", tone: "success" },
+  { value: "booked", label: pick("Booked", "Signed"), tone: "info" },
+  { value: "prepping", label: pick("Prepping", "In design"), tone: "warning" },
+  { value: "out", label: pick("Out now", "In review"), tone: "accent" },
+  { value: "done", label: pick("Done", "Live"), tone: "success" },
 ];
 const nextJob: Partial<Record<Job["stage"], Job["stage"]>> = { booked: "prepping", prepping: "out", out: "done" };
 
@@ -377,7 +378,7 @@ export function JobsScreen() {
     board: {
       meta: (r) => (
         <span>
-          {r.client} · {r.guests} guests
+          {r.client} · {r.guests} {pick("guests", "pages")}
         </span>
       ),
       foot: (r) => (
@@ -393,7 +394,7 @@ export function JobsScreen() {
     columns: [
       {
         key: "t",
-        label: "Job",
+        label: pick("Job", "Project"),
         render: (r) => (
           <span>
             <span className="block font-medium">{r.title}</span>
@@ -403,7 +404,7 @@ export function JobsScreen() {
       },
       {
         key: "d",
-        label: "When",
+        label: pick("When", "Launch"),
         hide: "sm",
         render: (r) => (
           <span className="text-12 text-ink-2">
@@ -411,7 +412,7 @@ export function JobsScreen() {
           </span>
         ),
       },
-      { key: "g", label: "Guests", align: "right", hide: "md", render: (r) => String(r.guests) },
+      { key: "g", label: pick("Guests", "Pages"), align: "right", hide: "md", render: (r) => String(r.guests) },
       { key: "l", label: "Lead", hide: "lg", render: (r) => <span className="text-ink-2">{r.lead}</span> },
       { key: "s", label: "Stage", render: (r) => <StatusTag tone={jobStatus.find((s) => s.value === r.stage)!.tone}>{jobStatus.find((s) => s.value === r.stage)!.label}</StatusTag> },
       { key: "v", label: "Value", align: "right", render: (r) => inr(r.revenue) },
@@ -421,8 +422,8 @@ export function JobsScreen() {
         <KV
           rows={[
             ["Client", r.client],
-            ["When", <Day key="d" offset={r.dayOffset} />],
-            ["Guests", String(r.guests)],
+            [pick("When", "Launch"), <Day key="d" offset={r.dayOffset} />],
+            [pick("Guests", "Pages"), String(r.guests)],
             ["Team lead", r.lead],
             ["Value (incl. GST)", inr(r.revenue)],
             ["Expected profit", inr(r.revenue - jobCost(r))],
@@ -430,7 +431,7 @@ export function JobsScreen() {
         />
         <p className="k1-label mt-3">Checklist</p>
         <ul className="mt-1 space-y-1 text-12">
-          {["Menu confirmed", "Ingredients ordered", "Staff assigned", "Van loaded", "Invoice sent"].map((x, i) => {
+          {pick(["Menu confirmed", "Ingredients ordered", "Staff assigned", "Van loaded", "Invoice sent"], ["Advance received", "Design approved", "Built & tested on phones", "Launched", "Invoice sent"]).map((x, i) => {
             const done = i < (["booked", "prepping", "out", "done"].indexOf(r.stage) + 1) * 1.25;
             return (
               <li key={x} className={cn("flex items-center gap-2", done ? "text-ink-2" : "text-ink-3")}>
@@ -454,17 +455,17 @@ export function JobsScreen() {
   };
   return (
     <Page wide>
-      <ScreenHeader label="Work · jobs" title="Jobs" sub="Catering, events and big orders from booked to done — with a checklist, a lead and the money in one place." />
+      <ScreenHeader label={pick("Work · jobs", "Work · projects")} title={pick("Jobs", "Projects")} sub={pick("Catering, events and big orders from booked to done — with a checklist, a lead and the money in one place.", "Every website from signed to live — discovery, design, development and launch — with a checklist, a lead and the money in one place.")} />
       <DataView
         spec={spec}
         defaultView="board"
         onRows={(rows) => (
           <StatStrip
             stats={[
-              { label: "This week", value: String(rows.filter((r) => r.dayOffset >= 0 && r.dayOffset < 7).length), hint: "jobs coming up" },
-              { label: "Out right now", value: String(rows.filter((r) => r.stage === "out").length), tone: "accent" },
+              { label: "This week", value: String(rows.filter((r) => r.dayOffset >= 0 && r.dayOffset < 7).length), hint: pick("jobs coming up", "launches coming up") },
+              { label: pick("Out right now", "In review"), value: String(rows.filter((r) => r.stage === "out").length), tone: "accent" },
               { label: "Booked value", value: inr(rows.filter((r) => r.stage !== "done").reduce((t, r) => t + r.revenue, 0)) },
-              { label: "Guests to feed", value: String(rows.filter((r) => r.stage !== "done").reduce((t, r) => t + r.guests, 0)) },
+              { label: pick("Guests to feed", "Pages to build"), value: String(rows.filter((r) => r.stage !== "done").reduce((t, r) => t + r.guests, 0)) },
             ]}
           />
         )}
@@ -629,7 +630,7 @@ export function TimeScreen() {
 
   return (
     <Page wide>
-      <ScreenHeader label="Work · time tracking" title="Time tracking" sub="Your team clocks in by sending “in” on WhatsApp. Hours and wages add themselves up." />
+      <ScreenHeader label="Work · time tracking" title="Time tracking" sub={pick("Your team clocks in by sending “in” on WhatsApp. Hours and wages add themselves up.", "Your team and freelancers clock in by sending “in” on WhatsApp. Hours and pay add themselves up.")} />
       <StatStrip
         stats={[
           { label: "On shift now", value: mounted ? String(clockedIn.length) : "—", tone: "accent", hint: `of ${team.length} people` },

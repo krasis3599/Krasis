@@ -2,7 +2,8 @@ import { business, earnings, weekTotal } from "@/lib/mock/emberOak";
 import { useDemo } from "@/lib/store/demo";
 import { features } from "@/lib/features";
 import { ads, campaigns, customers, orderTotal, orders, rating, reviews } from "@/lib/mock/growth";
-import { channels, invoiceTotals, salesTrend, type Invoice } from "@/lib/mock/operations";
+import { GST_RATE, channels, invoiceTotals, salesTrend, type Invoice } from "@/lib/mock/operations";
+import { pick, studio } from "@/lib/tenant";
 
 /**
  * Report downloads, built in the browser from the same seed data the screens show:
@@ -13,14 +14,14 @@ type Row = Record<string, string | number | boolean | undefined>;
 export type Table = { id: string; title: string; file: string; rows: () => Row[] };
 
 const WEEK = "14–20 Dec 2026";
-const slug = "ember-oak";
+const slug = pick("ember-oak", "krasis-studio");
 
 const allTables: Table[] = [
   {
     id: "sales",
-    title: "Sales by channel",
+    title: pick("Sales by channel", "Billing by service"),
     file: `${slug}-sales-by-channel.csv`,
-    rows: () => [...channels.map((c) => ({ Channel: c.label, "Sales (₹)": c.value })), { Channel: "Total", "Sales (₹)": salesTrend[salesTrend.length - 1] }],
+    rows: () => [...channels.map((c) => ({ [pick("Channel", "Service")]: c.label, "Sales (₹)": c.value })), { [pick("Channel", "Service")]: "Total", "Sales (₹)": salesTrend[salesTrend.length - 1] }],
   },
   {
     id: "earnings",
@@ -40,15 +41,15 @@ const allTables: Table[] = [
   },
   {
     id: "customers",
-    title: "Customers",
-    file: `${slug}-customers.csv`,
-    rows: () => customers.map((c) => ({ Name: c.name, Phone: c.phone, Visits: c.visits, "Lifetime value (₹)": c.ltv, "Last visit (days ago)": c.lastDays, Segment: c.segment, Language: c.lang, "WhatsApp offers": c.optedIn ? "Yes" : "No", Favourite: c.favourite })),
+    title: pick("Customers", "Clients & leads"),
+    file: `${slug}-${pick("customers", "clients")}.csv`,
+    rows: () => customers.map((c) => ({ Name: c.name, Phone: c.phone, [pick("Visits", "Projects")]: c.visits, [pick("Lifetime value (₹)", "Billed (₹)")]: c.ltv, [pick("Last visit (days ago)", "Last contact (days ago)")]: c.lastDays, Segment: c.segment, Language: c.lang, "WhatsApp offers": c.optedIn ? "Yes" : "No", [pick("Favourite", "Service")]: c.favourite })),
   },
   {
     id: "campaigns",
     title: "Campaigns",
     file: `${slug}-campaigns.csv`,
-    rows: () => campaigns.map((c) => ({ Campaign: c.name, Offer: c.offer, Channel: c.channel, Audience: c.audience, When: c.when, Status: c.status, Sent: c.sent ?? "", Read: c.read ?? "", Visits: c.visits ?? "", "Revenue (₹)": c.revenue ?? "", "Cost (₹)": c.cost })),
+    rows: () => campaigns.map((c) => ({ Campaign: c.name, Offer: c.offer, Channel: c.channel, Audience: c.audience, When: c.when, Status: c.status, Sent: c.sent ?? "", Read: c.read ?? "", [pick("Visits", "Calls booked")]: c.visits ?? "", "Revenue (₹)": c.revenue ?? "", "Cost (₹)": c.cost })),
   },
   {
     id: "ads",
@@ -76,7 +77,7 @@ const allTables: Table[] = [
   },
 ];
 /** Parked features (lib/features.ts) are left out of the downloads too. */
-export const tables: Table[] = allTables.filter((t) => features.ads || t.id !== "ads");
+export const tables: Table[] = allTables.filter((t) => (features.ads || t.id !== "ads") && (!studio || t.id !== "orders"));
 
 const cell = (v: Row[string]) => {
   const s = v === undefined ? "" : String(v);
@@ -219,13 +220,19 @@ export async function downloadWeeklyPdf(extra = 0) {
   // The week in one minute
   y += 24;
   text("The week in one minute", M, 11, ink, "bold");
-  const notes = [
+  const notes = pick([
     `Sunday brunch was the big win: 88 visits and ${rs(38400)} from one WhatsApp message to 806 people.`,
     `Win-back brought 41 regulars back after a month away — ${rs(21800)}.`,
     "Saturday was busy and service slowed; one 3-star review said so. A second weekend barista would fix it.",
     "Next: Christmas cake pre-orders go out Monday; New Year's Eve still needs your OK.",
     `Google rating ${rating.google} from ${rating.count} reviews · Zomato ${rating.zomato}.`,
-  ];
+  ], [
+    `The December website offer was the big win: 9 discovery calls and ${rs(45000)} signed from one WhatsApp message to 172 past leads.`,
+    `Proposal follow-ups signed 2 projects (${rs(25000)}) and payment reminders collected ${rs(22500)}.`,
+    "One launch slipped by a week and a 3-star review said so. A dated plan on day one would fix it.",
+    "Next: the New Year offer to 186 past leads is waiting for your OK; 2BHK launches Thursday.",
+    `Google rating ${rating.google} from ${rating.count} reviews.`,
+  ]);
   doc.setFont("helvetica", "normal");
   doc.setFontSize(10);
   for (const n of notes) {
@@ -241,7 +248,7 @@ export async function downloadWeeklyPdf(extra = 0) {
   // Footer
   const H = doc.internal.pageSize.getHeight();
   y = H - 30;
-  text("Measured = paid orders and bookings we can trace to a message, offer or reply. Estimated = repeat visits after review replies.", M, 7.5, soft);
+  text(pick("Measured = paid orders and bookings we can trace to a message, offer or reply. Estimated = repeat visits after review replies.", "Measured = signed projects and payments we can trace to a message, offer or reminder. Estimated = work from reviews and referrals."), M, 7.5, soft);
   y = H - 18;
   text("Krasis One · your whole growth team, in one chat", M, 7.5, soft, "italic");
 
@@ -329,8 +336,8 @@ export async function downloadInvoicePdf(inv: Invoice) {
     text(v, W - M, bold ? 12 : 10, color, bold ? "bold" : "normal", "right");
   };
   line("Subtotal", rs(t.sub));
-  line("CGST 2.5%", rs(Math.floor(gst / 2)));
-  line("SGST 2.5%", rs(gst - Math.floor(gst / 2)));
+  line(`CGST ${GST_RATE * 50}%`, rs(Math.floor(gst / 2)));
+  line(`SGST ${GST_RATE * 50}%`, rs(gst - Math.floor(gst / 2)));
   y += 4;
   line("Total", rs(total), true, accent);
 

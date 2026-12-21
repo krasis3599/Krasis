@@ -36,6 +36,7 @@ import { useMounted } from "@/lib/hooks/useMounted";
 import { useMediaQuery } from "@/lib/hooks/useMediaQuery";
 import { spring } from "@/lib/motion";
 import { cn } from "@/lib/cn";
+import { pick } from "@/lib/tenant";
 
 function useAsk() {
   const setTalk = useUI((s) => s.setTalk);
@@ -48,10 +49,10 @@ function useAsk() {
 /* ───────────────────────── Calendar ───────────────────────── */
 
 const kindStyle: Record<CalEvent["kind"], { label: string; tone: Tone; cls: string }> = {
-  catering: { label: "Catering", tone: "accent", cls: "bg-[rgb(242_104_60/0.2)] shadow-[inset_2px_0_0_var(--k1-accent),inset_0_0_0_1px_rgb(242_104_60/0.3)]" },
-  event: { label: "Event", tone: "info", cls: "bg-info-tint shadow-[inset_2px_0_0_var(--k1-info),inset_0_0_0_1px_rgb(165_184_210/0.25)]" },
-  staff: { label: "Staff", tone: "neutral", cls: "bg-white/[0.07] shadow-[inset_2px_0_0_rgb(var(--k1-fg)/0.5),inset_0_0_0_1px_rgb(var(--k1-fg)/0.1)]" },
-  delivery: { label: "Supplies", tone: "warning", cls: "bg-warning-tint shadow-[inset_2px_0_0_var(--k1-warning),inset_0_0_0_1px_rgb(221_180_102/0.25)]" },
+  catering: { label: pick("Catering", "Client work"), tone: "accent", cls: "bg-[rgb(242_104_60/0.2)] shadow-[inset_2px_0_0_var(--k1-accent),inset_0_0_0_1px_rgb(242_104_60/0.3)]" },
+  event: { label: pick("Event", "Meeting"), tone: "info", cls: "bg-info-tint shadow-[inset_2px_0_0_var(--k1-info),inset_0_0_0_1px_rgb(165_184_210/0.25)]" },
+  staff: { label: pick("Staff", "Team"), tone: "neutral", cls: "bg-white/[0.07] shadow-[inset_2px_0_0_rgb(var(--k1-fg)/0.5),inset_0_0_0_1px_rgb(var(--k1-fg)/0.1)]" },
+  delivery: { label: pick("Supplies", "Launch"), tone: "warning", cls: "bg-warning-tint shadow-[inset_2px_0_0_var(--k1-warning),inset_0_0_0_1px_rgb(221_180_102/0.25)]" },
   marketing: { label: "Marketing", tone: "success", cls: "bg-success-tint shadow-[inset_2px_0_0_var(--k1-success),inset_0_0_0_1px_rgb(163_201_169/0.25)]" },
 };
 
@@ -79,7 +80,7 @@ export function CalendarScreen() {
       <ScreenHeader
         label="Business · calendar"
         title="This week"
-        sub="Catering, events, staff, supplies and posts in one place. Table bookings live in Bookings."
+        sub={pick("Catering, events, staff, supplies and posts in one place. Table bookings live in Bookings.", "Client work, meetings, team, launches and posts in one place. Discovery calls live in Meetings.")}
         actions={
           <GlassButton size="sm" variant="primary" leading={<Plus />} onClick={() => ask("Add a staff meeting on Monday at 4 pm")}>
             Add to calendar
@@ -156,7 +157,7 @@ export function CalendarScreen() {
                       </GlassButton>
                       {sel.kind === "catering" && (
                         <Link href="/app/jobs" className="inline-flex h-7 items-center justify-center rounded-[9px] text-12 text-ink-2 hover:bg-white/[0.06] hover:text-ink">
-                          Open the job
+                          {pick("Open the job", "Open the project")}
                         </Link>
                       )}
                     </div>
@@ -202,7 +203,9 @@ export function CalendarScreen() {
 
 /* ───────────────────────── Everything it does ───────────────────────── */
 
-const capabilities: { group: string; items: { icon: typeof Megaphone; title: string; body: string; try: string; href?: string }[] }[] = [
+type Capability = { group: string; items: { icon: typeof Megaphone; title: string; body: string; try: string; href?: string }[] };
+
+const cafeCapabilities: Capability[] = [
   {
     group: "Talks to your customers",
     items: [
@@ -238,6 +241,44 @@ const capabilities: { group: string; items: { icon: typeof Megaphone; title: str
     ],
   },
 ];
+
+const studioCapabilities: Capability[] = [
+  {
+    group: "Talks to your clients",
+    items: [
+      { icon: MessageCircle, title: "Answers every enquiry", body: "WhatsApp and Instagram, in English, Hindi, Marathi or Hinglish — day and night.", try: "Any new messages?", href: "/app/inbox" },
+      { icon: PhoneCall, title: "Picks up your calls", body: "Books discovery calls on the phone and writes down the brief.", try: "Any missed calls?", href: "/app/calls" },
+      { icon: Star, title: "Replies to reviews", body: "Thanks the happy ones; low stars wait for your OK.", try: "How are my reviews?", href: "/app/reviews" },
+    ],
+  },
+  {
+    group: "Brings in projects",
+    items: [
+      { icon: Megaphone, title: "Runs offers", body: "Plans the offer, picks which leads get it, writes the message — you approve.", try: "Run a New Year offer", href: "/app/campaigns" },
+      { icon: ImageIcon, title: "Makes posts", body: "Case studies and launch posts from your own work, ready to post.", try: "Make a post about the Luminae launch", href: "/app/creatives" },
+      { icon: Users, title: "Follows up leads", body: "Proposal follow-ups, payment reminders and review asks on autopilot.", try: "Follow up old leads", href: "/app/automations" },
+      { icon: Globe, title: "Keeps your website right", body: "Packages, prices and portfolio change when you tell it.", try: "How is my website doing?", href: "/app/website" },
+    ],
+  },
+  {
+    group: "Runs the studio",
+    items: [
+      { icon: CalendarDays, title: "Books meetings", body: "Finds a free slot, sends the Meet link, reminds both sides.", try: "Show today's meetings", href: "/app/bookings" },
+      { icon: FileSignature, title: "Writes proposals", body: "Prices from your packages, adds GST, sends a one-tap accept.", try: "Make a proposal for a Premium website", href: "/app/quotes" },
+      { icon: Boxes, title: "Tracks every project", body: "Stages, launch dates and who's on what.", try: "Show projects in progress", href: "/app/jobs" },
+    ],
+  },
+  {
+    group: "Handles the money and paperwork",
+    items: [
+      { icon: Receipt, title: "Sends invoices", body: "GST invoices with a UPI link, and polite reminders.", try: "Which invoices are overdue?", href: "/app/invoices" },
+      { icon: Wallet, title: "Files your bills", body: "Send a photo; it reads the bill and keeps the GST credit.", try: "Add a bill from Figma, ₹4,100, paid", href: "/app/expenses" },
+      { icon: BadgeCheck, title: "Keeps you compliant", body: "GST, TDS, professional tax and domain renewals — before they're due.", try: "Anything due for compliance?", href: "/app/compliance" },
+    ],
+  },
+];
+
+export const capabilities = pick(cafeCapabilities, studioCapabilities);
 
 export function CapabilitiesScreen() {
   const ask = useAsk();
@@ -303,7 +344,7 @@ const faqs = [
 const guides = [
   { title: "Your first week with Krasis One", mins: 4 },
   { title: "Setting approval rules", mins: 2 },
-  { title: "Taking catering orders end to end", mins: 5 },
+  { title: pick("Taking catering orders end to end", "From enquiry to launch, end to end"), mins: 5 },
   { title: "GST invoices and reminders", mins: 3 },
 ];
 

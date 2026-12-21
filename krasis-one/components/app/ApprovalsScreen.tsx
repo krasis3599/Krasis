@@ -42,15 +42,16 @@ import { useMounted } from "@/lib/hooks/useMounted";
 import { useMediaQuery } from "@/lib/hooks/useMediaQuery";
 import { spring } from "@/lib/motion";
 import { cn } from "@/lib/cn";
+import { pick } from "@/lib/tenant";
 
 const kindMeta: Record<
   ApprovalKind,
   { label: string; icon: typeof Megaphone; revenue: number }
 > = {
-  campaign: { label: "Campaign", icon: Megaphone, revenue: 6400 },
+  campaign: { label: "Campaign", icon: Megaphone, revenue: pick(6400, 50000) },
   ad: { label: "Ad", icon: Target, revenue: 4800 },
   review: { label: "Review reply", icon: Star, revenue: 0 },
-  winback: { label: "Win-back", icon: Users, revenue: 3200 },
+  winback: { label: pick("Win-back", "Follow-up"), icon: Users, revenue: pick(3200, 25000) },
   purchase: { label: "Purchase", icon: PackagePlus, revenue: 0 },
 };
 
@@ -236,7 +237,7 @@ function Rules() {
         <Switch
           checked={small}
           onCheckedChange={setSmall}
-          label="Reorder stock up to ₹2,000 on its own"
+          label={pick("Reorder stock up to ₹2,000 on its own", "Renew client domains up to ₹2,000 on its own")}
           description="Anything above waits for you"
         />
         <Switch
@@ -369,7 +370,7 @@ export function ApprovalsScreen() {
             <Card>
               <EmptyState
                 title="Nothing waiting."
-                body="When your team wants to run an offer, reorder stock or answer a tricky review, it lands here first."
+                body={pick("When your team wants to run an offer, reorder stock or answer a tricky review, it lands here first.", "When your team wants to run an offer, message past leads or answer a tricky review, it lands here first.")}
               />
             </Card>
           )}

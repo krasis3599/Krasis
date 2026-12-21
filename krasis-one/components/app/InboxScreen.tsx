@@ -32,6 +32,7 @@ import { useMediaQuery } from "@/lib/hooks/useMediaQuery";
 import { spring } from "@/lib/motion";
 import { cn } from "@/lib/cn";
 import { LiveInbox } from "@/components/app/live/LiveInbox";
+import { pick } from "@/lib/tenant";
 
 const langLabel: Record<Lang, string> = {
   en: "English",
@@ -47,7 +48,7 @@ const langShort: Record<Lang, string> = {
 };
 
 /** What Krasis One would suggest the owner say, per conversation. */
-const drafts: Record<string, string> = {
+const drafts: Record<string, string> = pick<Record<string, string>>({
   "c-kabir":
     "So sorry, Kabir — your cold brew is coming out to you right now, and it's on the house today.",
   "c-sachin":
@@ -55,13 +56,24 @@ const drafts: Record<string, string> = {
   "c-priya": "See you Sunday, Priya! Your window table is ready from 11.",
   "c-ananya": "Cake's in the oven tomorrow afternoon — see you at 7, Ananya!",
   "c-farah": "हाँ, और हमारी vegan banana bread आज ताज़ा बनी है — आइए ज़रूर!",
-};
-const customerReplies: Record<string, string> = {
+}, {
+  "c-kabir": "On it, Kunal. Dev is compressing the opening video and lazy-loading the rest today — I'll send a mobile preview by 7 pm, well before Thursday.",
+  "c-sachin": "नक्की! आज संध्याकाळी 7 वाजता कॉल करतो. तुमच्या दुकानाचे काही फोटो WhatsApp वर पाठवा.",
+  "c-priya": "See you at 6, Meher! Bring two or three websites you love — it helps us get your taste.",
+  "c-ananya": "Got it, thank you Neha! Kickoff tomorrow at 3 — I'll share a short brief form tonight.",
+  "c-farah": "जी, और आप चाहें तो आज ही 20 मिनट की डिस्कवरी कॉल बुक कर सकते हैं।",
+});
+const customerReplies: Record<string, string> = pick<Record<string, string>>({
   "c-kabir": "Okay, got it. Thanks for sorting it quickly 🙏",
   "c-sachin": "धन्यवाद! भेटू उद्या.",
   "c-ananya": "Perfect, thank you!! 🎉",
   "c-farah": "बहुत बढ़िया, शुक्रिया!",
-};
+}, {
+  "c-kabir": "That's a relief. Thanks Arrth 🙏",
+  "c-sachin": "धन्यवाद! भेटू संध्याकाळी.",
+  "c-ananya": "Perfect, thank you!! ✨",
+  "c-farah": "ठीक है, कल बात करते हैं। शुक्रिया!",
+});
 
 type Filter = "all" | "you" | "bot";
 
@@ -392,7 +404,7 @@ function Thread({
         <div className="min-w-0 flex-1">
           <p className="truncate text-13 font-semibold text-ink">{c.name}</p>
           <p className="truncate text-11 text-ink-3">
-            {langLabel[c.lang]} · {c.visits ? `${c.visits} visits` : "New"} ·{" "}
+            {langLabel[c.lang]} · {c.visits ? `${c.visits} ${pick("visits", c.visits === 1 ? "project" : "projects")}` : pick("New", "New lead")} ·{" "}
             {mine
               ? "You're replying"
               : closed
@@ -564,15 +576,15 @@ function CustomerPanel({ c }: { c: Conversation }) {
       <div className="p-4">
         <p className="k1-label">Unknown number</p>
         <p className="mt-2 text-12 text-ink-2">
-          No customer record. Krasis One never shares other customers’ details,
+          {pick("No customer record. Krasis One never shares other customers’ details,", "No client record. Krasis One never shares other clients’ details,")}
           whatever the request.
         </p>
       </div>
     );
   }
   const rows: [string, string][] = [
-    ["Visits", c.visits ? String(c.visits) : "First time"],
-    ["Spent with you", c.ltv ? inr(c.ltv) : "—"],
+    [pick("Visits", "Projects"), c.visits ? String(c.visits) : pick("First time", "None yet")],
+    [pick("Spent with you", "Billed so far"), c.ltv ? inr(c.ltv) : "—"],
     ["Language", langLabel[c.lang]],
     ["Marketing", c.consent ? "Opted in" : "Not opted in"],
   ];
@@ -613,7 +625,7 @@ function CustomerPanel({ c }: { c: Conversation }) {
           <CalendarDays className="size-4 text-accent-text" />
           <span className="min-w-0 flex-1">
             <span className="block text-12 font-medium text-ink">
-              Table for {booking.party} · {time12(booking.time)}
+              {pick(`Table for ${booking.party}`, "Meeting")} · {time12(booking.time)}
             </span>
             <span className="block text-11 text-ink-3">
               {booking.table} · {booking.status}
@@ -673,7 +685,7 @@ function DemoInbox() {
     return () => setImmersive(false);
   }, [wide, active, setImmersive]);
 
-  const pick = (id: string | null) =>
+  const choose = (id: string | null) =>
     router.replace(id ? `/app/inbox?c=${id}` : "/app/inbox", { scroll: false });
 
   return (
@@ -685,7 +697,7 @@ function DemoInbox() {
         )}
         aria-label="Conversations"
       >
-        <ConversationList list={list} active={activeId} onPick={pick} />
+        <ConversationList list={list} active={activeId} onPick={choose} />
       </section>
       <AnimatePresence mode="wait" initial={false}>
         {active ? (
@@ -698,7 +710,7 @@ function DemoInbox() {
             className="h-full min-h-0 min-w-0 flex-1"
             aria-label={`Conversation with ${active.name}`}
           >
-            <Thread c={active} showBack={!wide} onBack={() => pick(null)} />
+            <Thread c={active} showBack={!wide} onBack={() => choose(null)} />
           </motion.section>
         ) : (
           <div className="grid flex-1 place-items-center max-md:hidden">
@@ -709,7 +721,7 @@ function DemoInbox() {
       {active && (
         <aside
           className="h-full w-[248px] shrink-0 border-l border-white/[0.06] max-xl:hidden"
-          aria-label="Customer"
+          aria-label={pick("Customer", "Client")}
         >
           <CustomerPanel c={active} />
         </aside>

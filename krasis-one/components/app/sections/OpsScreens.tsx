@@ -16,6 +16,7 @@ import { business, menu } from "@/lib/mock/emberOak";
 import { inr } from "@/lib/format/money";
 import { spring } from "@/lib/motion";
 import { cn } from "@/lib/cn";
+import { pick } from "@/lib/tenant";
 
 /* ───────────────────────── Vans & stock ───────────────────────── */
 
@@ -172,7 +173,7 @@ export function ComplianceScreen() {
   };
   return (
     <Page wide>
-      <ScreenHeader label="Operations · compliance" title="Compliance" sub="FSSAI, GST, fire, staff health cards and every certificate — tracked, reminded and half-filled before they’re due." />
+      <ScreenHeader label="Operations · compliance" title="Compliance" sub={pick("FSSAI, GST, fire, staff health cards and every certificate — tracked, reminded and half-filled before they’re due.", "GST, TDS, professional tax, domain renewals and client contracts — tracked, reminded and half-filled before they’re due.")} />
       <DataView
         spec={spec}
         onRows={(rows) => {
@@ -199,19 +200,19 @@ export function PortalScreen() {
   const toast = useToast();
   const [on, setOn] = useState({ book: true, order: true, invoices: true, loyalty: true, quotes: false });
   const tiles = [
-    { k: "book" as const, label: "Book a table", icon: <CalendarDays className="size-4" /> },
-    { k: "order" as const, label: "Order ahead", icon: <ShoppingBag className="size-4" /> },
+    { k: "book" as const, label: pick("Book a table", "Book a call"), icon: <CalendarDays className="size-4" /> },
+    { k: "order" as const, label: pick("Order ahead", "Project progress"), icon: <ShoppingBag className="size-4" /> },
     { k: "invoices" as const, label: "Bills & invoices", icon: <FileText className="size-4" /> },
-    { k: "loyalty" as const, label: "Rewards · 7 of 10", icon: <Gift className="size-4" /> },
-    { k: "quotes" as const, label: "Catering quotes", icon: <Sparkles className="size-4" /> },
+    { k: "loyalty" as const, label: pick("Rewards · 7 of 10", "Send feedback & files"), icon: <Gift className="size-4" /> },
+    { k: "quotes" as const, label: pick("Catering quotes", "Ask for a proposal"), icon: <Sparkles className="size-4" /> },
   ];
-  const link = "emberandoak.krasisone.site/me";
+  const link = pick("emberandoak.krasisone.site/me", "krasis.krasisone.site/me");
   return (
     <Page wide>
       <ScreenHeader
-        label="Operations · customer portal"
-        title="Customer portal"
-        sub="A page each customer opens from WhatsApp to book, order, pay and see their rewards — no app, no login."
+        label={pick("Operations · customer portal", "Operations · client portal")}
+        title={pick("Customer portal", "Client portal")}
+        sub={pick("A page each customer opens from WhatsApp to book, order, pay and see their rewards — no app, no login.", "A page each client opens from WhatsApp to book a call, follow their project, pay invoices and send feedback — no app, no login.")}
         actions={
           <GlassButton
             size="sm"
@@ -228,25 +229,25 @@ export function PortalScreen() {
       />
       <StatStrip
         stats={[
-          { label: "Opened this week", value: "1,184" },
-          { label: "Bookings made", value: "96", tone: "success" },
-          { label: "Orders placed", value: "141" },
+          { label: "Opened this week", value: pick("1,184", "86") },
+          { label: pick("Bookings made", "Calls booked"), value: pick("96", "14"), tone: "success" },
+          { label: pick("Orders placed", "Feedback rounds"), value: pick("141", "23") },
           { label: "Invoices paid", value: "11", hint: "via UPI" },
         ]}
       />
       <div className="grid grid-cols-[minmax(0,1fr)] gap-3 lg:grid-cols-[minmax(0,1fr)_340px]">
         <Card>
-          <CardHead title="What customers can do" meta="Turn things on or off — the portal updates straight away." />
+          <CardHead title={pick("What customers can do", "What clients can do")} meta="Turn things on or off — the portal updates straight away." />
           <div className="space-y-3.5">
-            <Switch checked={on.book} onCheckedChange={(v) => setOn((o) => ({ ...o, book: v }))} label="Book a table" description="Live availability from Bookings" />
-            <Switch checked={on.order} onCheckedChange={(v) => setOn((o) => ({ ...o, order: v }))} label="Order ahead for pickup or delivery" description="Paid by UPI, lands in Orders" />
-            <Switch checked={on.invoices} onCheckedChange={(v) => setOn((o) => ({ ...o, invoices: v }))} label="See and pay invoices" description="For catering and corporate clients" />
-            <Switch checked={on.loyalty} onCheckedChange={(v) => setOn((o) => ({ ...o, loyalty: v }))} label="Rewards card" description="10th coffee free" />
-            <Switch checked={on.quotes} onCheckedChange={(v) => setOn((o) => ({ ...o, quotes: v }))} label="Ask for a catering quote" description="Goes to Opportunities" />
+            <Switch checked={on.book} onCheckedChange={(v) => setOn((o) => ({ ...o, book: v }))} label={pick("Book a table", "Book a call")} description={pick("Live availability from Bookings", "Live availability from Meetings")} />
+            <Switch checked={on.order} onCheckedChange={(v) => setOn((o) => ({ ...o, order: v }))} label={pick("Order ahead for pickup or delivery", "See project progress")} description={pick("Paid by UPI, lands in Orders", "Stage, preview link and launch date from Projects")} />
+            <Switch checked={on.invoices} onCheckedChange={(v) => setOn((o) => ({ ...o, invoices: v }))} label="See and pay invoices" description={pick("For catering and corporate clients", "GST invoices, paid by UPI")} />
+            <Switch checked={on.loyalty} onCheckedChange={(v) => setOn((o) => ({ ...o, loyalty: v }))} label={pick("Rewards card", "Feedback & files")} description={pick("10th coffee free", "Comments and logos land in the project")} />
+            <Switch checked={on.quotes} onCheckedChange={(v) => setOn((o) => ({ ...o, quotes: v }))} label={pick("Ask for a catering quote", "Ask for a proposal")} description={pick("Goes to Opportunities", "Goes to Leads")} />
           </div>
         </Card>
         <div className="mx-auto w-full max-w-[320px]">
-          <p className="k1-label mb-2 text-center">What Priya sees</p>
+          <p className="k1-label mb-2 text-center">{pick("What Priya sees", "What Meher sees")}</p>
           <div className="overflow-hidden rounded-[32px] bg-[rgb(18_18_20)] p-2 shadow-[inset_0_0_0_1px_rgb(var(--k1-fg)/0.1),0_30px_80px_rgb(0_0_0/0.45)]">
             <div className="overflow-hidden rounded-[26px] bg-[rgb(24_22_20)]">
               <div className="relative h-28">
@@ -255,7 +256,7 @@ export function PortalScreen() {
                 <p className="k1-serif absolute bottom-2 left-4 text-24 text-ink">{business.name}</p>
               </div>
               <div className="space-y-1.5 p-3">
-                <p className="px-1 text-12 text-ink-2">Hi Priya — what would you like to do?</p>
+                <p className="px-1 text-12 text-ink-2">{pick("Hi Priya", "Hi Meher")} — what would you like to do?</p>
                 <AnimatePresence initial={false}>
                   {tiles
                     .filter((t) => on[t.k])
@@ -278,7 +279,7 @@ export function PortalScreen() {
                     ))}
                 </AnimatePresence>
                 <div className="px-1 pt-2">
-                  <p className="k1-label">Popular today</p>
+                  <p className="k1-label">{pick("Popular today", "Our services")}</p>
                   <div className="mt-1.5 flex gap-1.5 overflow-hidden">
                     {menu.slice(0, 3).map((m) => (
                       <span key={m.name} className="shrink-0 rounded-full bg-white/[0.06] px-2.5 py-1 text-11 text-ink-2">
@@ -330,7 +331,7 @@ export function CleanScreen() {
       <ScreenHeader
         label="Operations · clean data"
         title="Clean data"
-        sub="Duplicates, typos and gaps in your customers, menu and vendors. Krasis One finds them; you say yes."
+        sub={pick("Duplicates, typos and gaps in your customers, menu and vendors. Krasis One finds them; you say yes.", "Duplicates, typos and gaps in your clients, services and vendors. Krasis One finds them; you say yes.")}
         actions={
           open.length > 0 && (
             <GlassButton
