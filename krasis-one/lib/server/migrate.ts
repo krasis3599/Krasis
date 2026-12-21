@@ -1,12 +1,12 @@
 import "server-only";
 import postgres from "postgres";
 import { env } from "./env";
-import { SCHEMA_SQL } from "./schema";
+import { MIGRATIONS } from "./schema";
 
 /**
  * Creates the tables, security rules and functions on a fresh Supabase database, so the
  * owner never has to paste SQL. Runs at most once per server instance, takes no input,
- * only ever runs the fixed migration in this repo, and does nothing if the tables exist.
+ * only ever runs the fixed migrations in this repo, and skips each one whose table already exists.
  * A Postgres advisory lock stops two instances doing it at the same time.
  */
 let done: Promise<boolean> | null = null;
@@ -30,14 +30,13 @@ async function run(): Promise<boolean> {
   u.search = "";
   const sql = postgres(u.toString(), { max: 1, prepare: false, idle_timeout: 5, connect_timeout: 10, ssl: noTls ? false : "require", onnotice: () => {} });
   try {
-    const exists = async () => Boolean((await sql`select to_regclass('public.businesses') is not null as ok`)[0]?.ok);
-    if (await exists()) return true;
+    const has = async (q: typeof sql, table: string) => Boolean((await q`select to_regclass(${table}) is not null as ok`)[0]?.ok);
+    if (await has(sql, MIGRATIONS.at(-1)!.marker)) return true;
     await sql.begin(async (tx) => {
       await tx`select pg_advisory_xact_lock(7412093)`;
-      const rows = await tx`select to_regclass('public.businesses') is not null as ok`;
-      if (!rows[0]?.ok) await tx.unsafe(SCHEMA_SQL);
+      for (const m of MIGRATIONS) if (!(await has(tx as unknown as typeof sql, m.marker))) await tx.unsafe(m.sql);
     });
-    console.log("schema: created");
+    console.log("schema: up to date");
     return true;
   } finally {
     await sql.end({ timeout: 2 });

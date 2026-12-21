@@ -14,7 +14,6 @@ import { useDemo } from "@/lib/store/demo";
 import { resetBrain } from "@/lib/ai/brain";
 import { business } from "@/lib/mock/emberOak";
 import { useMounted } from "@/lib/hooks/useMounted";
-import { LiveSettings } from "@/components/app/live/LiveSettings";
 import { pick } from "@/lib/tenant";
 
 function Hours() {
@@ -46,7 +45,7 @@ function Hours() {
 }
 
 /** Dark (default) or light glass. Light starts on the White background unless one was picked. */
-function Appearance() {
+export function Appearance() {
   const mounted = useMounted();
   const theme = usePrefs((s) => s.theme);
   const set = usePrefs((s) => s.set);
@@ -96,7 +95,10 @@ export function SettingsScreen() {
           </div>
         </Card>
 
-        <LiveSettings />
+        <Card>
+          <CardHead title="Live messaging" meta="In the real app" />
+          <p className="text-13 text-ink-2">This is a demo with sample data. In the real Krasis One app, each brand signs in with the account Krasis sets up for them, and real email and WhatsApp messages land in the inbox.</p>
+        </Card>
 
         <Card>
           <Appearance />

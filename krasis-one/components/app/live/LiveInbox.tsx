@@ -1,18 +1,43 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { usePerms } from "@/lib/live/seat";
 import { AlertCircle, ArrowUp, Check, CheckCheck, ChevronLeft, Clock3, Mail, MessageCircle, Plus } from "lucide-react";
 import { GlassButton } from "@/components/glass/GlassButton";
 import { Segmented } from "@/components/glass/Segmented";
 import { Sheet } from "@/components/glass/Sheet";
 import { TextArea, TextField } from "@/components/glass/Field";
 import { useToast } from "@/components/glass/Toast";
-import { api, ApiError, useLiveConfig, useSession } from "@/lib/live/client";
-import { contactLabel, sendLive, useConversations, useMe, useMessages, WINDOW_MS, type Channel, type LiveConversation, type LiveMessage, type SendInput } from "@/lib/live/data";
+import { api, ApiError } from "@/lib/live/client";
+import { contactLabel, sendLive, useConversations, useMessages, WINDOW_MS, type Channel, type LiveConversation, type LiveMessage, type SendInput } from "@/lib/live/data";
 import { useMediaQuery } from "@/lib/hooks/useMediaQuery";
 import { useUI } from "@/lib/store/ui";
 import { cn } from "@/lib/cn";
+import { providerName, type MailboxInfo } from "@/components/account/MailboxSettings";
+
+/** Linked mailboxes (when the plan has them), and a quiet check for new mail while the inbox is open. */
+function useMailboxes(businessId: string, on: boolean) {
+  const [info, setInfo] = useState<MailboxInfo | null>(null);
+  useEffect(() => {
+    if (!on) return;
+    let alive = true;
+    const load = () => api<MailboxInfo>(`/api/mailboxes?businessId=${businessId}`).then((d) => alive && setInfo(d)).catch(() => undefined);
+    const check = () => {
+      if (document.visibilityState !== "visible") return;
+      api("/api/mailboxes/sync", { businessId }).then(load).catch(() => undefined);
+    };
+    void load();
+    check();
+    const t = setInterval(check, 60_000);
+    document.addEventListener("visibilitychange", check);
+    return () => {
+      alive = false;
+      clearInterval(t);
+      document.removeEventListener("visibilitychange", check);
+    };
+  }, [businessId, on]);
+  return info;
+}
 
 const when = (iso: string) => {
   const d = new Date(iso);
@@ -73,8 +98,13 @@ function OptIn({ checked, onChange }: { checked: boolean; onChange: (v: boolean)
 
 /* ───────────────────────── new message ───────────────────────── */
 
-function NewMessage({ open, onOpenChange, businessId, onSent }: { open: boolean; onOpenChange: (o: boolean) => void; businessId: string; onSent: (id: string) => void }) {
+function NewMessage({ open, onOpenChange, businessId, onSent, mailboxes }: { open: boolean; onOpenChange: (o: boolean) => void; businessId: string; onSent: (id: string) => void; mailboxes: MailboxInfo | null }) {
   const [channel, setChannel] = useState<Channel>("email");
+  const senders = mailboxes
+    ? [...(mailboxes.builtin.on ? [{ id: "builtin", label: "Krasis One address" }] : []), ...mailboxes.mailboxes.filter((m) => m.status === "active").map((m) => ({ id: m.id, label: `${m.address} · ${providerName(m)}` }))]
+    : [];
+  const [fromPick, setFrom] = useState<string | null>(null);
+  const from = fromPick && senders.some((x) => x.id === fromPick) ? fromPick : (mailboxes?.sender ?? undefined);
   const [name, setName] = useState("");
   const [to, setTo] = useState("");
   const [subject, setSubject] = useState("");
@@ -96,7 +126,7 @@ function NewMessage({ open, onOpenChange, businessId, onSent }: { open: boolean;
       open={open}
       onOpenChange={onOpenChange}
       title="New message"
-      description={channel === "email" ? "Sent from your business name. Replies land in this inbox." : "A new WhatsApp chat has to start with a template Meta approved."}
+      description={channel === "email" ? "Sent with your business name. Replies land in this inbox." : "A new WhatsApp chat has to start with a template Meta approved."}
       footer={
         <GlassButton
           variant="primary"
@@ -106,7 +136,7 @@ function NewMessage({ open, onOpenChange, businessId, onSent }: { open: boolean;
           onClick={() =>
             s.go(
               channel === "email"
-                ? { businessId, channel, to: { name: name.trim() || undefined, email: to.trim() }, subject: subject.trim() || undefined, body: body.trim() }
+                ? { businessId, channel, to: { name: name.trim() || undefined, email: to.trim() }, subject: subject.trim() || undefined, body: body.trim(), from: senders.length > 1 ? from : undefined }
                 : { businessId, channel, to: { name: name.trim() || undefined, phone: to }, template: toTemplate(tpl), optIn },
             )
           }
@@ -133,6 +163,22 @@ function NewMessage({ open, onOpenChange, businessId, onSent }: { open: boolean;
         </div>
         {channel === "email" ? (
           <>
+            {senders.length > 1 && (
+              <label className="block">
+                <span className="k1-label mb-1.5 block">From</span>
+                <select
+                  value={from}
+                  onChange={(e) => setFrom(e.target.value)}
+                  className="h-9 w-full rounded-[10px] bg-white/[0.05] px-3 text-13 text-ink outline-none shadow-[inset_0_0_0_1px_rgb(var(--k1-fg)/0.08)] focus:shadow-[inset_0_0_0_1px_var(--k1-accent)]"
+                >
+                  {senders.map((x) => (
+                    <option key={x.id} value={x.id} className="bg-canvas-2 text-ink">
+                      {x.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
             <TextField label="Subject" value={subject} maxLength={200} onChange={(e) => setSubject(e.target.value)} />
             <TextArea label="Message" rows={6} maxLength={4096} value={body} onChange={(e) => setBody(e.target.value)} />
           </>
@@ -158,6 +204,7 @@ function Tick({ m }: { m: LiveMessage }) {
 }
 
 function Thread({ c, businessId, onBack }: { c: LiveConversation; businessId: string; onBack?: () => void }) {
+  const canReply = usePerms().can("inbox", "edit");
   const messages = useMessages(c.id);
   const [text, setText] = useState("");
   const [optIn, setOptIn] = useState(false);
@@ -208,7 +255,7 @@ function Thread({ c, businessId, onBack }: { c: LiveConversation; businessId: st
         ))}
         <div ref={end} />
       </div>
-      <form
+      {canReply && <form
         className="shrink-0 space-y-2 border-t border-white/[0.06] px-3 pt-2.5 pb-[max(10px,env(safe-area-inset-bottom))] md:max-lg:pb-28"
         onSubmit={(e) => (e.preventDefault(), canSend && submit())}
       >
@@ -243,27 +290,19 @@ function Thread({ c, businessId, onBack }: { c: LiveConversation; businessId: st
             </GlassButton>
           </>
         )}
-      </form>
+      </form>}
     </div>
   );
 }
 
 /* ───────────────────────── screen ───────────────────────── */
 
-function Shell({ children }: { children: React.ReactNode }) {
-  return (
-    <div className="grid h-full place-items-center p-6">
-      <div className="k1-surface max-w-md space-y-3 p-5 text-center">{children}</div>
-    </div>
-  );
-}
-
-export function LiveInbox() {
-  const config = useLiveConfig();
-  const session = useSession();
-  const { me, error } = useMe(Boolean(session));
-  const biz = me?.businesses[0] ?? null;
-  const conversations = useConversations(biz?.id ?? null);
+/** The live inbox for the signed-in brand: real email and WhatsApp conversations. */
+export function LiveInbox({ biz }: { biz: { id: string; name: string } }) {
+  const perms = usePerms();
+  const canWrite = perms.can("inbox", "edit");
+  const mailboxes = useMailboxes(biz.id, perms.has("mailboxes"));
+  const conversations = useConversations(biz.id);
   const wide = useMediaQuery("(min-width: 768px)", true);
   const setImmersive = useUI((s) => s.setImmersive);
   const [picked, setPicked] = useState<string | null>(null);
@@ -278,50 +317,25 @@ export function LiveInbox() {
     return () => setImmersive(false);
   }, [wide, active, setImmersive]);
 
-  const demoLink = (
-    <Link href="/app/inbox" className="text-12 text-accent-text hover:underline">
-      Back to the demo inbox
-    </Link>
-  );
-  if (config === null || (config.live && (session === undefined || (session && !me && !error)))) return <Shell><p className="text-13 text-ink-3">Loading…</p></Shell>;
-  if (!config.live)
-    return (
-      <Shell>
-        <p className="k1-serif text-24 text-ink">Live inbox isn’t connected yet</p>
-        <p className="text-13 text-ink-2">The server still needs its database. Until then the app runs on demo data.</p>
-        {demoLink}
-      </Shell>
-    );
-  if (!session || !biz)
-    return (
-      <Shell>
-        <p className="k1-serif text-24 text-ink">{session ? "Set up your business" : "Sign in to use the live inbox"}</p>
-        <p className="text-13 text-ink-2">{error ?? "It takes a minute in Settings → Live messaging."}</p>
-        <Link href="/app/settings" className="inline-block"><GlassButton variant="primary" size="md">Open Settings</GlassButton></Link>
-        <div>{demoLink}</div>
-      </Shell>
-    );
-
   return (
     <div className="flex h-full min-h-0">
       <section className={cn("flex h-full min-h-0 w-full shrink-0 flex-col md:w-[300px] md:border-r md:border-white/[0.06]", active && "max-md:hidden")} aria-label="Conversations">
         <div className="shrink-0 space-y-2.5 px-3 pt-[max(14px,env(safe-area-inset-top))] pb-2.5 lg:pt-3.5">
           <div className="flex items-baseline justify-between gap-2 px-1">
             <h1 className="k1-serif text-32 leading-none text-ink">Inbox</h1>
-            <span className="k1-label flex items-center gap-1.5"><span className="size-1.5 rounded-full bg-success" aria-hidden />Live · {biz.name}</span>
+            <span className="k1-label flex items-center gap-1.5"><span className="size-1.5 rounded-full bg-success" aria-hidden />{biz.name}</span>
           </div>
           <div className="flex items-center gap-2">
             <Segmented size="sm" fullWidth ariaLabel="Channel" value={filter} onChange={setFilter} options={[{ value: "all", label: "All" }, { value: "email", label: "Email" }, { value: "whatsapp", label: "WhatsApp" }]} />
-            <GlassButton variant="icon" size="sm" aria-label="New message" onClick={() => setCompose(true)}><Plus /></GlassButton>
+            {canWrite && <GlassButton variant="icon" size="sm" aria-label="New message" onClick={() => setCompose(true)}><Plus /></GlassButton>}
           </div>
-          <div className="px-1">{demoLink}</div>
         </div>
         <ul className="k1-scroll min-h-0 flex-1 overflow-y-auto px-2 pb-3 max-lg:pb-36" aria-label="Conversations">
           {conversations === null && <li className="px-3 py-8 text-center text-12 text-ink-3">Loading…</li>}
           {conversations && list.length === 0 && (
             <li className="space-y-2 px-3 py-8 text-center">
               <p className="text-12 text-ink-3">No messages yet. When customers write, they show up here.</p>
-              <GlassButton size="sm" onClick={() => setCompose(true)} leading={<Plus />}>New message</GlassButton>
+              {canWrite && <GlassButton size="sm" onClick={() => setCompose(true)} leading={<Plus />}>New message</GlassButton>}
             </li>
           )}
           {list.map((c) => (
@@ -359,7 +373,7 @@ export function LiveInbox() {
           <p className="k1-serif text-24 text-ink-3">Pick a conversation.</p>
         </div>
       )}
-      <NewMessage open={compose} onOpenChange={setCompose} businessId={biz.id} onSent={setPicked} />
+      <NewMessage open={compose} onOpenChange={setCompose} businessId={biz.id} onSent={setPicked} mailboxes={mailboxes} />
     </div>
   );
 }

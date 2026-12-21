@@ -9,7 +9,7 @@ const pkg = JSON.parse(readFileSync("package.json", "utf8"));
 const dep = (n) => pkg.dependencies[n] ?? pkg.devDependencies[n];
 
 rmSync(out, { recursive: true, force: true });
-for (const f of ["lib/ai/spec.ts", "lib/ai/gemini.ts", "lib/base.ts", "lib/features.ts"]) {
+for (const f of ["lib/ai/spec.ts", "lib/ai/gemini.ts", "lib/base.ts", "lib/features.ts", "lib/plans.ts", "lib/ua.ts"]) {
   mkdirSync(`${out}/${f.split("/").slice(0, -1).join("/")}`, { recursive: true });
   cpSync(f, `${out}/${f}`);
 }
@@ -43,8 +43,8 @@ const files = {
       name: "krasis-one-agent",
       private: true,
       scripts: { build: "next build", start: "next start" },
-      dependencies: Object.fromEntries(["next", "react", "react-dom", "@anthropic-ai/sdk", "@vercel/oidc", "zod", "@supabase/supabase-js", "resend", "server-only", "postgres"].map((n) => [n, dep(n)])),
-      devDependencies: Object.fromEntries(["typescript", "@types/node", "@types/react"].map((n) => [n, dep(n)])),
+      dependencies: Object.fromEntries(["next", "react", "react-dom", "@anthropic-ai/sdk", "@vercel/oidc", "zod", "@supabase/supabase-js", "resend", "server-only", "postgres", "nodemailer", "imapflow", "mailparser"].map((n) => [n, dep(n)])),
+      devDependencies: Object.fromEntries(["typescript", "@types/node", "@types/react", "@types/nodemailer", "@types/mailparser"].map((n) => [n, dep(n)])),
     },
     null,
     2,
@@ -60,9 +60,13 @@ const files = {
     2,
   ),
   "app/layout.tsx": `export default function Root({ children }: { children: React.ReactNode }) {\n  return (\n    <html lang="en">\n      <body>{children}</body>\n    </html>\n  );\n}\n`,
-  // If Supabase's Site URL points here, a sign-in link lands on this page: pass the one-time
-  // code on to the app (format-checked, fixed destination, nothing else is forwarded).
-  "app/page.tsx": `import { redirect } from "next/navigation";\n\nconst APP = "https://meraki3599.github.io/krasis-one/app/settings";\n\nexport default async function Page({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {\n  const { code } = await searchParams;\n  if (typeof code === "string" && /^[A-Za-z0-9-]{10,200}$/.test(code)) redirect(\`\${APP}?code=\${code}\`);\n  return <p>Krasis One API. The app lives at https://meraki3599.github.io/krasis-one/</p>;\n}\n`,
+  "app/page.tsx": `export default function Page() {\n  return <p>Krasis One API. The app lives at https://krasis-one-agent.vercel.app/</p>;\n}\n`,
+  // Daily run of the "quiet customers" automations. The route checks Authorization: Bearer CRON_SECRET.
+  "vercel.json": JSON.stringify(
+    { $schema: "https://openapi.vercel.sh/vercel.json", schedules: { "automations-daily": { schedule: "37 4 * * *", path: "/api/cron/automations", requestMethod: "GET" } } },
+    null,
+    2,
+  ),
 };
 for (const [f, body] of Object.entries(files)) writeFileSync(`${out}/${f}`, body);
 console.log(`wrote ${out}/`);

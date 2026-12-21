@@ -1,0 +1,165 @@
+// End-to-end check of invite-only sign-in and the admin API, against a running server and a
+// THROWAWAY Supabase (e.g. `supabase start` locally). It creates and deletes accounts, so
+// never point it at the live project.
+//
+//   API=http://localhost:3312 SUPABASE_URL=… SUPABASE_ANON_KEY=… ADMIN_SETUP_CODE=… node scripts/e2e-auth.mjs
+import { createHmac, randomBytes } from "node:crypto";
+import { createClient } from "@supabase/supabase-js";
+
+const { API, SUPABASE_URL, SUPABASE_ANON_KEY, ADMIN_SETUP_CODE } = process.env;
+if (!API || !SUPABASE_URL || !SUPABASE_ANON_KEY || !ADMIN_SETUP_CODE) throw new Error("set API, SUPABASE_URL, SUPABASE_ANON_KEY, ADMIN_SETUP_CODE");
+if (/supabase\.co/.test(SUPABASE_URL)) throw new Error("refusing to run against a hosted Supabase project");
+
+let failed = 0;
+const ok = (cond, what) => {
+  console.log(`${cond ? "PASS" : "FAIL"}  ${what}`);
+  if (!cond) failed++;
+};
+const call = async (path, { token, body, method } = {}) => {
+  const r = await fetch(`${API}${path}`, {
+    method: method ?? (body === undefined ? "GET" : "POST"),
+    headers: { ...(token ? { authorization: `Bearer ${token}` } : {}), ...(body === undefined ? {} : { "content-type": "application/json" }) },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  const out = { status: r.status, data: await r.json().catch(() => ({})) };
+  // These checks aren't about the terms: accept them as soon as a session appears
+  // (e2e-team.mjs tests the acceptance gate itself).
+  const tok = out.data?.session?.access_token;
+  if (tok && (path === "/api/auth/sign-in" || path === "/api/auth/password"))
+    await fetch(`${API}/api/auth/accept`, { method: "POST", headers: { authorization: `Bearer ${tok}`, "content-type": "application/json" }, body: JSON.stringify({ terms: LEGAL, privacy: LEGAL }) });
+  return out;
+};
+const LEGAL = "2026-12-21";
+const totp = (secret, t = Date.now()) => {
+  const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+  let bits = "";
+  for (const c of secret.replace(/=+$/, "")) bits += alphabet.indexOf(c).toString(2).padStart(5, "0");
+  const key = Buffer.from(bits.match(/.{8}/g).map((b) => parseInt(b, 2)));
+  const ctr = Buffer.alloc(8);
+  ctr.writeBigUInt64BE(BigInt(Math.floor(t / 30000)));
+  const h = createHmac("sha1", key).update(ctr).digest();
+  const o = h[h.length - 1] & 15;
+  return String((h.readUInt32BE(o) & 0x7fffffff) % 1e6).padStart(6, "0");
+};
+const sb = () => createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
+const pw = () => `Tide-${randomBytes(9).toString("base64url")}-lamp`;
+
+// 1. First admin
+const adminPw = pw();
+let r = await call("/api/admin/setup", { body: { code: "wrong-code-wrong-code-wrong", username: "krasis-admin", password: adminPw } });
+ok(r.status === 403, "setup refuses a wrong code");
+r = await call("/api/admin/setup", { body: { code: ADMIN_SETUP_CODE, username: "krasis-admin", password: "password12345" } });
+ok(r.status === 422, "setup refuses a weak password");
+r = await call("/api/admin/setup", { body: { code: ADMIN_SETUP_CODE, username: "krasis-admin", password: adminPw } });
+ok(r.status === 201, "setup creates the first admin");
+r = await call("/api/admin/setup", { body: { code: ADMIN_SETUP_CODE, username: "second-admin", password: pw() } });
+ok(r.status === 409, "setup can't run again");
+
+// 2. Admin signs in, but must pass two-step verification before any admin action
+r = await call("/api/auth/sign-in", { body: { username: "krasis-admin", password: adminPw } });
+ok(r.status === 200 && r.data.isAdmin && !r.data.mustChangePassword, "admin signs in");
+const admin = sb();
+await admin.auth.setSession(r.data.session);
+let token = r.data.session.access_token;
+r = await call("/api/admin/overview", { token });
+ok(r.status === 403 && r.data.error === "needs_2fa", "admin API needs two-step verification");
+const enr = await admin.auth.mfa.enroll({ factorType: "totp", friendlyName: "test" });
+ok(!enr.error, "authenticator app enrolment starts");
+const v = await admin.auth.mfa.challengeAndVerify({ factorId: enr.data.id, code: totp(enr.data.totp.secret) });
+ok(!v.error, "authenticator code accepted");
+token = (await admin.auth.getSession()).data.session.access_token;
+r = await call("/api/admin/overview", { token });
+ok(r.status === 200 && Array.isArray(r.data.accounts), "admin overview opens after two-step");
+ok(r.data.checks?.signupsOff === true, "Supabase sign-ups are off");
+
+// 3. Register a client (not yet active)
+const oneTime = pw();
+r = await call("/api/admin/accounts", { token, body: { username: "meher", password: oneTime, newBusiness: { name: "Meher Interiors", city: "Pune" }, displayName: "Meher" } });
+ok(r.status === 201, "admin registers a client with a new brand");
+const clientId = r.data.userId;
+r = await call("/api/admin/accounts", { token, body: { username: "meher", password: pw(), businessId: r.data.businessId } });
+ok(r.status === 409, "duplicate username refused");
+r = await call("/api/auth/sign-in", { body: { username: "meher", password: oneTime } });
+ok(r.status === 401, "inactive account can't sign in (same answer as a wrong password)");
+r = await call("/api/admin/accounts/update", { token, body: { action: "activate", userId: clientId } });
+ok(r.status === 200, "admin activates the account");
+
+// 4. First sign-in: one-time password works, but nothing opens until a new password is set
+r = await call("/api/auth/sign-in", { body: { username: "Meher ", password: oneTime } });
+ok(r.status === 200 && r.data.mustChangePassword === true && !r.data.isAdmin, "client signs in with the one-time password (username trimmed, any case)");
+let ctok = r.data.session.access_token;
+const client = sb();
+await client.auth.setSession(r.data.session);
+r = await call("/api/me", { token: ctok });
+ok(r.status === 403 && r.data.error === "set_password", "server API blocked until the password is changed");
+let rows = await client.from("businesses").select("id");
+ok(!rows.error && rows.data.length === 0, "database shows nothing until the password is changed");
+r = await call("/api/auth/password", { token: ctok, body: { next: "meher-interiors-2027" } });
+ok(r.status === 422, "new password containing the username is refused");
+r = await call("/api/auth/password", { token: ctok, body: { next: "short" } });
+ok(r.status === 422, "short password refused");
+const own = pw();
+r = await call("/api/auth/password", { token: ctok, body: { next: own } });
+ok(r.status === 200 && r.data.session, "client sets their own password");
+r = await call("/api/me", { token: ctok });
+ok(r.status === 401, "the session from the one-time password is ended");
+await client.auth.setSession(r.data?.session ?? (await call("/api/auth/sign-in", { body: { username: "meher", password: own } })).data.session);
+ctok = (await client.auth.getSession()).data.session.access_token;
+r = await call("/api/me", { token: ctok });
+ok(r.status === 200 && r.data.businesses?.[0]?.name === "Meher Interiors", "client sees their own brand");
+rows = await client.from("businesses").select("name");
+ok(rows.data?.length === 1 && rows.data[0].name === "Meher Interiors", "database shows only the client's brand");
+r = await call("/api/auth/sign-in", { body: { username: "meher", password: oneTime } });
+ok(r.status === 401, "the one-time password no longer works");
+r = await call("/api/admin/overview", { token: ctok });
+ok(r.status === 403, "a client can't open the admin API");
+r = await call("/api/auth/password", { token: ctok, body: { next: pw() } });
+ok(r.status === 422 && r.data.error === "need_current", "changing again needs the current password");
+
+// 5. No way round the server
+const su = await sb().auth.signUp({ email: `x${Date.now()}@example.com`, password: pw() });
+ok(Boolean(su.error), "Supabase sign-up is refused");
+const direct = await sb().auth.signInWithPassword({ email: "meher@accounts.invalid", password: own });
+ok(Boolean(direct.error), "guessing the hidden sign-in address directly fails");
+r = await call("/api/me", { body: { name: "Sneaky Cafe" }, token: ctok });
+ok(r.status === 403, "clients can't create brands");
+
+// 6. Lockout
+for (let i = 0; i < 5; i++) r = await call("/api/auth/sign-in", { body: { username: "meher", password: `wrong-${i}-password` } });
+ok(r.status === 429 && r.data.error === "locked", "5 wrong passwords lock the username");
+r = await call("/api/auth/sign-in", { body: { username: "meher", password: own } });
+ok(r.status === 429, "even the right password waits out the lock");
+for (let i = 0; i < 5; i++) r = await call("/api/auth/sign-in", { body: { username: "nobody-here", password: `wrong-${i}-password` } });
+ok(r.status === 429, "unknown usernames lock the same way (doesn't reveal which exist)");
+r = await call("/api/admin/accounts/update", { token, body: { action: "unlock", userId: clientId } });
+r = await call("/api/auth/sign-in", { body: { username: "meher", password: own } });
+ok(r.status === 200, "admin unlock lets the client back in");
+
+// 7. Disable, reset, delete
+r = await call("/api/admin/accounts/update", { token, body: { action: "disable", userId: clientId } });
+ok(r.status === 200, "admin disables the account");
+r = await call("/api/me", { token: ctok });
+ok(r.status === 401 || r.status === 403, "a disabled account's session stops working");
+rows = await client.from("businesses").select("name");
+ok((rows.data?.length ?? 0) === 0, "a disabled account sees no data");
+r = await call("/api/auth/sign-in", { body: { username: "meher", password: own } });
+ok(r.status === 401, "a disabled account can't sign in");
+const reset = pw();
+r = await call("/api/admin/accounts/update", { token, body: { action: "activate", userId: clientId } });
+r = await call("/api/admin/accounts/update", { token, body: { action: "reset_password", userId: clientId, password: reset } });
+ok(r.status === 200, "admin sets a new one-time password");
+r = await call("/api/auth/sign-in", { body: { username: "meher", password: reset } });
+ok(r.status === 200 && r.data.mustChangePassword, "after a reset the client must choose a new password again");
+r = await call("/api/admin/accounts/update", { token, body: { action: "edit", userId: clientId, displayName: "Meher S.", username: "meher-interiors" } });
+ok(r.status === 200, "admin edits name and username");
+r = await call("/api/auth/sign-in", { body: { username: "meher-interiors", password: reset } });
+ok(r.status === 200, "the renamed username signs in");
+r = await call("/api/admin/accounts/update", { token, body: { action: "delete", userId: clientId, confirm: "nope" } });
+ok(r.status === 422, "delete needs the username typed");
+r = await call("/api/admin/accounts/update", { token, body: { action: "delete", userId: clientId, confirm: "meher-interiors" } });
+ok(r.status === 200, "admin deletes the account");
+r = await call("/api/admin/accounts/update", { token, body: { action: "disable", userId: (await admin.auth.getUser()).data.user.id } });
+ok(r.status === 422 || r.status === 403, "admin can't switch off their own account");
+
+console.log(failed ? `\n${failed} check(s) FAILED` : "\nall checks passed");
+process.exit(failed ? 1 : 0);

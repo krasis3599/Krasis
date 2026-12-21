@@ -145,8 +145,8 @@ describe("app API", () => {
   });
 
   it("only allows the app's own origins", async () => {
-    const ok = await handle(me)(new Request("https://x/api/me", { headers: { origin: "https://meraki3599.github.io" } }));
-    expect(ok.headers.get("access-control-allow-origin")).toBe("https://meraki3599.github.io");
+    const ok = await handle(me)(new Request("https://x/api/me", { headers: { origin: "http://localhost:3000" } }));
+    expect(ok.headers.get("access-control-allow-origin")).toBe("http://localhost:3000");
     const evil = await handle(me)(new Request("https://x/api/me", { headers: { origin: "https://evil.example" } }));
     expect(evil.headers.get("access-control-allow-origin")).toBeNull();
   });
@@ -181,7 +181,8 @@ describe("setup helpers", () => {
 
   it("embedded schema matches the migration file", async () => {
     const { readFileSync } = await import("node:fs");
-    const { SCHEMA_SQL } = await import("./schema");
-    expect(SCHEMA_SQL).toBe(readFileSync("supabase/migrations/0001_messaging.sql", "utf8"));
+    const { MIGRATIONS } = await import("./schema");
+    expect(MIGRATIONS.map((m) => m.name)).toEqual(["0001_messaging.sql", "0002_accounts.sql", "0003_automations.sql", "0004_team.sql", "0005_mailboxes.sql"]);
+    for (const m of MIGRATIONS) expect(m.sql).toBe(readFileSync(`supabase/migrations/${m.name}`, "utf8"));
   });
 });

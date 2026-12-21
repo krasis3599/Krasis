@@ -1,15 +1,17 @@
 import "server-only";
 import { randomBytes } from "node:crypto";
 import { z } from "zod";
-import { audit, rateLimit, requireMember, requireUser } from "./auth";
+import { audit, rateLimit, requireArea, requireFeature, requireOwner, requireUser } from "./auth";
 import { check, db } from "./db";
 import { env, ready } from "./env";
 import { ensureSchema } from "./migrate";
 import { HttpError, json, parseJson, readBody } from "./http";
 import { normalizeEmail, normalizePhone, parseAddress, safeLine } from "./phone";
-import { receivedEmailText, sendEmail, verifyEmailWebhook } from "./email";
-import { lookupNumber, parseWebhook, safeEqual, sendTemplate, sendText, verifyMetaSignature } from "./whatsapp";
-import { addMessage, applyStatus, conversationFor, getContact, getConversation, markFailed, markSent, setOptIn, upsertContact, type Contact, type Conversation } from "./store";
+import { receivedEmailText, verifyEmailWebhook } from "./email";
+import { parseWebhook, safeEqual, verifyMetaSignature } from "./whatsapp";
+import { deliverEmail, deliverWhatsApp, whatsappNumber } from "./deliver";
+import { onInbound } from "./automations";
+import { addMessage, applyStatus, conversationFor, getContact, getConversation, isStop, setOptIn, setStopped, upsertContact, type Contact, type Conversation } from "./store";
 
 const uuid = z.uuid();
 const WINDOW_MS = 24 * 3600_000;
@@ -58,45 +60,41 @@ export async function me(req: Request) {
 }
 
 /* ── POST /api/me: create the signed-in owner's business ─────────────────────────── */
-const createBusiness = z.object({ name: z.string().trim().min(1).max(120) });
-export async function createMyBusiness(req: Request) {
-  const user = await requireUser(req);
-  await rateLimit(`biz:${user.id}`, 5, 3600);
-  const { name } = createBusiness.parse(parseJson(await readBody(req, 4096)));
-  const owned = (await db().from("members").select("business_id", { count: "exact", head: true }).eq("user_id", user.id).eq("role", "owner")).count ?? 0;
-  if (owned >= 3) throw new HttpError(409, "limit", "You already have the most businesses allowed on one login.");
-  const biz = check(await db().from("businesses").insert({ name: safeLine(name, 120) }).select("id, name").single(), "business") as { id: string; name: string };
-  check(await db().from("members").insert({ business_id: biz.id, user_id: user.id, role: "owner" }), "membership");
-  await audit(biz.id, user.id, "business_created");
-  return json(req, { business: biz }, 201);
+export async function createMyBusiness(req: Request): Promise<Response> {
+  await requireUser(req);
+  // Invite-only: brands are created by Krasis in the admin panel.
+  throw new HttpError(403, "invite_only", "Brands are set up by Krasis.");
 }
 
-/* ── POST /api/channels: owner connects WhatsApp / sets email ────────────────────── */
-const channelBody = z.discriminatedUnion("kind", [
-  z.object({ businessId: uuid, kind: z.literal("whatsapp"), phoneNumberId: z.string().regex(/^[0-9]{5,30}$/) }),
-  z.object({ businessId: uuid, kind: z.literal("email"), replyTo: z.string().max(254).optional() }),
-]);
+/* ── POST /api/channels: the brand switches email on or off ────────────────────────
+   WhatsApp numbers are connected by Krasis in the admin panel (/api/admin/channels):
+   the number has to be added to Krasis's WhatsApp Business account first, so a brand
+   can't do it alone. */
+const channelBody = z.object({ businessId: uuid, kind: z.literal("email"), on: z.boolean().default(true), replyTo: z.string().max(254).optional() });
+
+/** Switch on a brand's email, giving it its own unguessable receiving address. */
+export async function switchOnEmail(businessId: string, replyTo: string | null): Promise<string | null> {
+  if (!ready.email()) throw new HttpError(503, "email_off", "Email isn't set up on the server yet.");
+  const existing = check(await db().from("channels").select("email_inbound").eq("business_id", businessId).eq("kind", "email").maybeSingle(), "channel") as { email_inbound: string | null } | null;
+  const inbound = existing?.email_inbound ?? (ready.emailInbound() ? `inbox-${randomBytes(6).toString("hex")}@${env().EMAIL_INBOUND_DOMAIN}` : null);
+  check(await db().from("channels").upsert({ business_id: businessId, kind: "email", email_reply_to: replyTo, email_inbound: inbound, active: true, updated_at: new Date().toISOString() }), "channel");
+  return inbound;
+}
+
 export async function setChannel(req: Request) {
   const user = await requireUser(req);
   await rateLimit(`chan:${user.id}`, 20, 3600);
   const b = channelBody.parse(parseJson(await readBody(req, 4096)));
-  await requireMember(user.id, b.businessId, "owner");
-  if (b.kind === "whatsapp") {
-    // Only numbers the server's WhatsApp token can really send from are accepted.
-    const n = await lookupNumber(b.phoneNumberId);
-    const res = await db().from("channels").upsert({ business_id: b.businessId, kind: "whatsapp", whatsapp_phone_number_id: b.phoneNumberId, display_phone: safeLine(n.display, 40), active: true, updated_at: new Date().toISOString() });
-    if (res.error?.code === "23505") throw new HttpError(409, "taken", "That WhatsApp number is already connected to another business.");
-    check(res, "channel");
-    await audit(b.businessId, user.id, "whatsapp_connected", { display: n.display });
-    return json(req, { ok: true, display: n.display, name: n.name });
+  const owner = await requireOwner(user.id, b.businessId);
+  if (b.on) requireFeature(owner, "email");
+  if (!b.on) {
+    check(await db().from("channels").update({ active: false, updated_at: new Date().toISOString() }).eq("business_id", b.businessId).eq("kind", "email"), "channel");
+    await audit(b.businessId, user.id, "email_switched_off");
+    return json(req, { ok: true });
   }
-  if (!ready.email()) throw new HttpError(503, "email_off", "Email isn't set up on the server yet.");
   const replyTo = b.replyTo ? normalizeEmail(b.replyTo) : null;
   if (b.replyTo && !replyTo) throw new HttpError(422, "bad_email", "That reply-to address doesn't look right.");
-  const existing = check(await db().from("channels").select("email_inbound").eq("business_id", b.businessId).eq("kind", "email").maybeSingle(), "channel") as { email_inbound: string | null } | null;
-  // Each business gets its own unguessable receiving address, so replies come back to its inbox.
-  const inbound = existing?.email_inbound ?? (ready.emailInbound() ? `inbox-${randomBytes(6).toString("hex")}@${env().EMAIL_INBOUND_DOMAIN}` : null);
-  check(await db().from("channels").upsert({ business_id: b.businessId, kind: "email", email_reply_to: replyTo, email_inbound: inbound, active: true, updated_at: new Date().toISOString() }), "channel");
+  const inbound = await switchOnEmail(b.businessId, replyTo);
   await audit(b.businessId, user.id, "email_configured");
   return json(req, { ok: true, inbound });
 }
@@ -114,6 +112,7 @@ const sendBody = z
     body: z.string().trim().max(4096).default(""),
     template: z.object({ name: z.string().regex(/^[a-z0-9_]{1,120}$/), language: z.string().regex(/^[a-z]{2,3}(_[A-Z]{2})?$/), params: z.array(z.string().trim().min(1).max(500)).max(10).default([]) }).optional(),
     optIn: z.boolean().optional(),
+    from: z.union([z.literal("builtin"), uuid]).optional(),
     attachment: z.object({ filename: z.string().regex(/^[\w ,.()-]{1,100}\.pdf$/i), content: z.string().max(2_800_000).regex(/^[A-Za-z0-9+/]+={0,2}$/) }).optional(),
   })
   .refine((b) => b.conversationId || b.contactId || b.to, "Say who to send to.");
@@ -122,7 +121,10 @@ export async function send(req: Request) {
   const user = await requireUser(req);
   await rateLimit(`send:${user.id}`, 30, 60);
   const b = sendBody.parse(parseJson(await readBody(req, 3_000_000)));
-  await requireMember(user.id, b.businessId);
+  const mem = await requireArea(user.id, b.businessId, "inbox", "edit");
+  // Email can go out from the built-in address or a linked mailbox; the sender checks which.
+  if (b.channel === "email" && !mem.features.includes("mailboxes")) requireFeature(mem, "email");
+  if (b.channel === "whatsapp") requireFeature(mem, "whatsapp");
   await rateLimit(`send-biz:${b.businessId}`, 500, 3600);
   const biz = check(await db().from("businesses").select("name").eq("id", b.businessId).single(), "business") as { name: string };
 
@@ -143,27 +145,14 @@ export async function send(req: Request) {
   }
 
   if (b.channel === "email") {
-    if (!contact.email) throw new HttpError(422, "no_email", "This customer has no email address.");
-    if (!b.body) throw new HttpError(422, "empty", "Write a message first.");
-    conv ??= await conversationFor(b.businessId, contact.id, "email", b.subject);
-    const subject = b.subject || (conv.subject ? (/^re:/i.test(conv.subject) ? conv.subject : `Re: ${conv.subject}`) : `A message from ${biz.name}`);
-    const chan = check(await db().from("channels").select("email_reply_to, email_inbound").eq("business_id", b.businessId).eq("kind", "email").maybeSingle(), "channel") as { email_reply_to: string | null; email_inbound: string | null } | null;
-    const msg = await addMessage({ businessId: b.businessId, conversationId: conv.id, channel: "email", direction: "out", body: b.body, subject, status: "queued", sentBy: user.id });
-    try {
-      const id = await sendEmail({ businessName: biz.name, businessId: b.businessId, to: contact.email, subject, text: b.body, replyTo: chan?.email_inbound ?? chan?.email_reply_to, attachment: b.attachment ?? null, idempotencyKey: b.requestId });
-      await markSent(msg!.id, id);
-    } catch (e) {
-      await markFailed(msg!.id, e instanceof HttpError ? e.code : "send_failed");
-      throw e;
-    }
-    await audit(b.businessId, user.id, "email_sent", { conversation: conv.id, attachment: Boolean(b.attachment) });
-    return json(req, { ok: true, conversationId: conv.id, messageId: msg!.id });
+    const r = await deliverEmail({ businessId: b.businessId, businessName: biz.name, contact, conv, subject: b.subject, body: b.body, sentBy: user.id, idempotencyKey: b.requestId, attachment: b.attachment ?? null, via: b.from });
+    await audit(b.businessId, user.id, "email_sent", { conversation: r.conversationId, attachment: Boolean(b.attachment) });
+    return json(req, { ok: true, ...r });
   }
 
   // WhatsApp
   if (!contact.phone) throw new HttpError(422, "no_phone", "This customer has no WhatsApp number.");
-  const chan = check(await db().from("channels").select("whatsapp_phone_number_id, active").eq("business_id", b.businessId).eq("kind", "whatsapp").maybeSingle(), "channel") as { whatsapp_phone_number_id: string | null; active: boolean } | null;
-  if (!chan?.whatsapp_phone_number_id || !chan.active) throw new HttpError(409, "whatsapp_not_connected", "Connect your WhatsApp number in Settings first.");
+  await whatsappNumber(b.businessId);
   conv ??= await conversationFor(b.businessId, contact.id, "whatsapp");
   const recentInbound = conv.last_inbound_at && Date.now() - new Date(conv.last_inbound_at).getTime() < WINDOW_MS;
   // WhatsApp's rules: you may reply freely for 24 hours after the customer writes; to start a
@@ -176,18 +165,9 @@ export async function send(req: Request) {
     }
     if (!b.template) throw new HttpError(409, "needs_template", "It's been over 24 hours since this customer wrote, so WhatsApp only allows an approved template.");
   }
-  const text = b.template ? `[Template: ${b.template.name}]${b.template.params.length ? ` ${b.template.params.join(" · ")}` : ""}` : b.body;
-  if (!text) throw new HttpError(422, "empty", "Write a message first.");
-  const msg = await addMessage({ businessId: b.businessId, conversationId: conv.id, channel: "whatsapp", direction: "out", body: text, template: b.template?.name ?? null, status: "queued", sentBy: user.id });
-  try {
-    const id = b.template ? await sendTemplate(chan.whatsapp_phone_number_id, contact.phone, b.template) : await sendText(chan.whatsapp_phone_number_id, contact.phone, b.body);
-    await markSent(msg!.id, id);
-  } catch (e) {
-    await markFailed(msg!.id, e instanceof HttpError ? e.code : "send_failed");
-    throw e;
-  }
-  await audit(b.businessId, user.id, "whatsapp_sent", { conversation: conv.id, template: b.template?.name ?? null });
-  return json(req, { ok: true, conversationId: conv.id, messageId: msg!.id });
+  const r = await deliverWhatsApp({ businessId: b.businessId, contact, conv, body: b.body, template: b.template ?? null, sentBy: user.id });
+  await audit(b.businessId, user.id, "whatsapp_sent", { conversation: r.conversationId, template: b.template?.name ?? null });
+  return json(req, { ok: true, ...r });
 }
 
 /* ── POST /api/messages/read: clear a conversation's unread count ────────────────── */
@@ -196,7 +176,7 @@ export async function markRead(req: Request) {
   const user = await requireUser(req);
   await rateLimit(`read:${user.id}`, 120, 60);
   const b = readBodySchema.parse(parseJson(await readBody(req, 2048)));
-  await requireMember(user.id, b.businessId);
+  await requireArea(user.id, b.businessId, "inbox", "view");
   check(await db().from("conversations").update({ unread: 0 }).eq("business_id", b.businessId).eq("id", b.conversationId), "conversation");
   return json(req, { ok: true });
 }
@@ -232,7 +212,14 @@ export async function whatsappEvent(req: Request) {
     if (!bid) continue; // a number no business has connected: ignore
     const contact = await upsertContact(bid, { phone: m.from, name: m.name ? safeLine(m.name, 120) : null });
     const conv = await conversationFor(bid, contact.id, "whatsapp");
-    await addMessage({ businessId: bid, conversationId: conv.id, channel: "whatsapp", direction: "in", body: m.text, providerId: m.id, status: "received", at: m.at });
+    const stored = await addMessage({ businessId: bid, conversationId: conv.id, channel: "whatsapp", direction: "in", body: m.text, providerId: m.id, status: "received", at: m.at });
+    if (!stored) continue; // a webhook retry we've already handled
+    if (isStop(m.text)) {
+      await setStopped(contact.id, "whatsapp");
+      await audit(bid, null, "whatsapp_stop", { contact: contact.id });
+      continue;
+    }
+    await onInbound(bid, contact, Boolean(contact.created));
   }
   for (const s of statuses) if (await ownerOf(s.phoneNumberId)) await applyStatus("whatsapp", s.id, s.status, s.error);
   return new Response("OK", { status: 200, headers: { "cache-control": "no-store" } });
@@ -258,7 +245,12 @@ export async function emailEvent(req: Request) {
     const content = await receivedEmailText(emailId);
     const subject = safeLine(content.subject || (typeof data.subject === "string" ? data.subject : ""), 300) || null;
     const conv = await conversationFor(chan.business_id, contact.id, "email", subject);
-    await addMessage({ businessId: chan.business_id, conversationId: conv.id, channel: "email", direction: "in", body: content.text, subject, providerId: emailId, status: "received" });
+    const stored = await addMessage({ businessId: chan.business_id, conversationId: conv.id, channel: "email", direction: "in", body: content.text, subject, providerId: emailId, status: "received" });
+    if (!stored) return new Response("OK", { status: 200 });
+    if (isStop(content.text) || isStop(subject ?? "")) {
+      await setStopped(contact.id, "email");
+      await audit(chan.business_id, null, "email_stop", { contact: contact.id });
+    } else await onInbound(chan.business_id, contact, Boolean(contact.created));
     return new Response("OK", { status: 200 });
   }
 

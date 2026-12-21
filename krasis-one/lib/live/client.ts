@@ -23,7 +23,7 @@ export type LiveConfig = {
 
 const OFF: LiveConfig = { live: false, supabaseUrl: null, supabaseAnonKey: null, server: { email: false, emailInbound: false, whatsapp: false } };
 let configPromise: Promise<LiveConfig> | null = null;
-let client: SupabaseClient | null = null;
+const clients = new Map<string, SupabaseClient>();
 
 export function loadConfig(): Promise<LiveConfig> {
   configPromise ??= (async () => {
@@ -40,15 +40,21 @@ export function loadConfig(): Promise<LiveConfig> {
   return configPromise;
 }
 
-export async function supabase(): Promise<SupabaseClient | null> {
-  if (client) return client;
+/**
+ * The browser's Supabase client. The app and the admin panel keep separate sessions
+ * (`storageKey`), so signing in to one never signs in the other. There are no sign-in links:
+ * sessions only come from the server's username + password check.
+ */
+export async function supabase(storageKey: "k1-auth" | "k1-admin-auth" = "k1-auth"): Promise<SupabaseClient | null> {
+  const have = clients.get(storageKey);
+  if (have) return have;
   const c = await loadConfig();
   if (!c.live || !c.supabaseUrl || !c.supabaseAnonKey) return null;
-  client = createClient(c.supabaseUrl, c.supabaseAnonKey, {
-    // PKCE: a sign-in link only works in the browser that asked for it.
-    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: "pkce", storageKey: "k1-auth" },
+  const made = createClient(c.supabaseUrl, c.supabaseAnonKey, {
+    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, flowType: "pkce", storageKey },
   });
-  return client;
+  clients.set(storageKey, made);
+  return made;
 }
 
 export class ApiError extends Error {
@@ -61,16 +67,21 @@ export class ApiError extends Error {
   }
 }
 
-/** Call the Krasis One server as the signed-in user. */
-export async function api<T>(path: string, body?: unknown): Promise<T> {
-  const sb = await supabase();
+/** Call the Krasis One server as the signed-in user (or, with `as: "k1-admin-auth"`, the admin). */
+export async function api<T>(path: string, body?: unknown, as: "k1-auth" | "k1-admin-auth" = "k1-auth"): Promise<T> {
+  const sb = await supabase(as);
   const token = sb ? (await sb.auth.getSession()).data.session?.access_token : undefined;
-  if (!token) throw new ApiError(401, "signed_out", "Sign in first (Settings → Live messaging).");
+  if (!token) throw new ApiError(401, "signed_out", "Sign in first.");
+  return call<T>(path, body, token);
+}
+
+/** Call the server with an explicit token, or none (sign-in). */
+export async function call<T>(path: string, body?: unknown, token?: string): Promise<T> {
   let r: Response;
   try {
     r = await fetch(`${API_BASE}${path}`, {
       method: body === undefined ? "GET" : "POST",
-      headers: { authorization: `Bearer ${token}`, ...(body === undefined ? {} : { "content-type": "application/json" }) },
+      headers: { ...(token ? { authorization: `Bearer ${token}` } : {}), ...(body === undefined ? {} : { "content-type": "application/json" }) },
       body: body === undefined ? undefined : JSON.stringify(body),
       cache: "no-store",
       credentials: "omit",

@@ -1,103 +1,183 @@
-# Krasis One server — live email + WhatsApp
+# Krasis One server — accounts, email, WhatsApp, automations
 
-The app on GitHub Pages stays a static site. Real messaging goes through one small server
-(Vercel project `krasis-one-agent`) and one database (Supabase). Until both are set up the
-app runs on demo data exactly as before; nothing breaks.
+The app, the admin panel, the legal pages and the server all live on one Vercel project,
+`krasis-one-agent` (https://krasis-one-agent.vercel.app), with one database (Supabase).
+GitHub Pages is no longer used (the repository is private).
 
 ```
-Browser (Pages) ──sign-in──▶ Supabase Auth
-      │  reads own rows (RLS) ◀── Supabase Postgres ◀── server writes (service role)
-      └─ POST /api/... with the user's token ──▶ Vercel server ──▶ Resend (email) / Meta (WhatsApp)
-Resend / Meta ──signed webhooks──▶ Vercel server ──▶ Supabase ──realtime──▶ Browser
+Krasis One app (/app)      ─┐  sign in with username + password (server only)
+Admin panel   (/admin)     ─┴─▶ /api on the same origin ──▶ Supabase (Auth + Postgres)
+Terms, privacy (/legal/…)       │                       ├─▶ Resend (built-in email) / Meta (WhatsApp)
+                                │                       └─▶ Gmail / Outlook / Titan (linked mailboxes)
+Resend / Meta ──signed webhooks──▶ /api/webhooks/* ──▶ Supabase ──realtime──▶ app
+Vercel schedule (daily) ──▶ /api/cron/automations (mailbox check + "quiet customers")
 ```
 
 ## Security model
-- **Secrets live only in Vercel env vars.** The browser gets the Supabase URL and the
-  *anon* key (public by design) from `GET /api/config`, plus the signed-in user's session.
-- **The database is read-only to browsers.** Every table has RLS; `authenticated` may only
-  `select` rows of businesses it is a member of; `anon` has no access at all. All writes go
-  through the server with the service role, after it checks the user's token and membership.
-  Proven by `supabase/rls.test.ts` (runs the real migration in PGlite).
-- **Webhooks are verified before anything is read**: Meta's `X-Hub-Signature-256`
-  (HMAC-SHA256 with the app secret, constant-time compare) and Resend's Svix signature.
-  Unsigned or forged calls get 401 and never touch the database.
-- **Every input is validated** (zod) with size caps; phone/email normalised; header
-  injection blocked; email HTML escaped.
-- **Abuse limits**: 30 sends/min per user, 500/hour per business, sign-in links rate-limited
-  by Supabase. Sends carry a request id, so a double tap or retry never sends twice.
-- **WhatsApp rules enforced server-side**: free replies only within 24 h of the customer's
-  last message; otherwise the owner must confirm opt-in (recorded with a timestamp) and use
-  a Meta-approved template.
-- **Errors never leak**: callers see a code and a plain message; logs carry no secrets or
-  message bodies. Responses are `no-store`, `nosniff`, `DENY`, `no-referrer`, CSP `default-src 'none'`.
-- **CORS** allows only the exact app origins in `ALLOWED_ORIGINS`.
-- Audit log of every send, channel change and opt-in.
+- **Invite only.** There is no sign-up anywhere and no Google/Apple sign-in. Krasis creates
+  each account in the admin panel and gives the client a username and a **one-time password**
+  (Krasis makes it up; the app never generates or shows one). The first sign-in forces the
+  client to choose their own password before anything else opens; until then the database
+  shows them nothing.
+- **Sign-in only through the server.** Usernames map to a hidden, keyed address
+  (HMAC with `AUTH_PEPPER`), so the Supabase sign-in endpoint can't be guessed or attacked
+  directly. Limits: 30 tries / 10 min per IP; per username, 5 wrong → locked 15 min,
+  10 → 1 h, 15+ → 24 h (unknown usernames are counted the same, so nobody can tell which
+  exist). Every answer takes the same time and says the same thing.
+- **Passwords:** 12–128 characters, not common, not a keyboard run, not containing the
+  username or brand, and checked against known leaked passwords (Have I Been Pwned,
+  k-anonymity — only the first 5 characters of a hash leave the server).
+- **Two-step codes (authenticator app):** optional for clients (Settings → Security),
+  **required for admins**. With two-step on, a password alone opens nothing: the server and
+  the database both demand the second step.
+- **Sessions:** signed out after 30 minutes idle (15 in the admin panel). "Sign out
+  everywhere" ends every session. App and admin panel keep separate sessions.
+- **Switching off / resetting** an account in the admin panel signs it out everywhere at once.
+- **The database is read-only to browsers.** Row-level security: a signed-in client can only
+  read rows of their own brand, only once their account is active and their own password is
+  set. All writes go through the server. Secrets live only in Vercel env vars.
+- **Webhooks are verified** (Meta `X-Hub-Signature-256`, Resend Svix signature) before
+  anything is read. Every input is validated with size caps. Errors never leak details.
+- Every admin action, sign-in problem, send and setting change is in the audit log
+  (admin panel → Activity).
+- **Passwords can be reset, never seen.** Supabase stores only a one-way hash, so nobody
+  (Krasis included) can read a password. The admin panel can give a new one-time password
+  (the person must change it at next sign-in), lock or unlock, sign out everywhere, remove
+  devices and show the sign-in history.
+- **Terms and privacy.** Everyone accepts the current Terms and Privacy Policy before anything
+  opens (version and time recorded). When `legal_versions` changes, everyone is asked again.
+  Public copies: `/legal/terms`, `/legal/privacy` (drafts for a lawyer to review).
+
+## Plans, staff and devices
+- **Plans:** each brand has a feature list (Email, WhatsApp, Automations, Your own mailboxes,
+  Staff accounts) chosen in the admin panel, with Starter / Pro / Full presets. Enforced on the
+  server and in the database; the app shows a "not in your plan" state.
+- **Staff:** one owner login per brand. The owner (Settings → Team) makes a single-use invite
+  code (expires in 1–7 days, can be cancelled; only a hash is stored) and chooses per area what
+  the person can do: None / View / Edit for Inbox, Customers, Automations; None / View for
+  Settings. Owners can pause, sign out or remove staff. Staff never get a feature the brand
+  doesn't have. The admin panel shows staff with the same controls.
+- **Devices:** an owner account can be signed in on at most **9** devices (`OWNER_DEVICE_LIMIT`
+  in `lib/plans.ts`); staff are unlimited. A tenth sign-in is refused with a clear message.
+  Owners see and remove devices in Settings; Krasis can too in the admin panel.
+
+## Linked mailboxes (a brand's own Gmail, Outlook, Titan Mail…)
+- The built-in Krasis One address (Resend) stays the default. With the "Your own mailboxes"
+  feature, an owner can link up to 5 mailboxes in Settings and send and receive through them.
+- **Outlook / Microsoft 365:** Microsoft sign-in (OAuth with PKCE). **Gmail:** Google sign-in,
+  same flow, but Google must verify the app before the public can use it (see below), so the
+  app shows a note recommending Outlook or Titan. **Titan Mail, Zoho, others:** address + password
+  (or app password); the server checks both the sending (SMTP) and receiving (IMAP) login before
+  saving. Server names that point at private networks or IP addresses are refused.
+- **Logins are encrypted** with AES-256-GCM (`MAILBOX_KEY`), each bound to its own mailbox row,
+  in a table browsers can't read. Unlinking deletes the login (and tells Google to revoke access).
+- **Sending:** replies go from the mailbox the customer wrote to; new emails and automations use
+  the brand's chosen default sender (built-in or a linked mailbox). The compose sheet has a From
+  picker.
+- **Receiving:** new mail is checked every minute while the inbox is open, from Settings → Check
+  now, and once a day by the schedule.
+
+## Automations (how they really run)
+- **Triggers:** a new customer, a customer message, or a customer quiet for N days
+  (checked daily by the Vercel schedule).
+- **Rules checked before every send (and again when you approve):** email switched on and
+  the customer hasn't said "stop"; WhatsApp: within 24 hours of the customer's last message
+  a normal reply is allowed, otherwise only with their WhatsApp permission **and** a
+  Meta-approved template.
+- **Ask first** (on by default): the message waits in Approvals until the owner taps Send.
+- Each automation sends to the same person at most once per cool-down period, and never twice
+  for the same event. Replying "stop" (or "बंद करो") turns messages off for that customer.
+- Every run is listed under Automations → What happened (sent, waiting, skipped + why).
+
+## What Arrth does once (dashboards — never paste keys or passwords into chat)
+
+### 1. Supabase (project `iupbqcvzhtcykbidhcba`)
+1. **SQL Editor** → run each file from `supabase/migrations/` in order, one at a time:
+   `0001_messaging.sql` (skip if the `messages` table already exists), then
+   `0002_accounts.sql`, `0003_automations.sql`, `0004_team.sql`, `0005_mailboxes.sql`.
+2. **Authentication → Sign In / Providers**: turn **off** "Allow new users to sign up".
+   Leave Email on. Turn off any Google/Apple/other providers.
+3. Same page → Email: **Minimum password length 12**.
+4. **Authentication → Multi-Factor**: make sure **TOTP (authenticator app)** is enabled.
+5. Nothing else: no sign-in links are used, so URL settings don't matter.
+
+### 2. Vercel env vars (project `krasis-one-agent` → Settings → Environment Variables)
+Already set: `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, and three
+random server-only secrets set by Claude (values never shown anywhere, nobody needs them):
+
+| Name | What |
+|---|---|
+| `AUTH_PEPPER` | key for usernames — **never change it** (every sign-in would stop working) |
+| `CRON_SECRET` | lets the daily schedule run |
+| `MAILBOX_KEY` | encrypts linked-mailbox logins — **never change it** while mailboxes are linked |
+
+**You add** (type: Sensitive):
+
+| Name | What |
+|---|---|
+| `ADMIN_SETUP_CODE` | a long code **you make up** (24+ characters). Used once to create your admin; delete it afterwards. |
+| `APP_URL` | `https://krasis-one-agent.vercel.app` (where people land after linking a mailbox) |
+
+Add when you set up email / WhatsApp / mailboxes (see `docs/BRAND-SETUP.md`):
+`RESEND_API_KEY`, `RESEND_WEBHOOK_SECRET`, `EMAIL_FROM`, `EMAIL_INBOUND_DOMAIN`,
+`WHATSAPP_TOKEN`, `WHATSAPP_APP_SECRET`, `WHATSAPP_VERIFY_TOKEN`,
+`MS_CLIENT_ID`, `MS_CLIENT_SECRET`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`. Then **Redeploy**.
+
+### 2b. Connect the repository to Vercel (once)
+Vercel builds the app from GitHub. Vercel → project `krasis-one-agent` → Settings → Git →
+Connect Git Repository → GitHub → install the Vercel app on the **krasis3599** account (only the
+`krasis-one` repository is enough) → pick `krasis3599/krasis-one`, branch `main`. Leave the
+root directory empty; framework Next.js. From then on every push to `main` deploys.
+
+### 3. Create the Krasis admin (once)
+1. Open `https://krasis-one-agent.vercel.app/admin`.
+2. Enter your `ADMIN_SETUP_CODE`, accept the terms, choose your admin username
+   (default `krasis`) and your own password.
+3. Sign in and scan the QR code with an authenticator app (Google Authenticator,
+   Microsoft Authenticator, 1Password or iPhone Passwords). Every admin sign-in needs a code.
+4. The setup code stops working as soon as an admin exists. You can delete it from Vercel.
+
+The same username and password also sign you in to the Krasis One app as the **Krasis**
+brand — one sign-in for both.
+
+### 4. Add a client
+Admin panel → **New account**: username, name, a one-time password **you** make up,
+the brand (new or existing), Activate now. Give the client the username and one-time
+password privately (in person or on a call — not in the same message as the link).
+They sign in at `https://krasis-one-agent.vercel.app` (phone/iPad: Share → Add to Home Screen;
+Mac/Windows: the desktop app) and must accept the terms and set their own password.
+Choose the brand's **features** (plan) before creating it; change them later under Brands.
+Forgot password? Admin panel → ⋯ → New one-time password. Lost phone (two-step)?
+⋯ → Reset two-step, only after you've confirmed it's really them.
 
 ## Endpoints
 | Route | Who | What |
 |---|---|---|
-| `GET /api/config` | anyone | public config (is live on, Supabase URL + anon key) |
-| `GET/POST /api/me` | signed in | account + businesses / create business (max 3) |
-| `POST /api/channels` | owner | switch on email (gets a private inbound address) or connect a WhatsApp number (checked with Meta) |
-| `POST /api/messages/send` | member | send email (optional PDF) or WhatsApp text/template |
-| `POST /api/messages/read` | member | clear unread |
-| `GET/POST /api/webhooks/whatsapp` | Meta (signed) | inbound messages + delivery/read receipts |
-| `POST /api/webhooks/email` | Resend (signed) | inbound email + delivery/bounce events |
+| `GET /api/config` | anyone | public config (Supabase URL + anon key) |
+| `POST /api/auth/sign-in` | anyone (rate limited) | username + password → session |
+| `GET /api/auth/me`, `POST /api/auth/password` | signed in | account; change password |
+| `GET /api/admin/state`, `POST /api/admin/setup` | anyone / setup code | first admin only |
+| `/api/admin/overview`, `accounts`, `accounts/update`, `brands`, `channels` | admin + code | the admin panel |
+| `POST /api/channels` | brand owner | switch email on/off (WhatsApp is connected by Krasis) |
+| `POST /api/messages/send`, `/read` | member | send email/WhatsApp, clear unread |
+| `/api/contacts`, `/contacts/prefs` | member | add customers, permissions |
+| `/api/automations`, `/delete`, `/decide` | owner | automations and approvals |
+| `GET /api/cron/automations` | Vercel schedule (`CRON_SECRET`) | daily mailbox check + quiet-customer run |
+| `POST /api/auth/accept`, `GET /api/auth/devices`, `/devices/remove` | signed in | terms; devices |
+| `/api/team`, `/team/invite`, `/team/invite/revoke`, `/team/update` | owner | staff and invite codes |
+| `POST /api/team/join` | invite code (rate limited) | staff create their login |
+| `/api/mailboxes`, `/connect`, `/callback`, `/imap`, `/remove`, `/sender`, `/sync` | owner (list/sync: inbox or settings access) | linked mailboxes |
+| `/api/webhooks/whatsapp`, `/api/webhooks/email` | Meta / Resend (signed) | inbound + receipts |
 
-## Setup (done once, in dashboards — never paste keys into chat or code)
-
-### 1. Supabase (database + sign-in)
-1. supabase.com → New project (region: Mumbai). Save the database password somewhere safe.
-2. SQL Editor → paste all of `supabase/migrations/0001_messaging.sql` → Run.
-3. Authentication → URL Configuration: Site URL `https://meraki3599.github.io/krasis-one/`,
-   add redirect URL `https://meraki3599.github.io/krasis-one/app/settings`.
-4. Project Settings → API: copy the **Project URL**, the **anon / publishable** key and the
-   **service_role / secret** key into Vercel (step 4).
-
-### 2. Resend (email)
-1. resend.com → Domains → add a sending domain you own (e.g. `mail.krasis.in`) and add the
-   DNS records it shows. Wait for "Verified".
-2. Set up receiving on a domain (e.g. `in.krasis.in`, MX record as shown).
-3. API Keys → create one with sending access → `RESEND_API_KEY`.
-4. Webhooks → add `https://krasis-one-agent.vercel.app/api/webhooks/email`, events:
-   `email.received`, `email.delivered`, `email.bounced`, `email.complained`, `email.failed`
-   → copy its signing secret → `RESEND_WEBHOOK_SECRET`.
-
-### 3. Meta (WhatsApp Cloud API)
-1. developers.facebook.com → Create app (Business) → add **WhatsApp**. A free test number
-   comes with it; add your own phone as a test recipient.
-2. Business settings → System users → create one, give it the app + WhatsApp account,
-   generate a **permanent token** with `whatsapp_business_messaging` and
-   `whatsapp_business_management` → `WHATSAPP_TOKEN`.
-3. App settings → Basic → **App secret** → `WHATSAPP_APP_SECRET`.
-4. Make up a long random string → `WHATSAPP_VERIFY_TOKEN`.
-5. WhatsApp → Configuration → Webhook: URL `https://krasis-one-agent.vercel.app/api/webhooks/whatsapp`,
-   verify token = the string above → Verify → subscribe to **messages**.
-6. WhatsApp → API setup → copy the **Phone number ID**; paste it in the app (Settings → Live messaging → WhatsApp).
-
-### 4. Vercel env vars (project `krasis-one-agent` → Settings → Environment Variables, Production)
-| Name | Example / source |
-|---|---|
-| `SUPABASE_URL` | `https://xxxx.supabase.co` |
-| `SUPABASE_ANON_KEY` | Supabase anon / publishable key |
-| `SUPABASE_SERVICE_ROLE_KEY` | Supabase service_role / secret key — **secret** |
-| `RESEND_API_KEY` | `re_…` — **secret** |
-| `RESEND_WEBHOOK_SECRET` | `whsec_…` — **secret** |
-| `EMAIL_FROM` | `hello@mail.krasis.in` |
-| `EMAIL_INBOUND_DOMAIN` | `in.krasis.in` |
-| `WHATSAPP_TOKEN` | permanent system-user token — **secret** |
-| `WHATSAPP_APP_SECRET` | **secret** |
-| `WHATSAPP_VERIFY_TOKEN` | your random string — **secret** |
-| `ALLOWED_ORIGINS` | optional; default allows the Pages site + localhost |
-
-Then redeploy the server (env vars apply to new deployments). `GET /api/config` shows
-`"live": true` once Supabase is in, and `server.email` / `server.whatsapp` once those are.
-
-## Deploying the server
-`node scripts/agent-bundle.mjs` writes a server-only copy to `deploy-agent/` (gitignored),
-which is uploaded to the Vercel project `krasis-one-agent`. Redeploy it after changing
-anything in `app/api/**/route.api.ts` or `lib/server/`.
+## Deploying
+Once the repository is connected (2b), every push to `main` builds the whole app (`pnpm build`:
+screens + `/api`) on `krasis-one-agent`; `vercel.json` holds the daily schedule. After changing a
+migration run `node scripts/gen-schema.mjs` first. Fallback without Git: `node scripts/agent-bundle.mjs`
+writes a server-only copy to `deploy-agent/` (gitignored) that can be uploaded on its own.
 
 ## Tests
-`pnpm test` runs `lib/server/server.test.ts` (signatures, auth, CORS, error hygiene, input
-cleaning) and `supabase/rls.test.ts` (row-level security on the real migration).
+- `pnpm test`: server hygiene, signatures, CORS, row-level security on the real migrations.
+- `scripts/e2e-auth.mjs`, `e2e-live.mjs`, `e2e-team.mjs`, `e2e-mailbox.mjs`: sign-in, admin,
+  two-step, channels, automations, terms, plans, staff, devices and linked mailboxes, run against
+  a **throwaway** local Supabase (`supabase start`) with stand-ins for Resend, Meta, Google and
+  Microsoft and a real local IMAP/SMTP server (GreenMail). They refuse to run against a hosted project.

@@ -1,6 +1,14 @@
-// Copies the database migration into lib/server/schema.ts so the server can create the
-// tables itself on first start. Run after changing supabase/migrations/0001_messaging.sql.
+// Copies the database migrations into lib/server/schema.ts so the server can set the database
+// up itself when it has a Postgres URL. Run after changing anything in supabase/migrations/.
+// Each migration names the table that shows it has already run.
 import { readFileSync, writeFileSync } from "node:fs";
-const sql = readFileSync("supabase/migrations/0001_messaging.sql", "utf8");
-writeFileSync("lib/server/schema.ts", `// Generated from supabase/migrations/0001_messaging.sql by scripts/gen-schema.mjs. Do not edit.\nexport const SCHEMA_SQL = ${JSON.stringify(sql)};\n`);
+const list = [
+  ["0001_messaging.sql", "public.businesses"],
+  ["0002_accounts.sql", "public.accounts"],
+  ["0003_automations.sql", "public.automations"],
+  ["0004_team.sql", "public.staff_invites"],
+  ["0005_mailboxes.sql", "public.mailboxes"],
+];
+const out = list.map(([file, marker]) => ({ name: file, marker, sql: readFileSync(`supabase/migrations/${file}`, "utf8") }));
+writeFileSync("lib/server/schema.ts", `// Generated from supabase/migrations/*.sql by scripts/gen-schema.mjs. Do not edit.\nexport const MIGRATIONS: { name: string; marker: string; sql: string }[] = ${JSON.stringify(out, null, 1)};\n`);
 console.log("wrote lib/server/schema.ts");

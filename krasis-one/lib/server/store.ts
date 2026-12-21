@@ -3,16 +3,16 @@ import { check, db } from "./db";
 import { HttpError } from "./http";
 
 export type Channel = "email" | "whatsapp";
-export type Contact = { id: string; business_id: string; name: string | null; email: string | null; phone: string | null; whatsapp_opt_in: boolean };
+export type Contact = { id: string; business_id: string; name: string | null; email: string | null; phone: string | null; whatsapp_opt_in: boolean; email_opt_out: boolean; created_at: string };
 export type Conversation = { id: string; business_id: string; contact_id: string; channel: Channel; subject: string | null; last_inbound_at: string | null };
 export type Message = { id: string; conversation_id: string; channel: Channel; direction: "in" | "out"; subject: string | null; body: string; status: string; created_at: string };
 
-const CONTACT = "id, business_id, name, email, phone, whatsapp_opt_in";
+const CONTACT = "id, business_id, name, email, phone, whatsapp_opt_in, email_opt_out, created_at";
 const CONVERSATION = "id, business_id, contact_id, channel, subject, last_inbound_at";
 const MESSAGE = "id, conversation_id, channel, direction, subject, body, status, created_at";
 
-/** Find a customer by email or phone within one business, or add them. */
-export async function upsertContact(businessId: string, c: { email?: string | null; phone?: string | null; name?: string | null }): Promise<Contact> {
+/** Find a customer by email or phone within one business, or add them (`created` says which). */
+export async function upsertContact(businessId: string, c: { email?: string | null; phone?: string | null; name?: string | null; createdBy?: string | null }): Promise<Contact & { created?: boolean }> {
   for (let attempt = 0; attempt < 2; attempt++) {
     let q = db().from("contacts").select(CONTACT).eq("business_id", businessId);
     q = c.phone ? q.eq("phone", c.phone) : q.ilike("email", c.email!.replace(/[%_\\]/g, "\\$&"));
@@ -24,9 +24,9 @@ export async function upsertContact(businessId: string, c: { email?: string | nu
       }
       return found;
     }
-    const ins = await db().from("contacts").insert({ business_id: businessId, email: c.email ?? null, phone: c.phone ?? null, name: c.name ?? null }).select(CONTACT).single();
+    const ins = await db().from("contacts").insert({ business_id: businessId, email: c.email ?? null, phone: c.phone ?? null, name: c.name ?? null, created_by: c.createdBy ?? null }).select(CONTACT).single();
     if (ins.error?.code === "23505") continue; // someone else added them a moment ago
-    return check(ins, "contact") as Contact;
+    return { ...(check(ins, "contact") as Contact), created: true };
   }
   throw new HttpError(409, "busy", "Please try again.");
 }
@@ -35,6 +35,17 @@ export async function getContact(businessId: string, id: string): Promise<Contac
   const c = check(await db().from("contacts").select(CONTACT).eq("business_id", businessId).eq("id", id).maybeSingle(), "contact") as Contact | null;
   if (!c) throw new HttpError(404, "not_found", "That customer isn't in this business.");
   return c;
+}
+
+/** "Stop" from a customer: no more automated email, and no WhatsApp until they agree again. */
+export async function setStopped(contactId: string, channel: Channel) {
+  const patch = channel === "email" ? { email_opt_out: true } : { whatsapp_opt_in: false, opt_in_at: null };
+  check(await db().from("contacts").update(patch).eq("id", contactId), "contact");
+}
+
+/** True if a message is just the customer asking to stop (STOP, unsubscribe, …). */
+export function isStop(text: string): boolean {
+  return /^\s*(stop|stop all|unsubscribe|opt[ -]?out|cancel|end|quit|band karo|बंद करो|बंद)\s*[.!]*\s*$/i.test(text.split(/\r?\n/)[0] ?? "");
 }
 
 export async function setOptIn(contactId: string) {
@@ -71,6 +82,7 @@ export async function addMessage(m: {
   status: string;
   sentBy?: string | null;
   at?: Date;
+  mailboxId?: string | null;
 }): Promise<Message | null> {
   const ins = await db()
     .from("messages")
@@ -85,6 +97,7 @@ export async function addMessage(m: {
       provider_id: m.providerId ?? null,
       status: m.status,
       sent_by: m.sentBy ?? null,
+      ...(m.mailboxId ? { mailbox_id: m.mailboxId } : {}),
       ...(m.at ? { created_at: m.at.toISOString() } : {}),
     })
     .select(MESSAGE)

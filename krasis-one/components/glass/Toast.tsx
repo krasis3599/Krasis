@@ -2,7 +2,7 @@
 
 import { AnimatePresence, motion } from "motion/react";
 import { CircleCheck, Info, TriangleAlert, Sparkles } from "lucide-react";
-import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { cn } from "@/lib/cn";
 import { spring } from "@/lib/motion";
 
@@ -61,8 +61,9 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const tone = current?.tone ?? "success";
   const phase: "pill" | "open" = current && openId === current.id ? "open" : "pill";
 
+  const ctx = useMemo(() => ({ show }), [show]);
   return (
-    <Ctx.Provider value={{ show }}>
+    <Ctx.Provider value={ctx}>
       {children}
       <div className="pointer-events-none fixed inset-x-0 top-[max(10px,env(safe-area-inset-top))] z-[90] flex justify-center" role="status" aria-live="polite">
         <AnimatePresence>

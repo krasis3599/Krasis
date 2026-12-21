@@ -18,7 +18,7 @@ export function verifyMetaSignature(raw: string, header: string | null, secret: 
   return safeEqual(header, expected);
 }
 
-const graph = (path: string) => `https://graph.facebook.com/${env().GRAPH_API_VERSION}/${path}`;
+const graph = (path: string) => `${env().GRAPH_API_BASE.replace(/\/$/, "")}/${env().GRAPH_API_VERSION}/${path}`;
 
 async function call(path: string, init?: RequestInit): Promise<unknown> {
   if (!ready.whatsapp()) throw new HttpError(503, "whatsapp_off", "WhatsApp isn't set up on the server yet.");

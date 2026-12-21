@@ -28,8 +28,8 @@ const GATEWAY = "https://ai-gateway.vercel.sh";
 const MAX_MESSAGES = 80;
 const MAX_BODY = 400_000;
 
-/* ── CORS: the GitHub Pages copy of the app calls this from another origin ── */
-const ALLOWED = [/^https:\/\/meraki3599\.github\.io$/, /^https:\/\/[a-z0-9-]+\.vercel\.app$/, /^http:\/\/localhost(:\d+)?$/];
+/* ── CORS: only for a copy of the app served from another origin (the hosted app is same-origin) ── */
+const ALLOWED = [/^https:\/\/[a-z0-9-]+\.vercel\.app$/, /^http:\/\/localhost(:\d+)?$/];
 function cors(req: Request): Record<string, string> {
   const o = req.headers.get("origin");
   if (!o || !ALLOWED.some((r) => r.test(o))) return {};

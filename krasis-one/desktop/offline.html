@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self'" />
+    <title>Krasis One</title>
+    <style>
+      html, body { height: 100%; margin: 0; background: #0a0a0b; color: rgb(255 255 255 / 0.92); font: 14px/1.5 -apple-system, "Segoe UI", system-ui, sans-serif; }
+      main { height: 100%; display: grid; place-items: center; text-align: center; }
+      img { width: 56px; height: 56px; border-radius: 14px; }
+      h1 { font-size: 18px; font-weight: 600; margin: 18px 0 4px; }
+      p { margin: 0; color: rgb(255 255 255 / 0.6); }
+      button { margin-top: 20px; height: 36px; padding: 0 18px; border: 0; border-radius: 999px; background: #f2683c; color: #1a0a04; font: 600 13px/1 inherit; cursor: pointer; }
+      button:focus-visible { outline: 2px solid #f2683c; outline-offset: 3px; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <div>
+        <img src="build/icon.png" alt="" />
+        <h1>You're offline</h1>
+        <p>Krasis One needs the internet. Check your connection and try again.</p>
+        <button id="retry" type="button">Try again</button>
+      </div>
+    </main>
+    <script>
+      const to = new URLSearchParams(location.search).get("to");
+      document.getElementById("retry").onclick = () => { if (to && /^https?:/.test(to)) location.href = to; };
+      addEventListener("online", () => document.getElementById("retry").click());
+    </script>
+  </body>
+</html>

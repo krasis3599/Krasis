@@ -74,7 +74,7 @@ function useLiveQuery<T>(key: string | null, table: string, filter: string, load
     supabase().then((sb) => {
       if (!sb || !on) return;
       const ch = sb
-        .channel(`${table}:${key}`)
+        .channel(`${table}:${key}:${Math.random().toString(36).slice(2, 8)}`)
         .on("postgres_changes", { event: "*", schema: "public", table, filter }, () => {
           clearTimeout(timer);
           timer = setTimeout(run, 150);
@@ -136,6 +136,7 @@ export type SendInput = {
   to?: { name?: string; email?: string; phone?: string };
   subject?: string;
   body?: string;
+  from?: string;
   template?: { name: string; language: string; params: string[] };
   optIn?: boolean;
   attachment?: { filename: string; content: string };
@@ -144,3 +145,74 @@ export type SendInput = {
 export function sendLive(input: SendInput, requestId: string) {
   return api<{ ok: true; conversationId: string; messageId: string }>("/api/messages/send", { ...input, requestId });
 }
+
+/* ── Customers, automations and approvals (account app) ───────────────────────────── */
+
+export type LiveCustomer = LiveContact & { email_opt_out: boolean; created_at: string; opt_in_at: string | null };
+export function useCustomers(businessId: string | null) {
+  return useLiveQuery<LiveCustomer[]>(businessId, "contacts", `business_id=eq.${businessId}`, async () => {
+    const sb = await supabase();
+    if (!sb || !businessId) return [];
+    const { data, error } = await sb.from("contacts").select("id, name, email, phone, whatsapp_opt_in, email_opt_out, created_at, opt_in_at").eq("business_id", businessId).order("created_at", { ascending: false }).limit(1000);
+    if (error) throw error;
+    return (data ?? []) as LiveCustomer[];
+  });
+}
+
+export type Trigger = "new_contact" | "inbound_message" | "quiet_days";
+export type LiveAutomation = {
+  id: string;
+  name: string;
+  trigger: Trigger;
+  quiet_days: number | null;
+  channel: Channel;
+  subject: string | null;
+  body: string;
+  template_name: string | null;
+  template_language: string | null;
+  ask_first: boolean;
+  active: boolean;
+  cooldown_days: number;
+  updated_at: string;
+};
+export function useAutomations(businessId: string | null) {
+  return useLiveQuery<LiveAutomation[]>(businessId, "automations", `business_id=eq.${businessId}`, async () => {
+    const sb = await supabase();
+    if (!sb || !businessId) return [];
+    const { data, error } = await sb
+      .from("automations")
+      .select("id, name, trigger, quiet_days, channel, subject, body, template_name, template_language, ask_first, active, cooldown_days, updated_at")
+      .eq("business_id", businessId)
+      .order("created_at", { ascending: true });
+    if (error) throw error;
+    return (data ?? []) as LiveAutomation[];
+  });
+}
+
+export type LiveRun = {
+  id: string;
+  automation_id: string;
+  status: "waiting" | "sent" | "skipped" | "declined" | "failed";
+  reason: string | null;
+  created_at: string;
+  decided_at: string | null;
+  contact: LiveContact | null;
+  automation: { name: string; channel: Channel; body: string; subject: string | null; template_name: string | null } | null;
+};
+export function useRuns(businessId: string | null, limit = 100) {
+  return useLiveQuery<LiveRun[]>(businessId, "automation_runs", `business_id=eq.${businessId}`, async () => {
+    const sb = await supabase();
+    if (!sb || !businessId) return [];
+    const { data, error } = await sb
+      .from("automation_runs")
+      .select("id, automation_id, status, reason, created_at, decided_at, contact:contacts ( id, name, email, phone, whatsapp_opt_in ), automation:automations ( name, channel, body, subject, template_name )")
+      .eq("business_id", businessId)
+      .order("created_at", { ascending: false })
+      .limit(limit);
+    if (error) throw error;
+    return (data ?? []) as unknown as LiveRun[];
+  });
+}
+
+export const triggerLabel = (a: Pick<LiveAutomation, "trigger" | "quiet_days">) =>
+  a.trigger === "new_contact" ? "A new customer gets in touch" : a.trigger === "inbound_message" ? "A customer sends a message" : `A customer has been quiet for ${a.quiet_days} days`;
