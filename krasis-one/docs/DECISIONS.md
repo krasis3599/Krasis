@@ -60,3 +60,4 @@
 ## Solid black default + light mode
 - The default background is a flat near-black (#0a0a0b) solid; paintings stay optional. Dark stays the default theme.
 - Light mode is a preference (Settings → Appearance), not a system follow: the owner picks it. It swaps token channels (`--k1-fg`, `--k1-glass`, text, hairlines, status colours tuned for AA on light glass) rather than restyling components; the Tailwind `white` colour is the overlay channel, so every `white/x` utility flips. Light glass is warm paper-tinted with soft shadows and a bright top rim — still no glows. The supplied dark-ink wordmark is used in light mode.
+- Update (owner correction): the background is pure black (#000000) in dark mode and pure white (#ffffff) in light mode, nothing else. The painting/White/Burgundy picker is removed from Settings, the top bar and the command palette; prefs v2 wipes any background a device had saved. This deliberately overrides the brief's no-pure-black rule.

@@ -32,6 +32,11 @@ export const usePrefs = create<Prefs>()(
       wallpaper: {},
       set: (patch) => set(patch),
     }),
-    { name: "k1-prefs", version: 1 },
+    {
+      name: "k1-prefs",
+      version: 2,
+      // v2: backgrounds are fixed (black / white), so drop any background saved on this device.
+      migrate: (state) => ({ ...(state as object), wallpaper: {} }) as Prefs,
+    },
   ),
 );

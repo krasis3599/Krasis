@@ -8,7 +8,6 @@ import { Switch } from "@/components/glass/Switch";
 import { useToast } from "@/components/glass/Toast";
 import { Card, CardHead, Page, ScreenHeader } from "@/components/app/ui";
 import { BrainForm } from "@/components/app/BrainSettings";
-import { WallpaperPicker } from "@/components/os/MenuBar";
 import { Segmented } from "@/components/glass/Segmented";
 import { usePrefs } from "@/lib/store/prefs";
 import { Moon, Sun } from "lucide-react";
@@ -54,7 +53,7 @@ function Appearance() {
     <div className="flex flex-wrap items-center justify-between gap-3">
       <div>
         <p className="text-13 font-medium text-ink">Appearance</p>
-        <p className="text-12 text-ink-2">{(mounted ? theme : "dark") === "light" ? "Light glass, dark text" : "Dark glass on black"}</p>
+        <p className="text-12 text-ink-2">{(mounted ? theme : "dark") === "light" ? "Light glass on white" : "Dark glass on black"}</p>
       </div>
       <Segmented
         size="sm"
@@ -103,8 +102,6 @@ export function SettingsScreen() {
 
         <Card>
           <Appearance />
-          <p className="k1-label mt-5 mb-3">Background</p>
-          <WallpaperPicker grid={4} />
         </Card>
 
         <Card>

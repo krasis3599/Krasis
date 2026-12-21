@@ -3,7 +3,6 @@
 import { Sparkles } from "lucide-react";
 import { GlassButton } from "@/components/glass/GlassButton";
 import { Card, Page, ScreenHeader } from "@/components/app/ui";
-import { WallpaperPicker } from "@/components/os/MenuBar";
 import { useUI } from "@/lib/store/ui";
 import { send } from "@/lib/agent-sim/runner";
 import { sectionById } from "@/lib/nav";
@@ -54,12 +53,6 @@ export function SectionPlaceholder({ id }: { id: string }) {
           “{ask}”
         </GlassButton>
       </Card>
-      {id === "settings" && (
-        <Card className="mt-3">
-          <p className="k1-label mb-3">Wallpaper</p>
-          <WallpaperPicker grid={4} />
-        </Card>
-      )}
     </Page>
   );
 }

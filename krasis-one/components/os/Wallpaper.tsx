@@ -8,10 +8,11 @@ import { useMounted } from "@/lib/hooks/useMounted";
 import { business } from "@/lib/mock/emberOak";
 
 export function useWallpaperId(tenant = business.id) {
-  const chosen = usePrefs((s) => s.wallpaper[tenant]);
+  void tenant;
+  // The background is fixed: pure black in dark mode, pure white in light mode.
   const light = usePrefs((s) => s.theme === "light");
   const mounted = useMounted();
-  return (mounted && chosen) || (mounted && light ? defaultLightWallpaper : defaultWallpaper);
+  return mounted && light ? defaultLightWallpaper : defaultWallpaper;
 }
 
 /** Full-screen public-domain painting with a slow Ken Burns drift, a soft vignette and a light darkening layer. */

@@ -83,7 +83,7 @@ const allSections: Section[] = [
   { id: "clean", label: "Clean data", icon: DatabaseZap, group: "operations", ready: true, blurb: "Duplicates, typos and gaps, fixed with your OK" },
 
   { id: "capabilities", label: "Everything it does", icon: Sparkles, group: "settings", ready: true, blurb: "Every job Krasis One can take off your plate" },
-  { id: "settings", label: "Settings", icon: Settings, group: "settings", blurb: "Business setup, hours, brand, limits, wallpaper" },
+  { id: "settings", label: "Settings", icon: Settings, group: "settings", blurb: "Business setup, hours, brand, limits, light or dark mode" },
   { id: "help", label: "Help & support", icon: LifeBuoy, group: "settings", ready: true, blurb: "Answers, guides and a real person" },
 ];
 
