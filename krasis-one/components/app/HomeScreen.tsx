@@ -4,8 +4,8 @@ import { BASE } from "@/lib/base";
 import Image from "next/image";
 import Link from "next/link";
 import { AnimatePresence, motion } from "motion/react";
-import { useState } from "react";
-import { CalendarPlus, ChevronRight, ImagePlus, Megaphone, Star, TerminalSquare } from "lucide-react";
+import { useMemo, useState } from "react";
+import { CalendarPlus, ChevronLeft, ChevronRight, ImagePlus, Megaphone, Star, TerminalSquare } from "lucide-react";
 import { GlassButton } from "@/components/glass/GlassButton";
 import { ApproveButton } from "@/components/glass/MorphButton";
 import { Odometer } from "@/components/glass/Odometer";
@@ -18,6 +18,7 @@ import { useDemo } from "@/lib/store/demo";
 import { useUI } from "@/lib/store/ui";
 import { send } from "@/lib/agent-sim/runner";
 import { business, earnings, festivals, today, weekTotal, type Activity } from "@/lib/mock/emberOak";
+import { yearly } from "@/lib/mock/yearly";
 import { inr, inrCompact, num } from "@/lib/format/money";
 import { useMounted } from "@/lib/hooks/useMounted";
 import { spring } from "@/lib/motion";
@@ -47,7 +48,7 @@ function useClock() {
 function Earnings() {
   const bonus = useDemo((s) => s.bonusRevenue);
   const mounted = useMounted();
-  const [range, setRange] = useState<"12w" | "7d">("12w");
+  const [range, setRange] = useState<"12w" | "7d" | "1y">("12w");
   const extra = mounted ? bonus : 0;
   const total = weekTotal + extra;
   const measured = earnings.measured + extra;
@@ -77,6 +78,7 @@ function Earnings() {
           value={range}
           onChange={setRange}
           options={[
+            { value: "1y", label: "1Y" },
             { value: "12w", label: "12W" },
             { value: "7d", label: "7D" },
           ]}
@@ -84,7 +86,9 @@ function Earnings() {
       </div>
 
       <div className="mt-4">
-        {range === "12w" ? (
+        {range === "1y" ? (
+          <YearView />
+        ) : range === "12w" ? (
           <LineChart data={trend} labels={weekLabels} format={(v) => inr(Math.round(v))} label="Revenue Krasis One brought in, last 12 weeks" height={128} />
         ) : (
           <BarChart data={earnings.daily.map((d) => ({ label: d.day, value: d.amount }))} format={inr} label="Revenue by day this week" height={128} />
@@ -105,6 +109,66 @@ function Earnings() {
         </AnimatePresence>
       </ul>
     </Card>
+  );
+}
+
+/** Last 12 months, one bar per month; tap a month for its day-by-day line. */
+function YearView() {
+  const mounted = useMounted();
+  const months = useMemo(() => (mounted ? yearly() : []), [mounted]);
+  const [open, setOpen] = useState<number | null>(null);
+  if (!months.length) return <div style={{ height: 128 + 22 }} />;
+  const total = months.reduce((s, m) => s + m.total, 0);
+  const m = open === null ? null : months[open]!;
+  if (!m) {
+    return (
+      <div>
+        <p className="mb-2 flex flex-wrap items-baseline justify-between gap-x-3 text-12 text-ink-3">
+          <span>
+            Last 12 months · <b className="k1-num font-medium text-ink">{inr(total)}</b>
+          </span>
+          <span>Tap a month for its days</span>
+        </p>
+        <BarChart
+          data={months.map((x) => ({ label: x.label, value: x.total, tip: x.partial ? `${x.long} so far` : x.long }))}
+          format={inr}
+          label="Revenue Krasis One brought in, by month, last 12 months"
+          selectHint="show its days"
+          onSelect={setOpen}
+          height={128}
+        />
+      </div>
+    );
+  }
+  const best = m.days.reduce((a, b) => (b.amount > a.amount ? b : a));
+  const dayFmt = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", timeZone: "UTC" });
+  const prev = open! > 0 ? months[open! - 1]! : null;
+  return (
+    <div>
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+        <button type="button" onClick={() => setOpen(null)} className="-ml-1.5 flex h-7 items-center gap-1 rounded-[8px] px-1.5 text-12 text-ink-2 hover:bg-white/[0.07] hover:text-ink">
+          <ChevronLeft className="size-3.5" /> All months
+        </button>
+        <p className="text-12 text-ink-3">
+          {m.long}
+          {m.partial ? " so far" : ""} · <b className="k1-num font-medium text-ink">{inr(m.total)}</b>
+          {prev && !m.partial && <span className="ml-2"><Delta value={(m.total - prev.total) / prev.total} suffix="vs last month" /></span>}
+        </p>
+      </div>
+      <LineChart
+        key={m.key}
+        data={m.days.map((d) => d.amount)}
+        labels={m.days.map((d) => dayFmt.format(d.date))}
+        format={inr}
+        label={`Revenue Krasis One brought in each day, ${m.long}`}
+        height={128}
+      />
+      <p className="mt-2 text-12 text-ink-3">
+        Best day <span className="text-ink-2">{dayFmt.format(best.date)}</span> · <span className="k1-num text-ink-2">{inr(best.amount)}</span>
+        <span className="mx-1.5">·</span>
+        Daily average <span className="k1-num text-ink-2">{inr(Math.round(m.total / m.days.length / 10) * 10)}</span>
+      </p>
+    </div>
   );
 }
 

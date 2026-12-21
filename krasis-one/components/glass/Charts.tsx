@@ -81,17 +81,12 @@ export function LineChart({
         ))}
         <line x1={0} x2={W} y1={H - pad.b} y2={H - pad.b} style={{ stroke: "rgb(var(--k1-fg) / 0.12)" }} strokeWidth={1} vectorEffect="non-scaling-stroke" />
         <motion.path d={area} fill={`url(#${id}-fill)`} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.8, delay: 0.3 }} />
-        <motion.path
-          d={line}
-          fill="none"
-          stroke="var(--k1-accent)"
-          strokeWidth={1.75}
-          strokeLinecap="round"
-          vectorEffect="non-scaling-stroke"
-          initial={{ pathLength: 0 }}
-          animate={{ pathLength: 1 }}
-          transition={{ type: "spring", stiffness: 40, damping: 16 }}
-        />
+        {/* Drawn on by revealing it left to right. (Animating pathLength breaks with
+            non-scaling-stroke: Chrome measures the dash in the wrong space and leaves a gap.) */}
+        <clipPath id={`${id}-reveal`}>
+          <motion.rect x={0} y={0} height={H} initial={{ width: 0 }} animate={{ width: W + 4 }} transition={{ type: "spring", stiffness: 40, damping: 16 }} />
+        </clipPath>
+        <path d={line} fill="none" stroke="var(--k1-accent)" strokeWidth={1.75} strokeLinecap="round" vectorEffect="non-scaling-stroke" clipPath={`url(#${id}-reveal)`} />
         {h !== null && <line x1={x(h)} x2={x(h)} y1={pad.t} y2={H - pad.b} style={{ stroke: "rgb(var(--k1-fg) / 0.28)" }} strokeWidth={1} vectorEffect="non-scaling-stroke" />}
       </svg>
       {/* end marker + hover marker as HTML so they stay round under preserveAspectRatio=none */}
@@ -119,31 +114,59 @@ export function LineChart({
   );
 }
 
-/** Thin bars with rounded data-ends anchored to the baseline; last bar emphasised; per-bar hover tooltip. */
+/**
+ * Thin bars with rounded data-ends anchored to the baseline; last bar emphasised; per-bar hover tooltip.
+ * With `onSelect`, every bar is a button (tap or Enter opens that bar's detail).
+ */
 export function BarChart({
   data,
   format,
   height = 96,
   label,
   highlightLast = true,
+  onSelect,
+  selectHint = "show detail",
   className,
 }: {
-  data: { label: string; value: number }[];
+  data: { label: string; value: number; tip?: string }[];
   format: (v: number) => string;
   height?: number;
   label: string;
   highlightLast?: boolean;
+  onSelect?: (index: number) => void;
+  selectHint?: string;
   className?: string;
 }) {
   const [hover, setHover] = useState<number | null>(null);
   const max = Math.max(...data.map((d) => d.value));
   return (
-    <div className={cn("relative", className)} role="img" aria-label={`${label}. ${data.map((d) => `${d.label} ${format(d.value)}`).join(", ")}.`}>
+    <div className={cn("relative", className)} role={onSelect ? "group" : "img"} aria-label={onSelect ? label : `${label}. ${data.map((d) => `${d.label} ${format(d.value)}`).join(", ")}.`}>
       <div className="flex items-end gap-[2px]" style={{ height }}>
         {data.map((d, i) => {
           const emph = highlightLast && i === data.length - 1;
           return (
-            <div key={d.label} className="relative flex h-full flex-1 items-end" onPointerEnter={() => setHover(i)} onPointerLeave={() => setHover(null)}>
+            <div
+              key={d.label}
+              className={cn("relative flex h-full flex-1 items-end", onSelect && "cursor-pointer rounded-[6px] outline-none focus-visible:outline-2 focus-visible:outline-accent")}
+              onPointerEnter={() => setHover(i)}
+              onPointerLeave={() => setHover(null)}
+              {...(onSelect
+                ? {
+                    role: "button",
+                    tabIndex: 0,
+                    "aria-label": `${d.tip ?? d.label}: ${format(d.value)}, ${selectHint}`,
+                    onClick: () => onSelect(i),
+                    onFocus: () => setHover(i),
+                    onBlur: () => setHover(null),
+                    onKeyDown: (e: React.KeyboardEvent) => {
+                      if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        onSelect(i);
+                      }
+                    },
+                  }
+                : {})}
+            >
               <motion.div
                 className={cn("mx-auto w-[64%] rounded-t-[4px]", emph ? "bg-accent" : hover === i ? "bg-white/[0.42]" : "bg-white/[0.22]")}
                 initial={{ height: 0 }}
@@ -152,7 +175,7 @@ export function BarChart({
               />
               {hover === i && (
                 <div className="glass pointer-events-none absolute bottom-full left-1/2 z-10 mb-1.5 -translate-x-1/2 px-2 py-1 text-12 whitespace-nowrap" data-variant="popover" style={{ ["--g-radius" as string]: "8px" }}>
-                  <span className="text-ink-3">{d.label}</span> <span className="k1-num font-medium text-ink">{format(d.value)}</span>
+                  <span className="text-ink-3">{d.tip ?? d.label}</span> <span className="k1-num font-medium text-ink">{format(d.value)}</span>
                 </div>
               )}
             </div>
