@@ -56,3 +56,7 @@
 - Invoices and expenses now live in the demo store (`invoices`, `expenses`, add/patch actions). `DataView` accepts `onPatch` for store-backed rows and `select` to open a row a parent just created.
 - New invoices take line items with 5% GST on top (`invoiceTotals`), numbers continue from the highest (`nextInvoiceNumber`), and save as a draft or send. Bills take the total with GST and work out the claimable GST from the rate. Any invoice downloads as a PDF (CGST/SGST split; seeded invoices show one line that keeps their exact total).
 - The talk bar hides while a sheet or dialog is open, so it never covers a form's buttons on a phone.
+
+## Solid black default + light mode
+- The default background is a flat near-black (#0a0a0b) solid; paintings stay optional. Dark stays the default theme.
+- Light mode is a preference (Settings → Appearance), not a system follow: the owner picks it. It swaps token channels (`--k1-fg`, `--k1-glass`, text, hairlines, status colours tuned for AA on light glass) rather than restyling components; the Tailwind `white` colour is the overlay channel, so every `white/x` utility flips. Light glass is warm paper-tinted with soft shadows and a bright top rim — still no glows. The supplied dark-ink wordmark is used in light mode.

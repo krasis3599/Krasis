@@ -77,7 +77,7 @@ export function TabBar<V extends string>({
                     className="glass absolute inset-0"
                     data-variant="clear"
                     data-shape="pill"
-                    style={{ "--g-radius": "999px", borderRadius: 999, "--g-tint": "rgb(255 255 255 / 0.12)", "--g-tint-2": "rgb(255 255 255 / 0.05)" } as never}
+                    style={{ "--g-radius": "999px", borderRadius: 999, "--g-tint": "rgb(var(--k1-fg) / 0.12)", "--g-tint-2": "rgb(var(--k1-fg) / 0.05)" } as never}
                     transition={spring.liquid}
                   />
                 )}

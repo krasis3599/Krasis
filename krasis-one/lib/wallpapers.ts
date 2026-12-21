@@ -22,11 +22,13 @@ export const wallpapers: Wallpaper[] = [
 
 export const solids: Solid[] = [
   { id: "solid-white", title: "White", fill: "radial-gradient(120% 90% at 30% 0%, #FBF9F6 0%, #F1ECE5 55%, #E4DDD3 100%)", light: true },
-  { id: "solid-black", title: "Black", fill: "radial-gradient(120% 90% at 30% 0%, #1F1C1E 0%, #121012 55%, #0B0A0B 100%)" },
+  { id: "solid-black", title: "Black", fill: "#0a0a0b" },
   { id: "solid-burgundy", title: "Burgundy", fill: "radial-gradient(120% 90% at 25% 0%, #8A2438 0%, #5A1424 50%, #2C0A12 100%)" },
 ];
 
 export const isSolid = (b: Backdrop): b is Solid => "fill" in b && typeof b.fill === "string";
-export const defaultWallpaper = "parthenon";
+/** Solid black by default; light mode starts on White unless a background was picked. */
+export const defaultWallpaper = "solid-black";
+export const defaultLightWallpaper = "solid-white";
 export const wallpaperById = (id: string): Backdrop => solids.find((w) => w.id === id) ?? wallpapers.find((w) => w.id === id) ?? wallpapers[0]!;
 export const wallpaperSrc = (id: string, w: 828 | 1440 | 2560) => `${BASE}/wallpapers/${id}-${w}.webp`;

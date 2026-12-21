@@ -132,8 +132,8 @@ export function GlassButton({
                 height: rp.size,
                 background:
                   variant === "primary"
-                    ? "radial-gradient(circle, rgb(255 255 255 / 0.16), transparent 60%)"
-                    : "radial-gradient(circle, rgb(255 255 255 / 0.08), transparent 60%)",
+                    ? "radial-gradient(circle, rgb(var(--k1-fg) / 0.16), transparent 60%)"
+                    : "radial-gradient(circle, rgb(var(--k1-fg) / 0.08), transparent 60%)",
               }}
               initial={{ scale: 0, opacity: 0.9 }}
               animate={{ scale: 1, opacity: 0 }}

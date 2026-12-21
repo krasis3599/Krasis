@@ -46,6 +46,14 @@
   --k1-hairline-2: rgb(255 255 255 / 0.14);
   --k1-hairline-top: rgb(255 255 255 / 0.18);
 
+  /* Theme channels: "fg" is what overlays, hairlines and quiet fills are made of (white on
+     dark, ink on light); "glass" is the tint of the glass material. */
+  --k1-fg: 255 255 255;
+  --k1-glass: 14 14 16;
+  --k1-tile: rgb(20 20 23 / 0.9);
+  --k1-toast: #0b0c12;
+  --k1-shadow: 0 0 0;
+
   /* Type — small, dense, precise */
   --k1-font-sans: -apple-system, BlinkMacSystemFont, "Inter Variable", "Inter", "Noto Sans Devanagari Variable", "Segoe UI",
     system-ui, sans-serif;
@@ -82,4 +90,39 @@
   --k1-ease-spring: linear(0, 0.009, 0.035 2.1%, 0.141 4.4%, 0.723 12.9%, 0.938 16.7%, 1.017 19.4%, 1.067, 1.099 24.3%,
     1.108 26%, 1.1, 1.077 30.6%, 1.014 35.7%, 0.991 39.1%, 0.983 42.2%, 0.985 47.5%, 0.998 56.3%, 1.002 66%, 1);
   --k1-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* ── Light mode ──────────────────────────────────────────────────────────────
+   Frosted light glass with ink text. Same material, same accent; colours are
+   deepened so every text token stays WCAG AA on the light glass. */
+html[data-theme="light"] {
+  color-scheme: light;
+  --k1-canvas: #f4f2ef;
+  --k1-canvas-2: #ecebe8;
+  --k1-canvas-3: #e4e2de;
+
+  --k1-fg: 28 24 26;
+  --k1-glass: 252 251 249;
+  --k1-tile: rgb(255 255 255 / 0.72);
+  --k1-toast: #fbfaf8;
+  --k1-shadow: 60 50 40;
+
+  --k1-text-1: rgb(24 20 22 / 0.92);
+  --k1-text-2: rgb(24 20 22 / 0.66);
+  --k1-text-3: rgb(24 20 22 / 0.5);
+  --k1-brand-ink: #1c1a1b;
+  --k1-hairline: rgb(28 24 26 / 0.1);
+  --k1-hairline-2: rgb(28 24 26 / 0.16);
+  --k1-hairline-top: rgb(255 255 255 / 0.9);
+
+  --k1-accent-text: #b5421b; /* terracotta as text on light glass (≈5:1) */
+  --k1-accent-tint: rgb(242 104 60 / 0.14);
+  --k1-success: #3f7a4c;
+  --k1-warning: #8a6412;
+  --k1-danger: #b3432e;
+  --k1-info: #3f5f8c;
+  --k1-success-tint: rgb(63 122 76 / 0.12);
+  --k1-warning-tint: rgb(138 100 18 / 0.12);
+  --k1-danger-tint: rgb(179 67 46 / 0.12);
+  --k1-info-tint: rgb(63 95 140 / 0.12);
 }

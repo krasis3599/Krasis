@@ -121,7 +121,7 @@ export function WheelPicker({ children, className }: { children: React.ReactNode
         className="glass pointer-events-none absolute inset-x-2 top-1/2 h-9 -translate-y-1/2"
         data-variant="clear"
         aria-hidden="true"
-        style={{ "--g-radius": "12px", "--g-tint": "rgb(255 255 255 / 0.08)" } as never}
+        style={{ "--g-radius": "12px", "--g-tint": "rgb(var(--k1-fg) / 0.08)" } as never}
       />
       {children}
     </div>

@@ -40,7 +40,9 @@
   --color-ink-3: var(--k1-text-3);
   --color-hairline: var(--k1-hairline);
   --color-hairline-2: var(--k1-hairline-2);
-  --color-white: #fff;
+  /* "white" overlays follow the theme: white on dark, ink on light. Real white is "paper". */
+  --color-white: rgb(var(--k1-fg));
+  --color-paper: #fff;
   --color-black: #000;
   --color-transparent: transparent;
   --color-current: currentColor;
@@ -148,4 +150,10 @@
 /* A sheet or dialog is on top: step the talk bar out of its way so it never covers a form. */
 body:has([role="dialog"][data-state="open"]) .k1-talkbar {
   visibility: hidden;
+}
+
+/* Theme-specific artwork (e.g. the two supplied wordmarks). */
+html[data-theme="light"] .k1-for-dark,
+html:not([data-theme="light"]) .k1-for-light {
+  display: none !important;
 }

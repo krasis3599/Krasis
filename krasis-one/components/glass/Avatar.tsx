@@ -31,7 +31,7 @@ export function Avatar({
     <span className={cn("relative inline-flex shrink-0", className)}>
       <span
         className={cn(
-          "inline-flex items-center justify-center rounded-full font-semibold text-white/90 shadow-[inset_0_1px_0_rgb(255_255_255/0.25),inset_0_0_0_1px_rgb(255_255_255/0.08)]",
+          "inline-flex items-center justify-center rounded-full font-semibold text-paper/90 shadow-[inset_0_1px_0_rgb(255_255_255/0.25),inset_0_0_0_1px_rgb(255_255_255/0.08)]",
           sizes[size],
         )}
         style={{ background: bg }}

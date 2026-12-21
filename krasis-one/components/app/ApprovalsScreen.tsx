@@ -178,7 +178,7 @@ function ApprovalCard({
           </p>
 
           {preview && (
-            <div className="mt-3 rounded-[10px] bg-white/[0.04] p-3 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.06)]">
+            <div className="mt-3 rounded-[10px] bg-white/[0.04] p-3 shadow-[inset_0_0_0_1px_rgb(var(--k1-fg)/0.06)]">
               <p className="k1-label mb-1 flex items-center gap-1.5">
                 <MessageSquareText className="size-3.5" />{" "}
                 {a.kind === "review"

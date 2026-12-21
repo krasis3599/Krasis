@@ -81,7 +81,7 @@ export function OrdersScreen() {
     },
     detail: (r) => (
       <>
-        <ul className="mb-3 divide-y divide-white/[0.06] rounded-[10px] bg-white/[0.03] px-3 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.06)]">
+        <ul className="mb-3 divide-y divide-white/[0.06] rounded-[10px] bg-white/[0.03] px-3 shadow-[inset_0_0_0_1px_rgb(var(--k1-fg)/0.06)]">
           {r.items.map((i) => (
             <li key={i.name} className="flex items-center justify-between gap-3 py-2 text-13">
               <span className="text-ink">

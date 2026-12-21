@@ -247,7 +247,7 @@ export function PortalScreen() {
         </Card>
         <div className="mx-auto w-full max-w-[320px]">
           <p className="k1-label mb-2 text-center">What Priya sees</p>
-          <div className="overflow-hidden rounded-[32px] bg-[rgb(18_18_20)] p-2 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.1),0_30px_80px_rgb(0_0_0/0.45)]">
+          <div className="overflow-hidden rounded-[32px] bg-[rgb(18_18_20)] p-2 shadow-[inset_0_0_0_1px_rgb(var(--k1-fg)/0.1),0_30px_80px_rgb(0_0_0/0.45)]">
             <div className="overflow-hidden rounded-[26px] bg-[rgb(24_22_20)]">
               <div className="relative h-28">
                 <Image src={business.photo} alt="" fill sizes="320px" className="object-cover" />
@@ -372,7 +372,7 @@ export function CleanScreen() {
                     <p className="mt-0.5 text-12 text-ink-2">{i.detail}</p>
                     <div className="mt-2 flex flex-wrap gap-1.5">
                       {i.records.map((r) => (
-                        <span key={r} className="rounded-[7px] bg-white/[0.05] px-2 py-0.5 text-11 text-ink-2 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.06)]">
+                        <span key={r} className="rounded-[7px] bg-white/[0.05] px-2 py-0.5 text-11 text-ink-2 shadow-[inset_0_0_0_1px_rgb(var(--k1-fg)/0.06)]">
                           {r}
                         </span>
                       ))}

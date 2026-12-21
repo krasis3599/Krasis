@@ -12,6 +12,8 @@ type Prefs = {
   tilt: boolean;
   refraction: boolean;
   lang: Lang;
+  /** Dark (default) or light glass. */
+  theme: "dark" | "light";
   /** Wallpaper id per tenant (falls back to the default painting). */
   wallpaper: Record<string, string>;
   set: (patch: Partial<Omit<Prefs, "set">>) => void;
@@ -26,6 +28,7 @@ export const usePrefs = create<Prefs>()(
       tilt: false,
       refraction: true,
       lang: "en",
+      theme: "dark",
       wallpaper: {},
       set: (patch) => set(patch),
     }),

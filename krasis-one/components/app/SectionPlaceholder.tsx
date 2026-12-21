@@ -34,7 +34,7 @@ export function SectionPlaceholder({ id }: { id: string }) {
     <Page>
       <ScreenHeader label={`Phase ${phase[id] ?? 2} · in progress`} title={s.label} sub={s.blurb} />
       <Card className="grid place-items-center px-6 py-14 text-center">
-        <span className="grid size-11 place-items-center rounded-[12px] bg-white/[0.05] text-ink-2 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.08)]">
+        <span className="grid size-11 place-items-center rounded-[12px] bg-white/[0.05] text-ink-2 shadow-[inset_0_0_0_1px_rgb(var(--k1-fg)/0.08)]">
           <Icon className="size-5" strokeWidth={1.5} />
         </span>
         <p className="k1-serif mt-4 text-32 text-ink">This room is still being set up.</p>

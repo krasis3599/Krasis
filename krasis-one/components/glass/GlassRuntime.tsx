@@ -18,7 +18,15 @@ function isChromium(): boolean {
  *  - reduced motion / transparency attributes, tab-visibility pause, optional tilt
  */
 export function GlassRuntime() {
-  const { reduceMotion, reduceTransparency, refraction, tilt, lang } = usePrefs();
+  const { reduceMotion, reduceTransparency, refraction, tilt, lang, theme } = usePrefs();
+
+  // Light / dark → <html data-theme>, the browser chrome colour and native controls.
+  useEffect(() => {
+    const html = document.documentElement;
+    if (theme === "light") html.dataset.theme = "light";
+    else delete html.dataset.theme;
+    document.querySelectorAll('meta[name="theme-color"]').forEach((m) => m.setAttribute("content", theme === "light" ? "#F4F2EF" : "#0A0A0B"));
+  }, [theme]);
 
   // Preferences → <html> attributes
   useEffect(() => {

@@ -42,11 +42,11 @@ export function AgentGraph({ steps, running, className, compact }: { steps: Step
           const active = running && i === current;
           return (
             <g key={s.label}>
-              <path d={d} fill="none" stroke="rgb(255 255 255 / 0.1)" strokeWidth={1} />
+              <path d={d} fill="none" style={{ stroke: "rgb(var(--k1-fg) / 0.1)" }} strokeWidth={1} />
               <motion.path
                 d={d}
                 fill="none"
-                stroke={active ? "var(--k1-accent)" : "rgb(255 255 255 / 0.42)"}
+                style={{ stroke: active ? "var(--k1-accent)" : "rgb(var(--k1-fg) / 0.42)" }}
                 strokeWidth={active ? 1.5 : 1}
                 initial={{ pathLength: 0 }}
                 animate={{ pathLength: s.done || active ? 1 : 0 }}
@@ -75,7 +75,7 @@ export function AgentGraph({ steps, running, className, compact }: { steps: Step
             >
               <span
                 className={cn(
-                  "grid size-6 shrink-0 place-items-center rounded-full bg-[rgb(20_20_22/0.85)] shadow-[inset_0_0_0_1px_rgb(255_255_255/0.14),inset_0_1px_0_rgb(255_255_255/0.16)]",
+                  "grid size-6 shrink-0 place-items-center rounded-full bg-[var(--k1-tile)] shadow-[inset_0_0_0_1px_rgb(var(--k1-fg)/0.14),inset_0_1px_0_rgb(var(--k1-fg)/0.16)]",
                   active && "shadow-[inset_0_0_0_1px_var(--k1-accent)]",
                 )}
               >

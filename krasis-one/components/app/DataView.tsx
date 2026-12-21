@@ -46,9 +46,9 @@ export function StatusTag({ tone, children }: { tone: Tone; children: ReactNode 
 /** Thin strip of numbers at the top of a screen. */
 export function StatStrip({ stats }: { stats: { label: string; value: ReactNode; tone?: Tone; hint?: string }[] }) {
   return (
-    <div className="k1-scroll mb-3 flex gap-px overflow-x-auto rounded-card bg-white/[0.06] shadow-[inset_0_0_0_1px_rgb(255_255_255/0.06)]">
+    <div className="k1-scroll mb-3 flex gap-px overflow-x-auto rounded-card bg-white/[0.06] shadow-[inset_0_0_0_1px_rgb(var(--k1-fg)/0.06)]">
       {stats.map((s) => (
-        <div key={s.label} className="min-w-[128px] flex-1 bg-[rgb(20_20_23/0.9)] px-3 py-2.5">
+        <div key={s.label} className="min-w-[128px] flex-1 bg-[var(--k1-tile)] px-3 py-2.5">
           <p className="k1-label">{s.label}</p>
           <p className={cn("k1-num mt-0.5 text-20 font-semibold text-ink", s.tone && s.tone !== "neutral" && toneText[s.tone])}>{s.value}</p>
           {s.hint && <p className="mt-0.5 truncate text-11 text-ink-3">{s.hint}</p>}
@@ -169,7 +169,7 @@ export function DataView<R>({ spec, defaultView = "table", onRows, select }: { s
     <>
       {onRows?.(rows)}
       <div className="mb-3 flex flex-wrap items-center gap-2">
-        <label className="flex h-8 min-w-[200px] flex-1 items-center gap-2 rounded-[10px] bg-white/[0.05] px-2.5 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.08)] focus-within:shadow-[inset_0_0_0_1px_var(--k1-accent)] sm:max-w-[280px]">
+        <label className="flex h-8 min-w-[200px] flex-1 items-center gap-2 rounded-[10px] bg-white/[0.05] px-2.5 shadow-[inset_0_0_0_1px_rgb(var(--k1-fg)/0.08)] focus-within:shadow-[inset_0_0_0_1px_var(--k1-accent)] sm:max-w-[280px]">
           <Search className="size-3.5 text-ink-3" />
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={`Search ${spec.noun}`} aria-label={`Search ${spec.noun}`} className="h-full min-w-0 flex-1 bg-transparent text-13 text-ink outline-none placeholder:text-ink-3" />
         </label>
@@ -272,7 +272,7 @@ export function DataView<R>({ spec, defaultView = "table", onRows, select }: { s
                 .map((s) => {
                   const col = shown.filter((r) => spec.status(r) === s.value);
                   return (
-                    <section key={s.value} className="w-[232px] shrink-0 rounded-card bg-white/[0.025] p-1.5 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.05)]" aria-label={s.label}>
+                    <section key={s.value} className="w-[232px] shrink-0 rounded-card bg-white/[0.025] p-1.5 shadow-[inset_0_0_0_1px_rgb(var(--k1-fg)/0.05)]" aria-label={s.label}>
                       <header className="flex items-center justify-between px-1.5 pt-1 pb-2">
                         <StatusTag tone={s.tone}>{s.label}</StatusTag>
                         <span className="k1-num text-11 text-ink-3">{spec.board?.total ? spec.board.total(col) : col.length}</span>
@@ -292,8 +292,8 @@ export function DataView<R>({ spec, defaultView = "table", onRows, select }: { s
                                 transition={spring.snappy}
                                 onClick={() => setSel(id)}
                                 className={cn(
-                                  "block w-full rounded-[10px] bg-[rgb(26_26_29)] p-2.5 text-left shadow-[inset_0_0_0_1px_rgb(255_255_255/0.07)] outline-none focus-visible:shadow-[inset_0_0_0_1.5px_var(--k1-accent)]",
-                                  sel === id && "shadow-[inset_0_0_0_1.5px_rgb(255_255_255/0.5)]",
+                                  "block w-full rounded-[10px] bg-[rgb(26_26_29)] p-2.5 text-left shadow-[inset_0_0_0_1px_rgb(var(--k1-fg)/0.07)] outline-none focus-visible:shadow-[inset_0_0_0_1.5px_var(--k1-accent)]",
+                                  sel === id && "shadow-[inset_0_0_0_1.5px_rgb(var(--k1-fg)/0.5)]",
                                 )}
                               >
                                 <p className="truncate text-13 font-medium text-ink">{spec.title(r)}</p>

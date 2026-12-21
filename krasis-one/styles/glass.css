@@ -15,7 +15,7 @@
   position: relative;
   isolation: isolate;
   border-radius: var(--g-radius, var(--k1-r-card));
-  background: rgb(14 14 16 / var(--g-a));
+  background: rgb(var(--k1-glass) / var(--g-a));
   -webkit-backdrop-filter: blur(var(--g-blur)) saturate(var(--g-sat));
   backdrop-filter: blur(var(--g-blur)) saturate(var(--g-sat));
   box-shadow:
@@ -79,12 +79,12 @@ html[data-transparency="reduced"] .k1-wallpaper { opacity: 0.25; }
 
 /* ── Content inside windows: quiet insets, no extra blur ── */
 .k1-surface {
-  background: rgb(255 255 255 / 0.035);
+  background: rgb(var(--k1-fg) / 0.035);
   border-radius: var(--k1-r-card);
-  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.07);
+  box-shadow: inset 0 0 0 1px rgb(var(--k1-fg) / 0.07);
 }
-.k1-surface-2 { background: rgb(255 255 255 / 0.05); border-radius: 10px; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.06); }
-.k1-row:hover { background: rgb(255 255 255 / 0.045); }
+.k1-surface-2 { background: rgb(var(--k1-fg) / 0.05); border-radius: 10px; box-shadow: inset 0 0 0 1px rgb(var(--k1-fg) / 0.06); }
+.k1-row:hover { background: rgb(var(--k1-fg) / 0.045); }
 
 /* ── Wallpaper ───────────────────────────────────────────── */
 .k1-wallpaper { position: fixed; inset: 0; z-index: -1; overflow: hidden; background: var(--k1-canvas); }
@@ -95,10 +95,10 @@ html[data-motion="reduced"] .k1-wallpaper__img, html[data-hidden] .k1-wallpaper_
 @media (prefers-reduced-motion: reduce) { .k1-wallpaper__img { animation: none; } }
 
 /* ── Skeleton shimmer in glass ───────────────────────────── */
-.k1-shimmer { position: relative; overflow: hidden; background: rgb(255 255 255 / 0.05); }
+.k1-shimmer { position: relative; overflow: hidden; background: rgb(var(--k1-fg) / 0.05); }
 .k1-shimmer::after {
   content: ""; position: absolute; inset: 0; transform: translateX(-100%);
-  background: linear-gradient(100deg, transparent 20%, rgb(255 255 255 / 0.06) 50%, transparent 80%);
+  background: linear-gradient(100deg, transparent 20%, rgb(var(--k1-fg) / 0.06) 50%, transparent 80%);
   animation: k1-shimmer 1.6s var(--k1-ease-out) infinite;
 }
 @keyframes k1-shimmer { to { transform: translateX(100%); } }
@@ -125,7 +125,7 @@ html[data-motion="reduced"] .k1-live-dot { animation: none; }
 html[data-motion="reduced"] [class*="k1-breathe"] { animation: none !important; }
 
 /* Thin scrollbars inside windows */
-.k1-scroll { scrollbar-width: thin; scrollbar-color: rgb(255 255 255 / 0.14) transparent; }
+.k1-scroll { scrollbar-width: thin; scrollbar-color: rgb(var(--k1-fg) / 0.14) transparent; }
 
 /* Agent avatar "thinking": the handwritten "one" is revealed left → right, then rests and repeats */
 .k1-write-mask { left: 60%; top: 42%; width: 37%; height: 17%; background: #121213; transform-origin: 100% 50%; animation: k1-write-on 1.8s var(--k1-ease-out) infinite; }
@@ -133,5 +133,31 @@ html[data-motion="reduced"] [class*="k1-breathe"] { animation: none !important; 
 html[data-motion="reduced"] .k1-write-mask { animation: none; display: none; }
 
 /* Light (white) background: glass turns almost solid so text keeps AA contrast. */
-html[data-backdrop-light] .glass:not([data-variant="accent"]):not([data-variant="danger"]) { --g-a: 0.9; --g-edge: 0.12; }
-html[data-backdrop-light] .glass[data-interactive]:not([data-variant="accent"]):hover { --g-a: 0.84; }
+html:not([data-theme="light"])[data-backdrop-light] .glass:not([data-variant="accent"]):not([data-variant="danger"]) { --g-a: 0.9; --g-edge: 0.12; }
+html:not([data-theme="light"])[data-backdrop-light] .glass[data-interactive]:not([data-variant="accent"]):hover { --g-a: 0.84; }
+
+/* ── Light mode glass ─────────────────────────────────────
+   Frosted white glass: brighter, a little more opaque so ink text holds AA over any
+   painting; dark hairline outside, bright rim on top, soft warm shadow (no glow). */
+html[data-theme="light"] .glass {
+  --g-a: 0.66;
+  --g-sat: 1.8;
+  --g-spec: 0.35;
+  --g-shadow: 0 24px 60px rgb(60 50 40 / 0.16), 0 2px 6px rgb(60 50 40 / 0.1);
+  box-shadow:
+    inset 0 0 0 1px rgb(28 24 26 / var(--g-edge)),
+    inset 0 1px 0 0 rgb(255 255 255 / 0.95),
+    var(--g-shadow);
+}
+html[data-theme="light"] .glass { --g-edge: 0.08; }
+html[data-theme="light"] .glass[data-variant="window"], html[data-theme="light"] .glass[data-variant="regular"] { --g-a: 0.62; }
+html[data-theme="light"] .glass[data-variant="thick"], html[data-theme="light"] .glass[data-variant="popover"] { --g-a: 0.84; --g-shadow: 0 24px 60px rgb(60 50 40 / 0.2), 0 2px 6px rgb(60 50 40 / 0.12); }
+html[data-theme="light"] .glass[data-variant="thin"], html[data-theme="light"] .glass[data-variant="panel"] { --g-a: 0.56; --g-shadow: 0 10px 30px rgb(60 50 40 / 0.1); }
+html[data-theme="light"] .glass[data-variant="toolbar"], html[data-theme="light"] .glass[data-variant="pill"] { --g-a: 0.72; --g-shadow: 0 14px 36px rgb(60 50 40 / 0.16), 0 1px 3px rgb(60 50 40 / 0.12); }
+html[data-theme="light"] .glass[data-variant="clear"] { --g-a: 0.46; }
+html[data-theme="light"] .glass[data-legible] { --g-a: 0.8; }
+html[data-theme="light"] .glass[data-interactive]:hover { --g-a: 0.74; --g-edge: 0.12; }
+html[data-theme="light"] .glass[data-variant="accent"] { box-shadow: inset 0 1px 0 0 rgb(255 255 255 / 0.35), 0 6px 16px rgb(150 60 30 / 0.22); }
+html[data-theme="light"] .glass[data-variant="danger"] { background: rgb(179 67 46 / 0.9); }
+/* Paintings get a soft light wash instead of the dark vignette. */
+html[data-theme="light"] .k1-wallpaper__shade { background: radial-gradient(120% 90% at 50% 35%, rgb(250 248 245 / 0.04) 30%, rgb(250 248 245 / 0.32) 100%), rgb(250 248 245 / calc(var(--wp-dim, 0.16) * 0.6)); }

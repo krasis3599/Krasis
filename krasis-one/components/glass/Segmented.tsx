@@ -105,7 +105,7 @@ export function Segmented<V extends string>({
         className="glass pointer-events-none absolute inset-y-1"
         data-variant="clear"
         data-shape="pill"
-        style={{ left, width, "--g-radius": "999px", "--g-tint": "rgb(255 255 255 / 0.13)", "--g-tint-2": "rgb(255 255 255 / 0.06)" } as never}
+        style={{ left, width, "--g-radius": "999px", "--g-tint": "rgb(var(--k1-fg) / 0.13)", "--g-tint-2": "rgb(var(--k1-fg) / 0.06)" } as never}
       />
       {options.map((o, i) => {
         const selected = i === index;

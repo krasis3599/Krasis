@@ -19,7 +19,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#0B0B0D",
+  themeColor: "#0A0A0B",
   colorScheme: "dark",
   width: "device-width",
   initialScale: 1,
@@ -33,7 +33,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         {/* Before paint, so the installed app's layout doesn't jump. */}
         <script
           dangerouslySetInnerHTML={{
-            __html: `if(matchMedia("(display-mode: standalone)").matches||navigator.standalone===true)document.documentElement.setAttribute("data-standalone","")`,
+            __html: `if(matchMedia("(display-mode: standalone)").matches||navigator.standalone===true)document.documentElement.setAttribute("data-standalone","");try{if(JSON.parse(localStorage.getItem("k1-prefs")||"{}").state.theme==="light")document.documentElement.setAttribute("data-theme","light")}catch(e){}`,
           }}
         />
       </head>

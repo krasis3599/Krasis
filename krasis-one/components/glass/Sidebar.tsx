@@ -81,7 +81,7 @@ export function Sidebar({
                       {active && (
                         <motion.span
                           layoutId="side-active"
-                          className="absolute inset-0 rounded-[12px] bg-white/[0.08] shadow-[inset_0_1px_0_rgb(255_255_255/0.08)]"
+                          className="absolute inset-0 rounded-[12px] bg-white/[0.08] shadow-[inset_0_1px_0_rgb(var(--k1-fg)/0.08)]"
                           transition={spring.liquid}
                         >
                           <span className="absolute top-2 bottom-2 left-0 w-[3px] rounded-full bg-accent shadow-[0_0_10px_var(--k1-accent)]" />

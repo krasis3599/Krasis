@@ -34,7 +34,7 @@ export function InstallButton({ className }: { className?: string }) {
   if (installed && mounted) return null;
 
   const cls = cn(
-    "flex h-8 w-full items-center justify-center gap-2 rounded-[10px] bg-white/[0.06] text-12 font-medium text-ink shadow-[inset_0_0_0_1px_rgb(255_255_255/0.08)] hover:bg-white/[0.1]",
+    "flex h-8 w-full items-center justify-center gap-2 rounded-[10px] bg-white/[0.06] text-12 font-medium text-ink shadow-[inset_0_0_0_1px_rgb(var(--k1-fg)/0.08)] hover:bg-white/[0.1]",
     className,
   );
 

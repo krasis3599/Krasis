@@ -61,7 +61,7 @@ export function SwipeRow({ children, leading, trailing, className }: { children:
   return (
     <div ref={rowRef} className={cn("group relative overflow-hidden rounded-[18px]", className)}>
       {leading && (
-        <motion.div className={cn("absolute inset-0 flex items-center pl-6 text-white", toneBg[leading.tone])} style={{ opacity: leadOpacity }} aria-hidden="true">
+        <motion.div className={cn("absolute inset-0 flex items-center pl-6 text-paper", toneBg[leading.tone])} style={{ opacity: leadOpacity }} aria-hidden="true">
           <motion.span style={{ scale: leadScale }} className="inline-flex items-center gap-2 font-semibold [&>svg]:size-5">
             {leading.icon}
             {leading.label}
@@ -69,7 +69,7 @@ export function SwipeRow({ children, leading, trailing, className }: { children:
         </motion.div>
       )}
       {trailing && (
-        <motion.div className={cn("absolute inset-0 flex items-center justify-end pr-6 text-white", toneBg[trailing.tone])} style={{ opacity: trailOpacity }} aria-hidden="true">
+        <motion.div className={cn("absolute inset-0 flex items-center justify-end pr-6 text-paper", toneBg[trailing.tone])} style={{ opacity: trailOpacity }} aria-hidden="true">
           <motion.span style={{ scale: trailScale }} className="inline-flex items-center gap-2 font-semibold [&>svg]:size-5">
             {trailing.label}
             {trailing.icon}

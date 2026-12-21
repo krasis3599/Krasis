@@ -125,7 +125,7 @@ export function BrainBadge() {
         <button
           type="button"
           className={cn(
-            "flex h-7 items-center gap-1.5 rounded-full px-2.5 text-11 font-medium shadow-[inset_0_0_0_1px_rgb(255_255_255/0.1)] transition-colors hover:bg-white/[0.08]",
+            "flex h-7 items-center gap-1.5 rounded-full px-2.5 text-11 font-medium shadow-[inset_0_0_0_1px_rgb(var(--k1-fg)/0.1)] transition-colors hover:bg-white/[0.08]",
             on ? "text-ink" : "text-ink-2",
           )}
         >

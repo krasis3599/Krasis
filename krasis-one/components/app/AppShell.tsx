@@ -73,7 +73,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               <button type="button" onClick={() => setPalette(true)} aria-label="Search" className="grid size-9 place-items-center rounded-full text-ink-2 hover:bg-white/[0.07] hover:text-ink">
                 <Search className="size-[18px]" />
               </button>
-              <Link href="/app/more" aria-label={business.name} className="size-8 overflow-hidden rounded-full shadow-[inset_0_0_0_1px_rgb(255_255_255/0.12)]">
+              <Link href="/app/more" aria-label={business.name} className="size-8 overflow-hidden rounded-full shadow-[inset_0_0_0_1px_rgb(var(--k1-fg)/0.12)]">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={business.photo} alt="" className="size-full object-cover" />
               </Link>

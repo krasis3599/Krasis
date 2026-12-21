@@ -33,7 +33,7 @@ function Steps({ m }: { m: ChatMessage }) {
   const done = !m.running || steps.every((s) => s.done);
   if (!done)
     return (
-      <div className="mb-2 rounded-[10px] bg-black/[0.18] p-2.5 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.06)]">
+      <div className="mb-2 rounded-[10px] bg-black/[0.18] p-2.5 shadow-[inset_0_0_0_1px_rgb(var(--k1-fg)/0.06)]">
         <AgentGraph steps={steps} running compact />
       </div>
     );
@@ -46,7 +46,7 @@ function Steps({ m }: { m: ChatMessage }) {
       <AnimatePresence initial={false}>
         {open && (
           <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={spring.soft} className="overflow-hidden">
-            <div className="mt-1.5 rounded-[10px] bg-black/[0.18] p-2.5 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.06)]">
+            <div className="mt-1.5 rounded-[10px] bg-black/[0.18] p-2.5 shadow-[inset_0_0_0_1px_rgb(var(--k1-fg)/0.06)]">
               <AgentGraph steps={steps} compact />
             </div>
           </motion.div>
@@ -74,7 +74,7 @@ export function Message({ m, last, compact }: { m: ChatMessage; last: boolean; c
   if (m.role === "owner")
     return (
       <motion.div layout="position" initial={{ opacity: 0, y: 10, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={spring.snappy} className="flex justify-end">
-        <div className="max-w-[78%] rounded-[14px] rounded-br-[5px] bg-[rgb(242_104_60/0.2)] px-3 py-2 text-14 leading-snug text-ink shadow-[inset_0_0_0_1px_rgb(242_104_60/0.32),inset_0_1px_0_rgb(255_255_255/0.08)]">
+        <div className="max-w-[78%] rounded-[14px] rounded-br-[5px] bg-[rgb(242_104_60/0.2)] px-3 py-2 text-14 leading-snug text-ink shadow-[inset_0_0_0_1px_rgb(242_104_60/0.32),inset_0_1px_0_rgb(var(--k1-fg)/0.08)]">
           {m.voice && <VoiceBubble seconds={m.voice.seconds} />}
           <span className={m.voice ? "block text-13 text-ink-2" : undefined}>{m.text}</span>
         </div>
@@ -86,7 +86,7 @@ export function Message({ m, last, compact }: { m: ChatMessage; last: boolean; c
       <div className="min-w-0 flex-1" lang={m.lang === "hi" ? "hi" : m.lang === "mr" ? "mr" : undefined}>
         <Steps m={m} />
         {m.text && (
-          <div className="inline-block max-w-full rounded-[14px] rounded-tl-[5px] bg-white/[0.06] px-3 py-2 text-14 leading-relaxed whitespace-pre-wrap text-ink shadow-[inset_0_0_0_1px_rgb(255_255_255/0.08),inset_0_1px_0_rgb(255_255_255/0.07)]">
+          <div className="inline-block max-w-full rounded-[14px] rounded-tl-[5px] bg-white/[0.06] px-3 py-2 text-14 leading-relaxed whitespace-pre-wrap text-ink shadow-[inset_0_0_0_1px_rgb(var(--k1-fg)/0.08),inset_0_1px_0_rgb(var(--k1-fg)/0.07)]">
             {m.text}
             {m.streaming && <span className="ml-0.5 inline-block h-[1em] w-[2px] translate-y-[2px] animate-pulse rounded-full bg-accent" />}
           </div>
@@ -112,7 +112,7 @@ export function Chips({ chips, className }: { chips: string[]; className?: strin
           key={c}
           type="button"
           onClick={() => void send(c)}
-          className="h-7 rounded-full bg-white/[0.06] px-3 text-12 text-ink shadow-[inset_0_0_0_1px_rgb(255_255_255/0.1),inset_0_1px_0_rgb(255_255_255/0.08)] transition-colors hover:bg-white/[0.1] focus-visible:outline-2 focus-visible:outline-accent"
+          className="h-7 rounded-full bg-white/[0.06] px-3 text-12 text-ink shadow-[inset_0_0_0_1px_rgb(var(--k1-fg)/0.1),inset_0_1px_0_rgb(var(--k1-fg)/0.08)] transition-colors hover:bg-white/[0.1] focus-visible:outline-2 focus-visible:outline-accent"
         >
           {c}
         </button>

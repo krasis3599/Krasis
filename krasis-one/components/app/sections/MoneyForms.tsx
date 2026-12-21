@@ -12,7 +12,7 @@ import { inr } from "@/lib/format/money";
 import { cn } from "@/lib/cn";
 
 export const fieldCls =
-  "w-full rounded-[10px] bg-white/[0.05] px-2.5 text-13 text-ink outline-none shadow-[inset_0_0_0_1px_rgb(255_255_255/0.08)] focus:shadow-[inset_0_0_0_1px_var(--k1-accent)] placeholder:text-ink-3";
+  "w-full rounded-[10px] bg-white/[0.05] px-2.5 text-13 text-ink outline-none shadow-[inset_0_0_0_1px_rgb(var(--k1-fg)/0.08)] focus:shadow-[inset_0_0_0_1px_var(--k1-accent)] placeholder:text-ink-3";
 
 function Choice({ on, children, onClick }: { on: boolean; children: ReactNode; onClick: () => void }) {
   return (
@@ -22,7 +22,7 @@ function Choice({ on, children, onClick }: { on: boolean; children: ReactNode; o
       onClick={onClick}
       className={cn(
         "h-8 rounded-full px-3 text-12 transition-colors",
-        on ? "bg-accent text-accent-ink" : "bg-white/[0.06] text-ink-2 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.08)] hover:bg-white/[0.1] hover:text-ink",
+        on ? "bg-accent text-accent-ink" : "bg-white/[0.06] text-ink-2 shadow-[inset_0_0_0_1px_rgb(var(--k1-fg)/0.08)] hover:bg-white/[0.1] hover:text-ink",
       )}
     >
       {children}
@@ -283,7 +283,7 @@ export function NewBillSheet({ open, onOpenChange, onCreated }: { open: boolean;
           </label>
           <div>
             <span className="k1-label">Photo (optional)</span>
-            <label className="mt-2 flex h-9 cursor-pointer items-center gap-2 rounded-[10px] bg-white/[0.05] px-2.5 text-13 text-ink-2 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.08)] hover:text-ink focus-within:shadow-[inset_0_0_0_1px_var(--k1-accent)]">
+            <label className="mt-2 flex h-9 cursor-pointer items-center gap-2 rounded-[10px] bg-white/[0.05] px-2.5 text-13 text-ink-2 shadow-[inset_0_0_0_1px_rgb(var(--k1-fg)/0.08)] hover:text-ink focus-within:shadow-[inset_0_0_0_1px_var(--k1-accent)]">
               <Camera className="size-4 shrink-0" />
               <span className="truncate">{photo ?? "Attach a photo of the bill"}</span>
               <input type="file" accept="image/*,application/pdf" capture="environment" className="sr-only" onChange={(e) => setPhoto(e.target.files?.[0]?.name ?? null)} />

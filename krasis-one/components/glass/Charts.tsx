@@ -77,9 +77,9 @@ export function LineChart({
           </linearGradient>
         </defs>
         {[0.25, 0.5, 0.75].map((g) => (
-          <line key={g} x1={0} x2={W} y1={pad.t + g * (H - pad.t - pad.b)} y2={pad.t + g * (H - pad.t - pad.b)} stroke="rgb(255 255 255 / 0.06)" strokeWidth={1} vectorEffect="non-scaling-stroke" />
+          <line key={g} x1={0} x2={W} y1={pad.t + g * (H - pad.t - pad.b)} y2={pad.t + g * (H - pad.t - pad.b)} style={{ stroke: "rgb(var(--k1-fg) / 0.06)" }} strokeWidth={1} vectorEffect="non-scaling-stroke" />
         ))}
-        <line x1={0} x2={W} y1={H - pad.b} y2={H - pad.b} stroke="rgb(255 255 255 / 0.12)" strokeWidth={1} vectorEffect="non-scaling-stroke" />
+        <line x1={0} x2={W} y1={H - pad.b} y2={H - pad.b} style={{ stroke: "rgb(var(--k1-fg) / 0.12)" }} strokeWidth={1} vectorEffect="non-scaling-stroke" />
         <motion.path d={area} fill={`url(#${id}-fill)`} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.8, delay: 0.3 }} />
         <motion.path
           d={line}
@@ -92,13 +92,13 @@ export function LineChart({
           animate={{ pathLength: 1 }}
           transition={{ type: "spring", stiffness: 40, damping: 16 }}
         />
-        {h !== null && <line x1={x(h)} x2={x(h)} y1={pad.t} y2={H - pad.b} stroke="rgb(255 255 255 / 0.28)" strokeWidth={1} vectorEffect="non-scaling-stroke" />}
+        {h !== null && <line x1={x(h)} x2={x(h)} y1={pad.t} y2={H - pad.b} style={{ stroke: "rgb(var(--k1-fg) / 0.28)" }} strokeWidth={1} vectorEffect="non-scaling-stroke" />}
       </svg>
       {/* end marker + hover marker as HTML so they stay round under preserveAspectRatio=none */}
       {[h ?? data.length - 1].map((i) => (
         <span
           key="m"
-          className="pointer-events-none absolute size-2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-accent ring-2 ring-[#1a1a1c]"
+          className="pointer-events-none absolute size-2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-accent ring-2 ring-[var(--k1-canvas-3)]"
           style={{ left: `${(x(i) / W) * 100}%`, top: y(data[i]!) }}
         />
       ))}

@@ -123,7 +123,7 @@ function ConversationList({
           <h1 className="k1-serif text-32 leading-none text-ink">Inbox</h1>
           <span className="k1-label">WhatsApp · Instagram</span>
         </div>
-        <label className="flex h-8 items-center gap-2 rounded-[10px] bg-white/[0.05] px-2.5 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.08)] focus-within:shadow-[inset_0_0_0_1px_var(--k1-accent)]">
+        <label className="flex h-8 items-center gap-2 rounded-[10px] bg-white/[0.05] px-2.5 shadow-[inset_0_0_0_1px_rgb(var(--k1-fg)/0.08)] focus-within:shadow-[inset_0_0_0_1px_var(--k1-accent)]">
           <Search className="size-3.5 text-ink-3" />
           <input
             value={q}
@@ -270,7 +270,7 @@ function Bubble({ m, first }: { m: Msg; first: boolean }) {
           "max-w-[min(78%,520px)] rounded-[14px] px-3 py-2 text-13 leading-relaxed",
           m.from === "customer" && "rounded-bl-[5px] bg-white/[0.07] text-ink",
           m.from === "bot" &&
-            "rounded-br-[5px] bg-white/[0.035] text-ink shadow-[inset_0_0_0_1px_rgb(255_255_255/0.09)]",
+            "rounded-br-[5px] bg-white/[0.035] text-ink shadow-[inset_0_0_0_1px_rgb(var(--k1-fg)/0.09)]",
           m.from === "owner" &&
             "rounded-br-[5px] bg-[rgb(242_104_60/0.2)] text-ink shadow-[inset_0_0_0_1px_rgb(242_104_60/0.35)]",
         )}
@@ -413,7 +413,7 @@ function Thread({
             className={cn(
               "inline-flex h-7 items-center gap-1.5 rounded-[9px] px-2.5 text-12 font-medium",
               mine
-                ? "bg-white/[0.08] text-ink shadow-[inset_0_0_0_1px_rgb(255_255_255/0.1)] hover:bg-white/[0.12]"
+                ? "bg-white/[0.08] text-ink shadow-[inset_0_0_0_1px_rgb(var(--k1-fg)/0.1)] hover:bg-white/[0.12]"
                 : "bg-accent text-accent-ink hover:bg-accent-300",
             )}
           >
@@ -488,7 +488,7 @@ function Thread({
           </div>
         ) : mine ? (
           <form
-            className="flex items-end gap-2 rounded-[12px] bg-white/[0.05] p-1.5 pl-3 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.08)] focus-within:shadow-[inset_0_0_0_1px_rgb(242_104_60/0.55)]"
+            className="flex items-end gap-2 rounded-[12px] bg-white/[0.05] p-1.5 pl-3 shadow-[inset_0_0_0_1px_rgb(var(--k1-fg)/0.08)] focus-within:shadow-[inset_0_0_0_1px_rgb(242_104_60/0.55)]"
             onSubmit={(e) => {
               e.preventDefault();
               submit();
@@ -607,7 +607,7 @@ function CustomerPanel({ c }: { c: Conversation }) {
       {booking && (
         <Link
           href="/app/bookings"
-          className="mt-3 flex items-center gap-2.5 rounded-[10px] bg-white/[0.04] p-2.5 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.06)] hover:bg-white/[0.07]"
+          className="mt-3 flex items-center gap-2.5 rounded-[10px] bg-white/[0.04] p-2.5 shadow-[inset_0_0_0_1px_rgb(var(--k1-fg)/0.06)] hover:bg-white/[0.07]"
         >
           <CalendarDays className="size-4 text-accent-text" />
           <span className="min-w-0 flex-1">

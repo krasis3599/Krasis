@@ -62,7 +62,7 @@ function LatestRun() {
     <div className="k1-scroll h-full overflow-y-auto p-4">
       <p className="k1-label">{run.running ? "Running" : "Last run"}</p>
       <p className="mt-1 text-14 text-ink">{q?.text}</p>
-      <div className="mt-4 rounded-[10px] bg-black/[0.2] p-3 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.06)]">
+      <div className="mt-4 rounded-[10px] bg-black/[0.2] p-3 shadow-[inset_0_0_0_1px_rgb(var(--k1-fg)/0.06)]">
         <AgentGraph steps={run.steps!} running={run.running} />
       </div>
     </div>
@@ -79,7 +79,7 @@ export function NewBooking({ onDone }: { onDone?: () => void } = {}) {
   const [time, setTime] = useState("20:30");
   const [table, setTable] = useState(tables[0]!);
   const slots = ["18:00", "18:30", "19:00", "19:30", "20:00", "20:30", "21:00", "21:30", "22:00"];
-  const field = "h-8 w-full rounded-[8px] bg-white/[0.05] px-2.5 text-13 text-ink shadow-[inset_0_0_0_1px_rgb(255_255_255/0.09)] outline-none focus:shadow-[inset_0_0_0_1px_var(--k1-accent)]";
+  const field = "h-8 w-full rounded-[8px] bg-white/[0.05] px-2.5 text-13 text-ink shadow-[inset_0_0_0_1px_rgb(var(--k1-fg)/0.09)] outline-none focus:shadow-[inset_0_0_0_1px_var(--k1-accent)]";
   return (
     <form
       className="flex h-full flex-col gap-3 p-4"
@@ -99,7 +99,7 @@ export function NewBooking({ onDone }: { onDone?: () => void } = {}) {
       <div className="grid grid-cols-2 gap-3">
         <div>
           <span className="k1-label">People</span>
-          <div className="mt-1 flex h-8 items-center justify-between rounded-[8px] bg-white/[0.05] px-1 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.09)]">
+          <div className="mt-1 flex h-8 items-center justify-between rounded-[8px] bg-white/[0.05] px-1 shadow-[inset_0_0_0_1px_rgb(var(--k1-fg)/0.09)]">
             <button type="button" className="grid size-6 place-items-center rounded-[6px] text-ink-2 hover:bg-white/[0.08]" onClick={() => setParty((p) => Math.max(1, p - 1))} aria-label="Fewer">
               <Minus className="size-3.5" />
             </button>

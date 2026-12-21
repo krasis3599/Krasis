@@ -43,7 +43,7 @@ export function Switch({
         }}
         className={cn(
           "group relative h-[31px] w-[51px] shrink-0 rounded-full outline-none transition-[background-color,box-shadow] duration-300",
-          "bg-white/[0.12] shadow-[inset_0_1px_2px_rgb(0_0_0/0.4),inset_0_0_0_1px_rgb(255_255_255/0.06)]",
+          "bg-white/[0.12] shadow-[inset_0_1px_2px_rgb(0_0_0/0.4),inset_0_0_0_1px_rgb(var(--k1-fg)/0.06)]",
           "data-[state=checked]:bg-accent",
           "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-40",
         )}

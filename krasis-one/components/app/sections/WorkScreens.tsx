@@ -94,7 +94,7 @@ export function CallsScreen() {
         <p className="k1-label mt-3">Summary</p>
         <p className="mt-1 text-13 leading-relaxed text-ink">{r.summary}</p>
         {r.seconds > 0 && (
-          <div className="mt-3 flex items-center gap-2 rounded-[10px] bg-white/[0.04] p-2 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.06)]">
+          <div className="mt-3 flex items-center gap-2 rounded-[10px] bg-white/[0.04] p-2 shadow-[inset_0_0_0_1px_rgb(var(--k1-fg)/0.06)]">
             <span className="grid size-7 place-items-center rounded-full bg-white/[0.08] text-ink">
               <Play className="size-3.5" />
             </span>
@@ -111,7 +111,7 @@ export function CallsScreen() {
             <p className="k1-label mt-3">Transcript</p>
             <div className="mt-1 space-y-1.5">
               {r.transcript.map((t, i) => (
-                <p key={i} className={cn("rounded-[10px] px-2.5 py-1.5 text-12 leading-relaxed", t.who === "agent" ? "ml-6 bg-white/[0.035] text-ink shadow-[inset_0_0_0_1px_rgb(255_255_255/0.07)]" : "mr-6 bg-white/[0.07] text-ink")}>
+                <p key={i} className={cn("rounded-[10px] px-2.5 py-1.5 text-12 leading-relaxed", t.who === "agent" ? "ml-6 bg-white/[0.035] text-ink shadow-[inset_0_0_0_1px_rgb(var(--k1-fg)/0.07)]" : "mr-6 bg-white/[0.07] text-ink")}>
                   <span className="mb-0.5 block text-[10px] tracking-[0.06em] text-ink-3 uppercase">{t.who === "agent" ? "Krasis One" : "Caller"}</span>
                   {t.text}
                 </p>
@@ -434,7 +434,7 @@ export function JobsScreen() {
             const done = i < (["booked", "prepping", "out", "done"].indexOf(r.stage) + 1) * 1.25;
             return (
               <li key={x} className={cn("flex items-center gap-2", done ? "text-ink-2" : "text-ink-3")}>
-                <span className={cn("grid size-4 place-items-center rounded-full", done ? "bg-success-tint text-success" : "shadow-[inset_0_0_0_1px_rgb(255_255_255/0.15)]")}>{done && <Check className="size-2.5" />}</span>
+                <span className={cn("grid size-4 place-items-center rounded-full", done ? "bg-success-tint text-success" : "shadow-[inset_0_0_0_1px_rgb(var(--k1-fg)/0.15)]")}>{done && <Check className="size-2.5" />}</span>
                 {x}
               </li>
             );

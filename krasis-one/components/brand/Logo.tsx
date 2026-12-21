@@ -2,19 +2,28 @@ import { BASE } from "@/lib/base";
 import Image from "next/image";
 import { cn } from "@/lib/cn";
 
-/** The supplied Krasis One wordmark ("Krasis." with the handwritten "one"). Never redrawn. */
+/**
+ * The supplied Krasis One wordmark ("Krasis." with the handwritten "one"). Never redrawn.
+ * Both supplied versions are rendered; CSS shows the light-ink one on dark and the dark-ink
+ * one in light mode (k1-for-dark / k1-for-light in globals.css), so there is no flash.
+ */
 export function Logo({ className, priority }: { className?: string; priority?: boolean }) {
   return (
-    <Image
-      src={`${BASE}/brand/krasis-one-wordmark-dark.svg`}
-      alt="Krasis One"
-      width={3907}
-      height={940}
-      unoptimized
-      priority={priority}
-      className={cn("h-6 w-auto select-none", className)}
-      draggable={false}
-    />
+    <>
+      {(["dark", "light"] as const).map((v) => (
+        <Image
+          key={v}
+          src={`${BASE}/brand/krasis-one-wordmark-${v}.svg`}
+          alt="Krasis One"
+          width={3907}
+          height={940}
+          unoptimized
+          priority={priority}
+          className={cn("h-6 w-auto select-none", v === "dark" ? "k1-for-dark" : "k1-for-light", className)}
+          draggable={false}
+        />
+      ))}
+    </>
   );
 }
 

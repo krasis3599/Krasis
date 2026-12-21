@@ -38,7 +38,7 @@ export function LargeTitle({
           className="glass absolute inset-0 rounded-none"
           data-variant="regular"
           aria-hidden="true"
-          style={{ opacity: barOpacity, "--g-radius": "0px", boxShadow: "inset 0 -1px 0 rgb(255 255 255 / 0.07)" } as never}
+          style={{ opacity: barOpacity, "--g-radius": "0px", boxShadow: "inset 0 -1px 0 rgb(var(--k1-fg) / 0.07)" } as never}
         />
         <div className="relative z-[3] flex h-full items-center justify-between gap-3 px-5">
           <span className="w-10" />

@@ -76,7 +76,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               transition={spring.liquid}
               style={{ borderRadius: 999 }}
               className={cn(
-                "pointer-events-auto flex items-center overflow-hidden bg-[#0b0c12] shadow-[0_18px_50px_-12px_rgb(0_0_0/0.8),inset_0_0_0_1px_rgb(255_255_255/0.08),inset_0_1px_0_rgb(255_255_255/0.1)]",
+                "pointer-events-auto flex items-center overflow-hidden bg-[var(--k1-toast)] shadow-[0_18px_50px_-12px_rgb(0_0_0/0.8),inset_0_0_0_1px_rgb(var(--k1-fg)/0.08),inset_0_1px_0_rgb(var(--k1-fg)/0.1)]",
                 phase === "pill" ? "h-[36px] w-[124px] justify-center" : "h-[58px] max-w-[calc(100vw-24px)] gap-3 py-2 pr-6 pl-2.5",
               )}
             >

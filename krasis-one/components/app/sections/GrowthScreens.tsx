@@ -110,7 +110,7 @@ export function CampaignsScreen() {
           <Image src={r.photo} alt="" fill sizes="288px" className="object-cover" />
         </div>
         <p className="k1-label mb-1">Message on {r.channel}</p>
-        <p className="mb-3 rounded-[10px] bg-white/[0.04] p-3 text-13 leading-relaxed text-ink shadow-[inset_0_0_0_1px_rgb(255_255_255/0.06)]">{r.message.replace("{name}", "Priya")}</p>
+        <p className="mb-3 rounded-[10px] bg-white/[0.04] p-3 text-13 leading-relaxed text-ink shadow-[inset_0_0_0_1px_rgb(var(--k1-fg)/0.06)]">{r.message.replace("{name}", "Priya")}</p>
         <KV
           rows={[
             ["Goes to", `${num(r.audience)} ${r.channel === "Instagram" ? "followers" : "opted-in customers"}`],
@@ -271,7 +271,7 @@ export function CreativesScreen() {
             <CreativeArt c={selected} className="rounded-[12px]" />
             <div>
               <p className="k1-label mb-1">Caption</p>
-              <p className="rounded-[10px] bg-white/[0.04] p-3 text-13 leading-relaxed text-ink shadow-[inset_0_0_0_1px_rgb(255_255_255/0.06)]">{selected.caption}</p>
+              <p className="rounded-[10px] bg-white/[0.04] p-3 text-13 leading-relaxed text-ink shadow-[inset_0_0_0_1px_rgb(var(--k1-fg)/0.06)]">{selected.caption}</p>
               <div className="mt-3">
                 <KV
                   rows={[
@@ -456,7 +456,7 @@ function Stars({ n }: { n: number }) {
   return (
     <span className="inline-flex gap-0.5" aria-label={`${n} stars`}>
       {[1, 2, 3, 4, 5].map((i) => (
-        <Star key={i} className={cn("size-3", i <= n ? "fill-accent text-accent" : "text-white/20")} />
+        <Star key={i} className={cn("size-3", i <= n ? "fill-accent text-accent" : "text-white/25")} />
       ))}
     </span>
   );
@@ -507,7 +507,7 @@ export function ReviewsScreen() {
         {r.reply && (
           <>
             <p className="k1-label mt-4 mb-1">{r.status === "replied" ? "Your reply" : "Drafted reply"}</p>
-            <p className="rounded-[10px] bg-white/[0.04] p-3 text-13 leading-relaxed text-ink shadow-[inset_0_0_0_1px_rgb(255_255_255/0.06)]">{r.reply}</p>
+            <p className="rounded-[10px] bg-white/[0.04] p-3 text-13 leading-relaxed text-ink shadow-[inset_0_0_0_1px_rgb(var(--k1-fg)/0.06)]">{r.reply}</p>
           </>
         )}
         {r.status === "waiting" && (
@@ -565,7 +565,7 @@ export function WebsiteScreen() {
   const [booking, setBooking] = useState(true);
   const [soldOut, setSoldOut] = useState<Record<string, boolean>>({});
   const h = draft ?? shownHours;
-  const field = "h-8 w-full rounded-[10px] bg-white/[0.05] px-2.5 text-13 text-ink outline-none shadow-[inset_0_0_0_1px_rgb(255_255_255/0.08)] focus:shadow-[inset_0_0_0_1px_var(--k1-accent)]";
+  const field = "h-8 w-full rounded-[10px] bg-white/[0.05] px-2.5 text-13 text-ink outline-none shadow-[inset_0_0_0_1px_rgb(var(--k1-fg)/0.08)] focus:shadow-[inset_0_0_0_1px_var(--k1-accent)]";
 
   return (
     <Page wide>
@@ -650,7 +650,7 @@ export function WebsiteScreen() {
 
         <div className="lg:sticky lg:top-0 lg:self-start">
           <p className="k1-label mb-2 text-center">Live preview</p>
-          <div className="mx-auto w-full max-w-[320px] overflow-hidden rounded-[32px] bg-[rgb(18_18_20)] p-2 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.1),0_30px_80px_rgb(0_0_0/0.45)]">
+          <div className="mx-auto w-full max-w-[320px] overflow-hidden rounded-[32px] bg-[rgb(18_18_20)] p-2 shadow-[inset_0_0_0_1px_rgb(var(--k1-fg)/0.1),0_30px_80px_rgb(0_0_0/0.45)]">
             <div className="overflow-hidden rounded-[26px] bg-[rgb(24_22_20)]">
               <AnimatePresence initial={false}>
                 {bannerOn && banner && (
@@ -882,7 +882,7 @@ const ACTIONS = {
 } as const;
 type ActionKey = keyof typeof ACTIONS;
 const fill = (m: string) => m.replaceAll("{name}", "Neha").replaceAll("{time}", "7:30 pm").replaceAll("{party}", "4").replaceAll("{review_link}", "g.page/ember-oak");
-const fieldCls = "w-full rounded-[10px] bg-white/[0.05] px-2.5 text-13 text-ink outline-none shadow-[inset_0_0_0_1px_rgb(255_255_255/0.08)] focus:shadow-[inset_0_0_0_1px_var(--k1-accent)] placeholder:text-ink-3";
+const fieldCls = "w-full rounded-[10px] bg-white/[0.05] px-2.5 text-13 text-ink outline-none shadow-[inset_0_0_0_1px_rgb(var(--k1-fg)/0.08)] focus:shadow-[inset_0_0_0_1px_var(--k1-accent)] placeholder:text-ink-3";
 
 function Choice({ on, children, onClick }: { on: boolean; children: ReactNode; onClick: () => void }) {
   return (
@@ -890,7 +890,7 @@ function Choice({ on, children, onClick }: { on: boolean; children: ReactNode; o
       type="button"
       aria-pressed={on}
       onClick={onClick}
-      className={cn("rounded-full px-3 py-1.5 text-12 transition-colors", on ? "bg-accent text-accent-ink" : "bg-white/[0.06] text-ink-2 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.08)] hover:bg-white/[0.1] hover:text-ink")}
+      className={cn("rounded-full px-3 py-1.5 text-12 transition-colors", on ? "bg-accent text-accent-ink" : "bg-white/[0.06] text-ink-2 shadow-[inset_0_0_0_1px_rgb(var(--k1-fg)/0.08)] hover:bg-white/[0.1] hover:text-ink")}
     >
       {children}
     </button>
@@ -1107,7 +1107,7 @@ export function AutomationsScreen() {
                             </div>
                           </>
                         ) : (
-                          <p className="rounded-[10px] bg-white/[0.04] p-3 text-13 leading-relaxed text-ink shadow-[inset_0_0_0_1px_rgb(255_255_255/0.06)]">{fill(a.message)}</p>
+                          <p className="rounded-[10px] bg-white/[0.04] p-3 text-13 leading-relaxed text-ink shadow-[inset_0_0_0_1px_rgb(var(--k1-fg)/0.06)]">{fill(a.message)}</p>
                         )}
                         <p className="mt-1.5 text-11 text-ink-3">Sent in each customer’s own language — English, Hindi or Marathi.</p>
                       </div>

@@ -50,7 +50,7 @@ function useAsk() {
 const kindStyle: Record<CalEvent["kind"], { label: string; tone: Tone; cls: string }> = {
   catering: { label: "Catering", tone: "accent", cls: "bg-[rgb(242_104_60/0.2)] shadow-[inset_2px_0_0_var(--k1-accent),inset_0_0_0_1px_rgb(242_104_60/0.3)]" },
   event: { label: "Event", tone: "info", cls: "bg-info-tint shadow-[inset_2px_0_0_var(--k1-info),inset_0_0_0_1px_rgb(165_184_210/0.25)]" },
-  staff: { label: "Staff", tone: "neutral", cls: "bg-white/[0.07] shadow-[inset_2px_0_0_rgb(255_255_255/0.5),inset_0_0_0_1px_rgb(255_255_255/0.1)]" },
+  staff: { label: "Staff", tone: "neutral", cls: "bg-white/[0.07] shadow-[inset_2px_0_0_rgb(var(--k1-fg)/0.5),inset_0_0_0_1px_rgb(var(--k1-fg)/0.1)]" },
   delivery: { label: "Supplies", tone: "warning", cls: "bg-warning-tint shadow-[inset_2px_0_0_var(--k1-warning),inset_0_0_0_1px_rgb(221_180_102/0.25)]" },
   marketing: { label: "Marketing", tone: "success", cls: "bg-success-tint shadow-[inset_2px_0_0_var(--k1-success),inset_0_0_0_1px_rgb(163_201_169/0.25)]" },
 };
@@ -253,7 +253,7 @@ export function CapabilitiesScreen() {
                 const Icon = c.icon;
                 return (
                   <Card key={c.title} className="flex flex-col">
-                    <span className="grid size-8 place-items-center rounded-[9px] bg-white/[0.06] text-accent-text shadow-[inset_0_0_0_1px_rgb(255_255_255/0.08)]">
+                    <span className="grid size-8 place-items-center rounded-[9px] bg-white/[0.06] text-accent-text shadow-[inset_0_0_0_1px_rgb(var(--k1-fg)/0.08)]">
                       <Icon className="size-4" strokeWidth={1.7} />
                     </span>
                     <p className="mt-3 text-14 font-semibold text-ink">{c.title}</p>
@@ -316,7 +316,7 @@ export function HelpScreen() {
   return (
     <Page>
       <ScreenHeader label="Workspace · help" title="How can we help?" sub="Ask Krasis One first — it knows the app. A real person is a tap away." />
-      <label className="mb-4 flex h-10 items-center gap-2 rounded-[12px] bg-white/[0.05] px-3 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.08)] focus-within:shadow-[inset_0_0_0_1px_var(--k1-accent)]">
+      <label className="mb-4 flex h-10 items-center gap-2 rounded-[12px] bg-white/[0.05] px-3 shadow-[inset_0_0_0_1px_rgb(var(--k1-fg)/0.08)] focus-within:shadow-[inset_0_0_0_1px_var(--k1-accent)]">
         <Search className="size-4 text-ink-3" />
         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search questions" aria-label="Search help" className="h-full min-w-0 flex-1 bg-transparent text-14 text-ink outline-none placeholder:text-ink-3" />
       </label>

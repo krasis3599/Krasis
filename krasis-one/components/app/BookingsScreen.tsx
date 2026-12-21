@@ -64,11 +64,11 @@ function blockStyle(s: Booking["status"]) {
     case "pending":
       return "bg-warning-tint shadow-[inset_0_0_0_1px_rgb(221_180_102/0.45)] text-ink [background-image:repeating-linear-gradient(135deg,transparent_0_6px,rgb(221_180_102/0.08)_6px_12px)]";
     case "done":
-      return "bg-white/[0.03] shadow-[inset_0_0_0_1px_rgb(255_255_255/0.06)] text-ink-3";
+      return "bg-white/[0.03] shadow-[inset_0_0_0_1px_rgb(var(--k1-fg)/0.06)] text-ink-3";
     case "no-show":
       return "bg-danger-tint shadow-[inset_0_0_0_1px_rgb(227_138_121/0.3)] text-ink-3 line-through";
     default:
-      return "bg-white/[0.08] shadow-[inset_0_0_0_1px_rgb(255_255_255/0.12)] text-ink";
+      return "bg-white/[0.08] shadow-[inset_0_0_0_1px_rgb(var(--k1-fg)/0.12)] text-ink";
   }
 }
 
@@ -181,7 +181,7 @@ function Block({
         "absolute top-[5px] flex h-[36px] touch-none items-center gap-1.5 overflow-hidden rounded-[8px] px-2 text-left text-12 outline-none select-none focus-visible:shadow-[inset_0_0_0_1.5px_var(--k1-accent)]",
         blockStyle(b.status),
         movable ? "cursor-grab active:cursor-grabbing" : "cursor-pointer",
-        selected && "!shadow-[inset_0_0_0_1.5px_rgb(255_255_255/0.7)]",
+        selected && "!shadow-[inset_0_0_0_1.5px_rgb(var(--k1-fg)/0.7)]",
         clash && !drag && "!shadow-[inset_0_0_0_1.5px_var(--k1-danger)]",
         drag &&
           "z-20 shadow-[0_12px_30px_rgb(0_0_0/0.45),inset_0_0_0_1.5px_var(--k1-accent)]",
@@ -482,7 +482,7 @@ function Detail({ b, onClose }: { b: Booking; onClose: () => void }) {
     });
   };
   const field =
-    "h-8 w-full rounded-[8px] bg-white/[0.05] px-2 text-13 text-ink shadow-[inset_0_0_0_1px_rgb(255_255_255/0.09)] outline-none focus:shadow-[inset_0_0_0_1px_var(--k1-accent)]";
+    "h-8 w-full rounded-[8px] bg-white/[0.05] px-2 text-13 text-ink shadow-[inset_0_0_0_1px_rgb(var(--k1-fg)/0.09)] outline-none focus:shadow-[inset_0_0_0_1px_var(--k1-accent)]";
   const slots = Array.from(
     { length: (END - LENGTH - START) / SLOT + 1 },
     (_, i) => toHHMM(START + i * SLOT),
@@ -542,7 +542,7 @@ function Detail({ b, onClose }: { b: Booking; onClose: () => void }) {
       </p>
 
       {b.note && (
-        <p className="mt-3 flex items-start gap-2 rounded-[10px] bg-white/[0.04] p-2.5 text-12 text-ink-2 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.06)]">
+        <p className="mt-3 flex items-start gap-2 rounded-[10px] bg-white/[0.04] p-2.5 text-12 text-ink-2 shadow-[inset_0_0_0_1px_rgb(var(--k1-fg)/0.06)]">
           <StickyNote className="mt-0.5 size-3.5 shrink-0 text-warning" />
           {b.note}
         </p>
@@ -670,11 +670,11 @@ export function BookingsScreen() {
         }
       />
 
-      <div className="k1-scroll mb-3 flex gap-px overflow-x-auto rounded-card bg-white/[0.06] shadow-[inset_0_0_0_1px_rgb(255_255_255/0.06)] sm:grid sm:grid-cols-5">
+      <div className="k1-scroll mb-3 flex gap-px overflow-x-auto rounded-card bg-white/[0.06] shadow-[inset_0_0_0_1px_rgb(var(--k1-fg)/0.06)] sm:grid sm:grid-cols-5">
         {stats.map(([k, v, tone]) => (
           <div
             key={k}
-            className="min-w-[112px] flex-1 bg-[rgb(20_20_23/0.9)] px-3 py-2.5"
+            className="min-w-[112px] flex-1 bg-[var(--k1-tile)] px-3 py-2.5"
           >
             <p className="k1-label">{k}</p>
             <p

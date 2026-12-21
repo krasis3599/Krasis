@@ -47,12 +47,12 @@ export function WallpaperPicker({ grid = 3, onPick }: { grid?: number; onPick?: 
               onPick?.();
             }}
             className={cn(
-              "relative flex aspect-[16/10] items-end overflow-hidden rounded-[7px] p-1.5 text-left shadow-[inset_0_0_0_1px_rgb(255_255_255/0.14)] outline-none focus-visible:ring-2 focus-visible:ring-accent",
+              "relative flex aspect-[16/10] items-end overflow-hidden rounded-[7px] p-1.5 text-left shadow-[inset_0_0_0_1px_rgb(var(--k1-fg)/0.14)] outline-none focus-visible:ring-2 focus-visible:ring-accent",
               w.id === current && "ring-2 ring-accent",
             )}
             style={{ background: w.fill }}
           >
-            <span className={cn("text-[10px] font-medium", w.light ? "text-[rgb(40_36_34)]" : "text-ink-2")}>{w.title}</span>
+            <span className={cn("text-[10px] font-medium", w.light ? "text-[rgb(40_36_34)]" : "text-[rgb(236_234_230/0.8)]")}>{w.title}</span>
             {w.id === current && (
               <span className="absolute right-1 bottom-1 grid size-4 place-items-center rounded-full bg-accent text-accent-ink">
                 <Check className="size-2.5" strokeWidth={3} />
@@ -72,7 +72,7 @@ export function WallpaperPicker({ grid = 3, onPick }: { grid?: number; onPick?: 
               onPick?.();
             }}
             className={cn(
-              "relative aspect-[16/10] overflow-hidden rounded-[7px] shadow-[inset_0_0_0_1px_rgb(255_255_255/0.1)] outline-none focus-visible:ring-2 focus-visible:ring-accent",
+              "relative aspect-[16/10] overflow-hidden rounded-[7px] shadow-[inset_0_0_0_1px_rgb(var(--k1-fg)/0.1)] outline-none focus-visible:ring-2 focus-visible:ring-accent",
               w.id === current && "ring-2 ring-accent",
             )}
             style={{ backgroundImage: `url(${w.lqip})`, backgroundSize: "cover" }}
@@ -110,7 +110,7 @@ export function TopBar({ title, sub }: { title: string; sub?: string }) {
       </div>
       {sub && <p className="truncate text-12 text-ink-3 max-xl:hidden">· {sub}</p>}
 
-      <button type="button" onClick={() => setPalette(true)} className="mx-auto flex h-8 w-[min(380px,34vw)] items-center gap-2 rounded-[10px] bg-white/[0.05] px-3 text-12 text-ink-3 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.07)] hover:bg-white/[0.08] hover:text-ink-2" aria-label="Search and commands (⌘K)">
+      <button type="button" onClick={() => setPalette(true)} className="mx-auto flex h-8 w-[min(380px,34vw)] items-center gap-2 rounded-[10px] bg-white/[0.05] px-3 text-12 text-ink-3 shadow-[inset_0_0_0_1px_rgb(var(--k1-fg)/0.07)] hover:bg-white/[0.08] hover:text-ink-2" aria-label="Search and commands (⌘K)">
         <Search className="size-3.5" strokeWidth={1.7} />
         <span className="flex-1 text-left">Search or ask Krasis One…</span>
         <kbd className="font-sans text-11 text-ink-3">⌘K</kbd>

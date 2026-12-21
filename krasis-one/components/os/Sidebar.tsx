@@ -73,7 +73,7 @@ function Row({ s, active, count }: { s: Section; active: boolean; count?: number
       aria-current={active ? "page" : undefined}
       className={cn(
         "group flex h-7 items-center gap-2.5 rounded-[8px] px-2 text-13 outline-none transition-colors focus-visible:outline-2 focus-visible:outline-accent",
-        active ? "bg-white/[0.09] text-ink shadow-[inset_0_0_0_1px_rgb(255_255_255/0.06)]" : "text-ink-2 hover:bg-white/[0.05] hover:text-ink",
+        active ? "bg-white/[0.09] text-ink shadow-[inset_0_0_0_1px_rgb(var(--k1-fg)/0.06)]" : "text-ink-2 hover:bg-white/[0.05] hover:text-ink",
       )}
     >
       <Icon className={cn("size-[15px] shrink-0", active ? "text-accent-text" : "text-ink-3 group-hover:text-ink-2")} strokeWidth={1.6} />
@@ -85,7 +85,7 @@ function Row({ s, active, count }: { s: Section; active: boolean; count?: number
 
 function Usage() {
   return (
-    <div className="space-y-2 rounded-[10px] bg-white/[0.03] p-2.5 shadow-[inset_0_0_0_1px_rgb(255_255_255/0.05)]">
+    <div className="space-y-2 rounded-[10px] bg-white/[0.03] p-2.5 shadow-[inset_0_0_0_1px_rgb(var(--k1-fg)/0.05)]">
       <p className="k1-label">This month</p>
       {usage.map((u) => {
         const pct = u.used / u.cap;

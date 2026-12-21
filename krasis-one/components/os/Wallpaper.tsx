@@ -3,14 +3,15 @@
 import { AnimatePresence, motion } from "motion/react";
 import { usePrefs } from "@/lib/store/prefs";
 import { useEffect } from "react";
-import { defaultWallpaper, isSolid, wallpaperById, wallpaperSrc } from "@/lib/wallpapers";
+import { defaultLightWallpaper, defaultWallpaper, isSolid, wallpaperById, wallpaperSrc } from "@/lib/wallpapers";
 import { useMounted } from "@/lib/hooks/useMounted";
 import { business } from "@/lib/mock/emberOak";
 
 export function useWallpaperId(tenant = business.id) {
   const chosen = usePrefs((s) => s.wallpaper[tenant]);
+  const light = usePrefs((s) => s.theme === "light");
   const mounted = useMounted();
-  return (mounted && chosen) || defaultWallpaper;
+  return (mounted && chosen) || (mounted && light ? defaultLightWallpaper : defaultWallpaper);
 }
 
 /** Full-screen public-domain painting with a slow Ken Burns drift, a soft vignette and a light darkening layer. */
