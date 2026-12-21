@@ -14,6 +14,7 @@ import { useDemo } from "@/lib/store/demo";
 import { resetBrain } from "@/lib/ai/brain";
 import { business } from "@/lib/mock/emberOak";
 import { useMounted } from "@/lib/hooks/useMounted";
+import { LiveSettings } from "@/components/app/live/LiveSettings";
 
 function Hours() {
   const mounted = useMounted();
@@ -93,6 +94,8 @@ export function SettingsScreen() {
             <Switch checked={rules.quiet} onCheckedChange={(v) => setRules((r) => ({ ...r, quiet: v }))} label="Quiet hours, 10 pm – 8 am" description="No customer messages overnight" />
           </div>
         </Card>
+
+        <LiveSettings />
 
         <Card>
           <Appearance />

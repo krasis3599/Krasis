@@ -31,6 +31,7 @@ import { useMounted } from "@/lib/hooks/useMounted";
 import { useMediaQuery } from "@/lib/hooks/useMediaQuery";
 import { spring } from "@/lib/motion";
 import { cn } from "@/lib/cn";
+import { LiveInbox } from "@/components/app/live/LiveInbox";
 
 const langLabel: Record<Lang, string> = {
   en: "English",
@@ -121,7 +122,7 @@ function ConversationList({
       <div className="shrink-0 space-y-2.5 px-3 pt-[max(14px,env(safe-area-inset-top))] pb-2.5 lg:pt-3.5">
         <div className="flex items-baseline justify-between px-1">
           <h1 className="k1-serif text-32 leading-none text-ink">Inbox</h1>
-          <span className="k1-label">WhatsApp · Instagram</span>
+          <Link href="/app/inbox?live=1" className="k1-label hover:text-ink" title="Real email and WhatsApp">Demo · Live inbox →</Link>
         </div>
         <label className="flex h-8 items-center gap-2 rounded-[10px] bg-white/[0.05] px-2.5 shadow-[inset_0_0_0_1px_rgb(var(--k1-fg)/0.08)] focus-within:shadow-[inset_0_0_0_1px_var(--k1-accent)]">
           <Search className="size-3.5 text-ink-3" />
@@ -640,6 +641,12 @@ function CustomerPanel({ c }: { c: Conversation }) {
 /* ───────────────────────── screen ───────────────────────── */
 
 export function InboxScreen() {
+  const params = useSearchParams();
+  if (params.get("live") === "1") return <LiveInbox />;
+  return <DemoInbox />;
+}
+
+function DemoInbox() {
   const conversations = useDemo((s) => s.conversations);
   const markRead = useDemo((s) => s.markRead);
   const setImmersive = useUI((s) => s.setImmersive);

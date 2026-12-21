@@ -66,3 +66,11 @@
 - Owner's call: the assistant is a menu of questions, not a chat box. There is no text field or voice button for the assistant anywhere (Chat, the floating bar, ⌘K). Each question is answered from the business's own data by the built-in brain, so answers are instant, free, consistent and never invent numbers.
 - Live AI (Claude/Gemini) is parked behind `features.liveAI = false`, not deleted: the backend, key settings and AI tools come back by flipping it. Settings no longer shows the AI brain card.
 - `lib/agent-sim/questions.test.ts` checks every question in the menu reaches its own real answer (no fallback, no two questions with the same answer). Follow-up chips under answers stay, since they're options too.
+
+## Live messaging server (owner request)
+- Supabase over Firebase: real Postgres with row-level security the tests can prove, built-in email-link sign-in, realtime on table changes, and a Mumbai region. Firebase would need its own security-rules language and a separate Functions setup.
+- One server (the existing Vercel project `krasis-one-agent`) holds every secret. Browsers read only their own rows via RLS and never write to the database directly.
+- Email by Resend (simple API, signed webhooks, inbound email). Each business gets an unguessable inbound address, so customer replies land in its inbox.
+- WhatsApp by Meta's Cloud API directly (no reseller), with the 24-hour window, opt-in and templates enforced on the server, not just the UI.
+- The app fetches Supabase's public URL and anon key from `GET /api/config`, so setting the server up needs no app rebuild. With nothing set up, the app stays on demo data.
+- The demo inbox stays as is; the live inbox is a separate view (`/app/inbox?live=1`) so the demo never mixes with real customers.
