@@ -161,3 +161,4 @@ html[data-theme="light"] .glass[data-variant="accent"] { box-shadow: inset 0 1px
 html[data-theme="light"] .glass[data-variant="danger"] { background: rgb(179 67 46 / 0.9); }
 /* Paintings get a soft light wash instead of the dark vignette. */
 html[data-theme="light"] .k1-wallpaper__shade { background: radial-gradient(120% 90% at 50% 35%, rgb(250 248 245 / 0.04) 30%, rgb(250 248 245 / 0.32) 100%), rgb(250 248 245 / calc(var(--wp-dim, 0.16) * 0.6)); }
+.k1-noscrollbar { scrollbar-width: none; } .k1-noscrollbar::-webkit-scrollbar { display: none; }

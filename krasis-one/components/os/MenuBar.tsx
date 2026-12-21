@@ -37,7 +37,7 @@ export function TopBar({ title, sub }: { title: string; sub?: string }) {
 
       <button type="button" onClick={() => setPalette(true)} className="mx-auto flex h-8 w-[min(380px,34vw)] items-center gap-2 rounded-[10px] bg-white/[0.05] px-3 text-12 text-ink-3 shadow-[inset_0_0_0_1px_rgb(var(--k1-fg)/0.07)] hover:bg-white/[0.08] hover:text-ink-2" aria-label="Search and commands (⌘K)">
         <Search className="size-3.5" strokeWidth={1.7} />
-        <span className="flex-1 text-left">Search or ask Krasis One…</span>
+        <span className="flex-1 text-left">Search or find a question…</span>
         <kbd className="font-sans text-11 text-ink-3">⌘K</kbd>
       </button>
 

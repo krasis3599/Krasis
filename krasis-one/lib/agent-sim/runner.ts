@@ -6,6 +6,7 @@ import { inr, num } from "@/lib/format/money";
 import { plan, proactiveOpener } from "./engine";
 import { detectLang } from "./lang";
 import { hasLiveBrain } from "@/lib/ai/key";
+import { features } from "@/lib/features";
 import { BrainError, backendReady, think } from "@/lib/ai/brain";
 import type { Card, ChatMessage } from "./types";
 
@@ -41,8 +42,8 @@ export async function send(text: string, opts: { voiceSeconds?: number } = {}) {
   store.pushChat({ id: ownerId, role: "owner", text: t, createdAt: Date.now(), voice: opts.voiceSeconds ? { seconds: opts.voiceSeconds } : undefined });
 
   let note: string | undefined;
-  const ownKey = hasLiveBrain();
-  if (ownKey || (await backendReady())) {
+  const ownKey = features.liveAI && hasLiveBrain();
+  if (features.liveAI && (ownKey || (await backendReady()))) {
     try {
       await live(t, ownerId);
       busy = false;

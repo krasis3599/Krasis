@@ -9,6 +9,7 @@ import { useDemo } from "@/lib/store/demo";
 import { usePrefs } from "@/lib/store/prefs";
 import { useUI } from "@/lib/store/ui";
 import { send } from "@/lib/agent-sim/runner";
+import { allQuestions } from "@/lib/agent-sim/questions";
 import { sections } from "@/lib/nav";
 import { cn } from "@/lib/cn";
 
@@ -73,16 +74,19 @@ export function CommandPalette() {
   const results: Cmd[] = term
     ? [
         ...all.filter((c) => c.label.toLowerCase().includes(term) || c.hint?.toLowerCase().includes(term)).slice(0, 12),
-        {
-          id: "ask",
-          group: "Ask",
-          label: `Ask Krasis One: “${q.trim()}”`,
-          icon: <Sparkles />,
-          run: () => {
-            setTalk(true);
-            void send(q.trim());
-          },
-        },
+        ...allQuestions
+          .filter((x) => x.toLowerCase().includes(term))
+          .slice(0, 6)
+          .map((x) => ({
+            id: `ask-${x}`,
+            group: "Ask",
+            label: x,
+            icon: <Sparkles />,
+            run: () => {
+              setTalk(true);
+              void send(x);
+            },
+          })),
       ]
     : all.filter((c) => c.group === "Screens" || c.group === "Windows" || c.id === "reset");
 
@@ -144,7 +148,7 @@ export function CommandPalette() {
                         pick(results[sel]);
                       }
                     }}
-                    placeholder="Search screens, customers, actions — or ask anything"
+                    placeholder="Search screens, customers, actions — or find a question"
                     className="flex-1 bg-transparent text-14 text-ink outline-none placeholder:text-ink-3"
                     aria-label="Search"
                     role="combobox"

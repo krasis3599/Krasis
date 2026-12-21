@@ -1,13 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { Clock, RotateCcw, Sparkles } from "lucide-react";
+import { Clock, RotateCcw } from "lucide-react";
 import { GlassButton } from "@/components/glass/GlassButton";
 import { TextField } from "@/components/glass/Field";
 import { Switch } from "@/components/glass/Switch";
 import { useToast } from "@/components/glass/Toast";
 import { Card, CardHead, Page, ScreenHeader } from "@/components/app/ui";
-import { BrainForm } from "@/components/app/BrainSettings";
 import { Segmented } from "@/components/glass/Segmented";
 import { usePrefs } from "@/lib/store/prefs";
 import { Moon, Sun } from "lucide-react";
@@ -76,11 +75,6 @@ export function SettingsScreen() {
     <Page>
       <ScreenHeader label="Workspace" title="Settings" sub="Your business, how Krasis One thinks, and what it may do without asking." />
       <div className="grid gap-3 lg:grid-cols-2">
-        <Card className="lg:row-span-2">
-          <CardHead title={<span className="flex items-center gap-1.5"><Sparkles className="size-3.5 text-accent-text" /> AI brain</span>} meta="Live Claude, or the built-in scripted demo" />
-          <BrainForm />
-        </Card>
-
         <Card>
           <CardHead title="Business" meta={`${business.name} · ${business.area}`} />
           <div className="mb-3 grid gap-2 sm:grid-cols-2">

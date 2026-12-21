@@ -61,3 +61,8 @@
 - The default background is a flat near-black (#0a0a0b) solid; paintings stay optional. Dark stays the default theme.
 - Light mode is a preference (Settings → Appearance), not a system follow: the owner picks it. It swaps token channels (`--k1-fg`, `--k1-glass`, text, hairlines, status colours tuned for AA on light glass) rather than restyling components; the Tailwind `white` colour is the overlay channel, so every `white/x` utility flips. Light glass is warm paper-tinted with soft shadows and a bright top rim — still no glows. The supplied dark-ink wordmark is used in light mode.
 - Update (owner correction): no background setting at all, only Dark/Light. Dark mode sits on the near-black (#0a0a0b), light mode on the soft White, and in light mode the glass itself is white (white tint, neutral shadows, more opaque). The painting/Burgundy picker is removed from Settings, the top bar and the command palette; prefs v2 wipes any background a device had saved.
+
+## Ask by options, no typing
+- Owner's call: the assistant is a menu of questions, not a chat box. There is no text field or voice button for the assistant anywhere (Chat, the floating bar, ⌘K). Each question is answered from the business's own data by the built-in brain, so answers are instant, free, consistent and never invent numbers.
+- Live AI (Claude/Gemini) is parked behind `features.liveAI = false`, not deleted: the backend, key settings and AI tools come back by flipping it. Settings no longer shows the AI brain card.
+- `lib/agent-sim/questions.test.ts` checks every question in the menu reaches its own real answer (no fallback, no two questions with the same answer). Follow-up chips under answers stay, since they're options too.

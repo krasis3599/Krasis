@@ -4,7 +4,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowDown, ArrowUp, Check, ChevronDown, ChevronLeft, Mic, RotateCcw, Square } from "lucide-react";
+import { ArrowDown, Check, ChevronDown, ChevronLeft, RotateCcw } from "lucide-react";
 import { Glass } from "@/components/glass/Glass";
 import { GlassButton } from "@/components/glass/GlassButton";
 import { AgentAvatar } from "@/components/app/AgentAvatar";
@@ -13,18 +13,12 @@ import { AgentGraph } from "./AgentGraph";
 import { useDemo } from "@/lib/store/demo";
 import { ensureOpener, send } from "@/lib/agent-sim/runner";
 import { resetBrain } from "@/lib/ai/brain";
-import { BrainBadge } from "@/components/app/BrainSettings";
+import { AskMenu } from "./AskMenu";
 import type { ChatMessage } from "@/lib/agent-sim/types";
 import { business } from "@/lib/mock/emberOak";
 import { useMounted } from "@/lib/hooks/useMounted";
 import { spring } from "@/lib/motion";
 import { cn } from "@/lib/cn";
-
-export const VOICE_SAMPLES = [
-  { text: "मेरे cafe के लिए Sunday brunch का offer बनाओ", seconds: 4 },
-  { text: "या आठवड्यात किती कमाई झाली?", seconds: 3 },
-  { text: "Purane customers ko wapas bulao", seconds: 3 },
-];
 
 function Steps({ m }: { m: ChatMessage }) {
   const [open, setOpen] = useState(false);
@@ -40,7 +34,7 @@ function Steps({ m }: { m: ChatMessage }) {
   return (
     <div className="mb-1.5">
       <button type="button" onClick={() => setOpen((o) => !o)} className="flex items-center gap-1.5 py-0.5 text-12 text-ink-3 hover:text-ink-2" aria-expanded={open}>
-        <Check className="size-3 text-success" /> Worked through {steps.length} steps
+        <Check className="size-3 text-success" /> Worked through {steps.length} {steps.length === 1 ? "step" : "steps"}
         <ChevronDown className={cn("size-3 transition-transform", open && "rotate-180")} />
       </button>
       <AnimatePresence initial={false}>
@@ -121,97 +115,6 @@ export function Chips({ chips, className }: { chips: string[]; className?: strin
   );
 }
 
-/** Text + voice composer. Used by the Chat window and the Talk-to-Krasis-One bar. */
-export function Composer({ busy, onSent, placeholder = "Tell your team what you need…", autoFocus, className }: { busy: boolean; onSent?: () => void; placeholder?: string; autoFocus?: boolean; className?: string }) {
-  const [text, setText] = useState("");
-  const [rec, setRec] = useState<(typeof VOICE_SAMPLES)[number] | null>(null);
-  const [voiceIdx, setVoiceIdx] = useState(0);
-  const ta = useRef<HTMLTextAreaElement>(null);
-
-  useLayoutEffect(() => {
-    const el = ta.current;
-    if (!el) return;
-    el.style.height = "0px";
-    el.style.height = `${Math.min(el.scrollHeight, 140)}px`;
-  }, [text]);
-
-  useEffect(() => {
-    if (!rec) return;
-    const t = setTimeout(() => {
-      onSent?.();
-      void send(rec.text, { voiceSeconds: rec.seconds });
-      setRec(null);
-    }, 2400);
-    return () => clearTimeout(t);
-  }, [rec, onSent]);
-
-  const submit = () => {
-    if (!text.trim() || busy) return;
-    onSent?.();
-    void send(text);
-    setText("");
-  };
-
-  return (
-    <div className={cn("flex items-end gap-1.5", className)}>
-      {rec ? (
-        <div className="flex h-9 flex-1 items-center gap-2.5 pl-2" aria-live="polite">
-          <span className="size-2 animate-pulse rounded-full bg-danger" />
-          <span className="text-13 text-ink">Listening…</span>
-          <span className="flex h-5 flex-1 items-center gap-[2px] overflow-hidden" aria-hidden="true">
-            {Array.from({ length: 32 }, (_, i) => (
-              <motion.i
-                key={i}
-                className="w-[2px] rounded-full bg-ink/60"
-                animate={{ height: [3, 5 + ((i * 7) % 14), 3] }}
-                transition={{ duration: 0.7 + (i % 5) * 0.08, repeat: Infinity, ease: "easeInOut", delay: i * 0.03 }}
-              />
-            ))}
-          </span>
-        </div>
-      ) : (
-        <textarea
-          ref={ta}
-          rows={1}
-          value={text}
-          autoFocus={autoFocus}
-          onChange={(e) => setText(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
-              e.preventDefault();
-              submit();
-            }
-          }}
-          placeholder={placeholder}
-          aria-label="Message Krasis One"
-          className="max-h-36 min-h-9 flex-1 resize-none bg-transparent py-2 pl-2 text-14 leading-5 text-ink outline-none placeholder:text-ink-3"
-        />
-      )}
-      {text.trim() ? (
-        <GlassButton variant="primary" shape="pill" label="Send" className="size-8 !px-0" onClick={submit} disabled={busy}>
-          <ArrowUp strokeWidth={2.4} />
-        </GlassButton>
-      ) : (
-        <GlassButton
-          variant={rec ? "destructive" : "ghost"}
-          shape="pill"
-          label={rec ? "Stop" : "Speak — English, हिंदी, मराठी"}
-          className="size-8 !px-0"
-          disabled={busy && !rec}
-          onClick={() => {
-            if (rec) return setRec(null);
-            const sample = VOICE_SAMPLES[voiceIdx % VOICE_SAMPLES.length]!;
-            setVoiceIdx((i) => i + 1);
-            setRec(sample);
-          }}
-        >
-          {rec ? <Square className="fill-current" /> : <Mic />}
-        </GlassButton>
-      )}
-    </div>
-  );
-}
-
 function useAutoQuery() {
   const params = useSearchParams();
   const router = useRouter();
@@ -248,7 +151,6 @@ export function ChatScreen() {
   }, [chat, stuck]);
 
   const list = mounted ? chat : [];
-  const last = list[list.length - 1];
 
   return (
     <div className="flex h-full flex-col">
@@ -259,9 +161,8 @@ export function ChatScreen() {
         <AgentAvatar size={26} thinking={busy} />
         <div className="min-w-0 flex-1">
           <p className="truncate text-13 font-semibold text-ink">Krasis One</p>
-          <p className="truncate text-11 text-ink-3">{busy ? "Working on it…" : `Your growth team · ${business.short} · replies in your language`}</p>
+          <p className="truncate text-11 text-ink-3">{busy ? "Working on it…" : `Answers from ${business.short}'s own data`}</p>
         </div>
-        <BrainBadge />
         <GlassButton
           variant="ghost"
           size="sm"
@@ -306,12 +207,9 @@ export function ChatScreen() {
 
       <div className="shrink-0 px-4 pt-1 pb-4 max-lg:pb-[max(12px,env(safe-area-inset-bottom))]">
         <div className="mx-auto max-w-[720px]">
-          <Glass variant="panel" radius={14} className="p-1.5">
-            <Composer busy={busy} />
+          <Glass variant="panel" radius={14} className="p-3">
+            <AskMenu busy={busy} />
           </Glass>
-          {last?.role === "agent" && !last.running && !last.chips?.length && (
-            <Chips chips={["Run a weekend offer", "How did last week go?", "Reply to my reviews"]} className="justify-center" />
-          )}
         </div>
       </div>
     </div>

@@ -23,7 +23,7 @@ import { BASE } from "@/lib/base";
 /**
  * The Krasis One app, full window — the way it runs once installed.
  * Desktop: painting behind two smoked-glass panes (sidebar · workspace with its own top bar),
- * a slide-in activity / agent panel, the "Talk to Krasis One" pill and ⌘K.
+ * a slide-in activity / agent panel, the "Ask Krasis One" pill and ⌘K.
  * Phone: one full-height glass screen, a top bar with the logo, a floating tab bar and the Talk pill.
  */
 export function AppShell({ children }: { children: ReactNode }) {
