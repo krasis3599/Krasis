@@ -94,7 +94,7 @@
     var links = ["Work", "Services", "Pricing", "About", "FAQ", "Contact"].map(function (l) {
       return '<a href="' + K.link(l.toLowerCase()) + '">' + l + "</a>";
     }).join("") + '<a href="' + K.link("web-design-pune") + '">Web design in Pune</a>' +
-      '<a href="' + K.link("book") + '">Book now</a>';
+      '<a href="' + K.link("book") + '">Book now</a>' + legalLinks();
     // Compact footer (Home): the final CTA section already carries the headline
     return '<footer class="footer' + (compact ? " footer--compact" : "") + '" data-footer>' +
       '<div class="container">' +
@@ -106,6 +106,14 @@
       "<span>© 2026 Krasis. " + founded() + esc(cfg.location) + "</span></div>" +
       "</div></footer>";
   };
+
+  // Terms and privacy PDFs in /legal/. The download attribute also keeps the router from treating them as pages.
+  function legalLinks() {
+    var base = K.pathMode ? "/legal/" : "legal/";
+    return [["krasis-terms-and-conditions.pdf", "Terms & conditions"], ["krasis-privacy-policy.pdf", "Privacy policy"]].map(function (d) {
+      return '<a href="' + base + d[0] + '" download="' + d[0] + '" type="application/pdf">' + esc(d[1]) + "</a>";
+    }).join("");
+  }
 
   // "Founded by Arrth Shelke and Dhruv Shelke. " from copy.about.founders, so every page names the founders
   function founded() {
