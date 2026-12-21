@@ -25,7 +25,7 @@ export function GlassRuntime() {
     const html = document.documentElement;
     if (theme === "light") html.dataset.theme = "light";
     else delete html.dataset.theme;
-    document.querySelectorAll('meta[name="theme-color"]').forEach((m) => m.setAttribute("content", theme === "light" ? "#FFFFFF" : "#000000"));
+    document.querySelectorAll('meta[name="theme-color"]').forEach((m) => m.setAttribute("content", theme === "light" ? "#FBF9F6" : "#0A0A0B"));
   }, [theme]);
 
   // Preferences → <html> attributes

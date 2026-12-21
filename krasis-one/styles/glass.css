@@ -138,25 +138,25 @@ html:not([data-theme="light"])[data-backdrop-light] .glass[data-interactive]:not
 
 /* ── Light mode glass ─────────────────────────────────────
    Frosted white glass: brighter, a little more opaque so ink text holds AA over any
-   painting; dark hairline outside, bright rim on top, soft warm shadow (no glow). */
+   painting; dark hairline outside, bright rim on top, soft neutral shadow (no glow). */
 html[data-theme="light"] .glass {
-  --g-a: 0.66;
-  --g-sat: 1.8;
+  --g-a: 0.8;
+  --g-sat: 1.2;
   --g-spec: 0.35;
-  --g-shadow: 0 24px 60px rgb(60 50 40 / 0.16), 0 2px 6px rgb(60 50 40 / 0.1);
+  --g-shadow: 0 24px 60px rgb(20 20 26 / 0.16), 0 2px 6px rgb(20 20 26 / 0.1);
   box-shadow:
     inset 0 0 0 1px rgb(28 24 26 / var(--g-edge)),
     inset 0 1px 0 0 rgb(255 255 255 / 0.95),
     var(--g-shadow);
 }
 html[data-theme="light"] .glass { --g-edge: 0.08; }
-html[data-theme="light"] .glass[data-variant="window"], html[data-theme="light"] .glass[data-variant="regular"] { --g-a: 0.62; }
-html[data-theme="light"] .glass[data-variant="thick"], html[data-theme="light"] .glass[data-variant="popover"] { --g-a: 0.84; --g-shadow: 0 24px 60px rgb(60 50 40 / 0.2), 0 2px 6px rgb(60 50 40 / 0.12); }
-html[data-theme="light"] .glass[data-variant="thin"], html[data-theme="light"] .glass[data-variant="panel"] { --g-a: 0.56; --g-shadow: 0 10px 30px rgb(60 50 40 / 0.1); }
-html[data-theme="light"] .glass[data-variant="toolbar"], html[data-theme="light"] .glass[data-variant="pill"] { --g-a: 0.72; --g-shadow: 0 14px 36px rgb(60 50 40 / 0.16), 0 1px 3px rgb(60 50 40 / 0.12); }
-html[data-theme="light"] .glass[data-variant="clear"] { --g-a: 0.46; }
-html[data-theme="light"] .glass[data-legible] { --g-a: 0.8; }
-html[data-theme="light"] .glass[data-interactive]:hover { --g-a: 0.74; --g-edge: 0.12; }
+html[data-theme="light"] .glass[data-variant="window"], html[data-theme="light"] .glass[data-variant="regular"] { --g-a: 0.78; }
+html[data-theme="light"] .glass[data-variant="thick"], html[data-theme="light"] .glass[data-variant="popover"] { --g-a: 0.92; --g-shadow: 0 24px 60px rgb(20 20 26 / 0.2), 0 2px 6px rgb(20 20 26 / 0.12); }
+html[data-theme="light"] .glass[data-variant="thin"], html[data-theme="light"] .glass[data-variant="panel"] { --g-a: 0.74; --g-shadow: 0 10px 30px rgb(20 20 26 / 0.1); }
+html[data-theme="light"] .glass[data-variant="toolbar"], html[data-theme="light"] .glass[data-variant="pill"] { --g-a: 0.86; --g-shadow: 0 14px 36px rgb(20 20 26 / 0.16), 0 1px 3px rgb(20 20 26 / 0.12); }
+html[data-theme="light"] .glass[data-variant="clear"] { --g-a: 0.62; }
+html[data-theme="light"] .glass[data-legible] { --g-a: 0.9; }
+html[data-theme="light"] .glass[data-interactive]:hover { --g-a: 0.88; --g-edge: 0.12; }
 html[data-theme="light"] .glass[data-variant="accent"] { box-shadow: inset 0 1px 0 0 rgb(255 255 255 / 0.35), 0 6px 16px rgb(150 60 30 / 0.22); }
 html[data-theme="light"] .glass[data-variant="danger"] { background: rgb(179 67 46 / 0.9); }
 /* Paintings get a soft light wash instead of the dark vignette. */

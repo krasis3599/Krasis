@@ -102,10 +102,10 @@ html[data-theme="light"] {
   --k1-canvas-3: #e4e2de;
 
   --k1-fg: 28 24 26;
-  --k1-glass: 252 251 249;
+  --k1-glass: 255 255 255;
   --k1-tile: rgb(255 255 255 / 0.72);
-  --k1-toast: #fbfaf8;
-  --k1-shadow: 60 50 40;
+  --k1-toast: #ffffff;
+  --k1-shadow: 20 20 26;
 
   --k1-text-1: rgb(24 20 22 / 0.92);
   --k1-text-2: rgb(24 20 22 / 0.66);

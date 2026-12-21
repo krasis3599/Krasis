@@ -21,8 +21,8 @@ export const wallpapers: Wallpaper[] = [
 ];
 
 export const solids: Solid[] = [
-  { id: "solid-white", title: "White", fill: "#ffffff", light: true },
-  { id: "solid-black", title: "Black", fill: "#000000" },
+  { id: "solid-white", title: "White", fill: "radial-gradient(120% 90% at 30% 0%, #FBF9F6 0%, #F1ECE5 55%, #E4DDD3 100%)", light: true },
+  { id: "solid-black", title: "Black", fill: "#0a0a0b" },
   { id: "solid-burgundy", title: "Burgundy", fill: "radial-gradient(120% 90% at 25% 0%, #8A2438 0%, #5A1424 50%, #2C0A12 100%)" },
 ];
 
