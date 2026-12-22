@@ -75,6 +75,8 @@ export function env(): Env {
   const raw: Record<string, string | undefined> = Object.fromEntries(Object.entries(process.env).filter(([, v]) => v !== ""));
   for (const [name, alts] of Object.entries(ALIASES)) raw[name] ??= alts.map((a) => raw[a]).find(Boolean);
   if (raw.RESEND_API_KEY && !raw.EMAIL_FROM) raw.EMAIL_FROM = TEST_SENDER;
+  // Accept "Name <hello@x.in>" too: the sender name is added per brand when sending.
+  if (raw.EMAIL_FROM) raw.EMAIL_FROM = raw.EMAIL_FROM.replace(/^.*<\s*([^<>\s]+)\s*>\s*$/, "$1").trim();
   const parsed = schema.safeParse(raw);
   if (!parsed.success) {
     // Name the bad settings, never their values.

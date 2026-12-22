@@ -179,6 +179,17 @@ describe("setup helpers", () => {
     if (from) process.env.EMAIL_FROM = from;
   });
 
+  it("reads a sender written as Name <address>", async () => {
+    const from = process.env.EMAIL_FROM;
+    process.env.EMAIL_FROM = "Krasis One <hello@mail.krasis.in>";
+    resetEnv();
+    const { env } = await import("./env");
+    expect(env().EMAIL_FROM).toBe("hello@mail.krasis.in");
+    if (from) process.env.EMAIL_FROM = from;
+    else delete process.env.EMAIL_FROM;
+    resetEnv();
+  });
+
   it("embedded schema matches the migration file", async () => {
     const { readFileSync } = await import("node:fs");
     const { MIGRATIONS } = await import("./schema");
