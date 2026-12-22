@@ -12,6 +12,7 @@ const list = [
   ["0007_orders.sql", "public.orders"],
   ["0008_private_helpers.sql", "private.is_member(uuid)"],
   ["0009_support.sql", "public.support_tickets"],
+  ["0010_support_notifications.sql", "public.push_subscriptions"],
 ];
 const out = list.map(([file, marker]) => ({ name: file, marker, sql: readFileSync(`supabase/migrations/${file}`, "utf8") }));
 writeFileSync("lib/server/schema.ts", `// Generated from supabase/migrations/*.sql by scripts/gen-schema.mjs. Do not edit.\nexport const MIGRATIONS: { name: string; marker: string; sql: string }[] = ${JSON.stringify(out, null, 1)};\n`);

@@ -94,6 +94,21 @@ everything goes through `lib/server/support.ts`.
 | `GET /api/support/thread?id=` · `POST /api/support/reply` · `POST /api/support/close` | raiser or owner | read, reply, close |
 | `GET /api/admin/support` · `GET /api/admin/support/thread?id=` | admin | all tickets, one thread |
 | `POST /api/admin/support/action` | admin | `{action: accept \| reply \| close \| reopen, id, body?}` (reply needs accept first) |
+| `POST /api/push/subscribe` · `POST /api/push/unsubscribe` | signed in | turn phone/computer notifications on or off for this browser |
+
+**Notifications when Krasis replies.** The Support tab shows a badge with the number of tickets
+Krasis has replied to that nobody on the brand has opened yet (`customer_seen_at`, migration 0010),
+and a pop-up appears when a reply arrives while the app is open (checked every minute). Each person
+can also tap **Turn on notifications** (Web Push): the reply then reaches that phone or computer
+even when the app is closed. On iPhone/iPad this needs the app added to the Home Screen. Keys:
+`VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` (Vercel, the private one sensitive). We only send to the
+browsers' own push services (Google, Mozilla, Apple, Microsoft) and a note carries only
+"Krasis replied" and the ticket subject.
+
+**Linking GoDaddy / Titan mailboxes.** The app reads the address's mail (MX) records and uses the
+provider that really hosts it, whichever button was picked: GoDaddy's own email
+(`secureserver.net`, tried in its global, Asia and Europe regions), Titan, Zoho; Microsoft and Google
+addresses are told to use Link Outlook / Link Gmail.
 
 ## Earnings (orders and payments)
 Owner-only (staff never see money). Migration 0007: `orders` (owners read through RLS, server

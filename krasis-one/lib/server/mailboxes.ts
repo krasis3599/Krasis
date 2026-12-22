@@ -1,6 +1,6 @@
 import "server-only";
 import { createCipheriv, createDecipheriv, createHash, randomBytes, randomUUID } from "node:crypto";
-import { lookup } from "node:dns/promises";
+import { lookup, resolveMx } from "node:dns/promises";
 import { isIP } from "node:net";
 import nodemailer from "nodemailer";
 import MailComposer from "nodemailer/lib/mail-composer";
@@ -303,14 +303,47 @@ export async function mailboxCallback(req: Request) {
 
 /* ── POST /api/mailboxes/imap: Titan Mail, Zoho and other mailboxes ──────────────── */
 
-const PRESETS: Record<"titan" | "zoho", { smtp: Server; imap: Server }> = {
-  titan: { smtp: { host: "smtp.titan.email", port: 465 }, imap: { host: "imap.titan.email", port: 993 } },
-  zoho: { smtp: { host: "smtp.zoho.in", port: 465 }, imap: { host: "imap.zoho.in", port: 993 } },
+type Servers = { smtp: Server; imap: Server };
+type Preset = "titan" | "godaddy" | "zoho";
+/** Each provider's servers, in the order we try them (GoDaddy keeps mailboxes in regions). */
+const PRESETS: Record<Preset, Servers[]> = {
+  titan: [{ smtp: { host: "smtp.titan.email", port: 465 }, imap: { host: "imap.titan.email", port: 993 } }],
+  godaddy: [
+    { smtp: { host: "smtpout.secureserver.net", port: 465 }, imap: { host: "imap.secureserver.net", port: 993 } },
+    { smtp: { host: "smtpout.asia.secureserver.net", port: 465 }, imap: { host: "imap.asia.secureserver.net", port: 993 } },
+    { smtp: { host: "smtpout.europe.secureserver.net", port: 465 }, imap: { host: "imap.europe.secureserver.net", port: 993 } },
+  ],
+  zoho: [
+    { smtp: { host: "smtp.zoho.in", port: 465 }, imap: { host: "imap.zoho.in", port: 993 } },
+    { smtp: { host: "smtp.zoho.com", port: 465 }, imap: { host: "imap.zoho.com", port: 993 } },
+  ],
 };
+const PRESET_LABEL: Record<Preset, string> = { titan: "Titan Mail", godaddy: "GoDaddy email", zoho: "Zoho Mail" };
+
+/**
+ * Which provider really hosts this address, from its domain's mail (MX) records. People often
+ * pick the wrong one (GoDaddy sells both its own email and Titan), so we follow the records.
+ */
+export function providerFromMx(hosts: string[]): Preset | "microsoft" | "google" | null {
+  const h = hosts.map((x) => x.toLowerCase().replace(/\.$/, ""));
+  if (h.some((x) => x.endsWith("titan.email"))) return "titan";
+  if (h.some((x) => x.endsWith("secureserver.net"))) return "godaddy";
+  if (h.some((x) => x.endsWith(".zoho.in") || x.endsWith(".zoho.com") || x.endsWith(".zoho.eu"))) return "zoho";
+  if (h.some((x) => x.endsWith("protection.outlook.com"))) return "microsoft";
+  if (h.some((x) => x.endsWith("google.com") || x.endsWith("googlemail.com"))) return "google";
+  return null;
+}
+async function detectProvider(address: string) {
+  if (testing()) return null;
+  const domain = address.split("@")[1];
+  if (!domain) return null;
+  const mx = await resolveMx(domain).catch(() => []);
+  return providerFromMx(mx.map((m) => m.exchange));
+}
 const hostName = z.string().trim().toLowerCase().max(253).regex(/^(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,}$/, "Enter a server name like mail.example.com");
 const imapBody = z.object({
   businessId: uuid,
-  preset: z.enum(["titan", "zoho", "other"]),
+  preset: z.enum(["titan", "godaddy", "zoho", "other"]),
   address: z.string().trim().max(254),
   password: z.string().min(1).max(256),
   username: z.string().trim().max(254).optional(),
@@ -362,23 +395,42 @@ export async function mailboxImap(req: Request) {
   key();
   const address = normalizeEmail(b.address);
   if (!address) throw new HttpError(422, "bad_email", "That email address doesn't look right.");
-  const servers =
-    b.preset === "other"
-      ? (() => {
-          if (!b.smtpHost || !b.imapHost) throw new HttpError(422, "need_servers", "Enter the sending (SMTP) and receiving (IMAP) servers from your email provider.");
-          return { smtp: { host: b.smtpHost, port: b.smtpPort ?? 465 }, imap: { host: b.imapHost, port: b.imapPort ?? 993 } };
-        })()
-      : PRESETS[b.preset];
-  const secret: ImapSecret = { kind: "imap", user: b.username || address, pass: b.password, ...servers };
-  // Check both logins before saving anything.
-  const t = await smtpTransport(secret);
-  try {
-    await t.verify();
-  } catch {
-    throw new HttpError(422, "mailbox_login", "Couldn't sign in to send. Check the address and password. Some providers need an app password.");
-  } finally {
-    t.close();
+  let preset: Preset | null = b.preset === "other" ? null : b.preset;
+  if (preset) {
+    const found = await detectProvider(address);
+    if (found === "microsoft") throw new HttpError(422, "use_outlook", "This address is run by Microsoft (Outlook / Microsoft 365). Use Link Outlook instead.");
+    if (found === "google") throw new HttpError(422, "use_gmail", "This address is run by Google (Gmail / Google Workspace). Use Link Gmail instead.");
+    if (found) preset = found;
   }
+  const candidates: Servers[] = preset
+    ? PRESETS[preset]
+    : (() => {
+        if (!b.smtpHost || !b.imapHost) throw new HttpError(422, "need_servers", "Enter the sending (SMTP) and receiving (IMAP) servers from your email provider.");
+        return [{ smtp: { host: b.smtpHost, port: b.smtpPort ?? 465 }, imap: { host: b.imapHost, port: b.imapPort ?? 993 } }];
+      })();
+  // Check both logins before saving anything. Try each of the provider's servers for sending.
+  let secret: ImapSecret | null = null;
+  for (const servers of candidates) {
+    const tryThis: ImapSecret = { kind: "imap", user: b.username || address, pass: b.password, ...servers };
+    const t = await smtpTransport(tryThis);
+    try {
+      await t.verify();
+      secret = tryThis;
+      break;
+    } catch {
+      /* try the next server */
+    } finally {
+      t.close();
+    }
+  }
+  if (!secret)
+    throw new HttpError(
+      422,
+      "mailbox_login",
+      preset === "godaddy"
+        ? "Couldn't sign in to send. Check the password works at email.secureserver.net. If it does, your GoDaddy plan may block other apps: in GoDaddy's Email & Office dashboard, turn on SMTP authentication for this mailbox."
+        : "Couldn't sign in to send. Check the address and password. Some providers need an app password.",
+    );
   const c = await imapClient(secret);
   try {
     await c.connect();
@@ -387,7 +439,7 @@ export async function mailboxImap(req: Request) {
   } finally {
     await c.logout().catch(() => undefined);
   }
-  const id = await saveMailbox({ businessId: b.businessId, provider: "imap", address, label: b.label ?? (b.preset === "titan" ? "Titan Mail" : b.preset === "zoho" ? "Zoho Mail" : null), secret, by: user.id });
+  const id = await saveMailbox({ businessId: b.businessId, provider: "imap", address, label: b.label ?? (preset ? PRESET_LABEL[preset] : null), secret, by: user.id });
   return json(req, { ok: true, id }, 201);
 }
 

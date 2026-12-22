@@ -6,6 +6,7 @@ import { stripQuoted, textToHtml } from "./email";
 import { resetEnv } from "./env";
 import { config, me, send, whatsappEvent, whatsappVerify, emailEvent } from "./handlers";
 import { handle } from "./http";
+import { pushHostAllowed } from "./push";
 
 const SECRET = "test-app-secret-0123456789";
 const sign = (raw: string) => "sha256=" + createHmac("sha256", SECRET).update(raw).digest("hex");
@@ -193,7 +194,34 @@ describe("setup helpers", () => {
   it("embedded schema matches the migration file", async () => {
     const { readFileSync } = await import("node:fs");
     const { MIGRATIONS } = await import("./schema");
-    expect(MIGRATIONS.map((m) => m.name)).toEqual(["0001_messaging.sql", "0002_accounts.sql", "0003_automations.sql", "0004_team.sql", "0005_mailboxes.sql", "0006_safeguards.sql", "0007_orders.sql", "0008_private_helpers.sql", "0009_support.sql"]);
+    expect(MIGRATIONS.map((m) => m.name)).toEqual(["0001_messaging.sql", "0002_accounts.sql", "0003_automations.sql", "0004_team.sql", "0005_mailboxes.sql", "0006_safeguards.sql", "0007_orders.sql", "0008_private_helpers.sql", "0009_support.sql", "0010_support_notifications.sql"]);
     for (const m of MIGRATIONS) expect(m.sql).toBe(readFileSync(`supabase/migrations/${m.name}`, "utf8"));
+  });
+});
+
+describe("push addresses", () => {
+  it("only accepts the browsers' own push services", () => {
+    expect(pushHostAllowed("https://fcm.googleapis.com/fcm/send/abc")).toBe(true);
+    expect(pushHostAllowed("https://updates.push.services.mozilla.com/wpush/v2/abc")).toBe(true);
+    expect(pushHostAllowed("https://web.push.apple.com/QGx")).toBe(true);
+    expect(pushHostAllowed("https://wns2-db5p.notify.windows.com/w/?token=x")).toBe(true);
+    expect(pushHostAllowed("http://fcm.googleapis.com/x")).toBe(false);
+    expect(pushHostAllowed("https://fcm.googleapis.com:8443/x")).toBe(false);
+    expect(pushHostAllowed("https://evil.example.com/fcm.googleapis.com")).toBe(false);
+    expect(pushHostAllowed("https://fcm.googleapis.com.evil.com/x")).toBe(false);
+    expect(pushHostAllowed("https://169.254.169.254/latest")).toBe(false);
+    expect(pushHostAllowed("not a url")).toBe(false);
+  });
+});
+
+describe("mailbox provider from MX records", () => {
+  it("follows the domain's mail records, not the button picked", async () => {
+    const { providerFromMx } = await import("./mailboxes");
+    expect(providerFromMx(["smtp.secureserver.net.", "mailstore1.secureserver.net"])).toBe("godaddy");
+    expect(providerFromMx(["mx1.titan.email", "mx2.titan.email"])).toBe("titan");
+    expect(providerFromMx(["mx.zoho.in"])).toBe("zoho");
+    expect(providerFromMx(["krasis-in.mail.protection.outlook.com"])).toBe("microsoft");
+    expect(providerFromMx(["aspmx.l.google.com"])).toBe("google");
+    expect(providerFromMx(["mail.example.com"])).toBe(null);
   });
 });

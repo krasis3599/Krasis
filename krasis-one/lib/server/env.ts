@@ -24,6 +24,9 @@ const schema = z.object({
   WHATSAPP_TOKEN: z.string().min(20).optional(),
   WHATSAPP_APP_SECRET: z.string().min(16).optional(),
   WHATSAPP_VERIFY_TOKEN: z.string().min(16).optional(),
+  /** Web push (notifications when Krasis replies to a ticket): a VAPID key pair, base64url. */
+  VAPID_PUBLIC_KEY: z.string().regex(/^[A-Za-z0-9_-]{80,100}$/).optional(),
+  VAPID_PRIVATE_KEY: z.string().regex(/^[A-Za-z0-9_-]{40,50}$/).optional(),
   GRAPH_API_VERSION: z.string().regex(/^v\d+\.\d+$/).default("v23.0"),
   /** Only for tests against a local stand-in; never set in production. */
   GRAPH_API_BASE: z.url().default("https://graph.facebook.com"),
@@ -101,4 +104,5 @@ export const ready = {
   mailboxes: () => Boolean(env().MAILBOX_KEY),
   gmail: () => Boolean(env().MAILBOX_KEY && env().GOOGLE_CLIENT_ID && env().GOOGLE_CLIENT_SECRET),
   outlook: () => Boolean(env().MAILBOX_KEY && env().MS_CLIENT_ID && env().MS_CLIENT_SECRET),
+  push: () => Boolean(env().VAPID_PUBLIC_KEY && env().VAPID_PRIVATE_KEY),
 };

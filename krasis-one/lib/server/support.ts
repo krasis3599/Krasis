@@ -3,10 +3,11 @@ import { z } from "zod";
 import { audit, membership, rateLimit, requireUser } from "./auth";
 import { requireAdmin } from "./admin";
 import { check, db } from "./db";
-import { ready } from "./env";
+import { env, ready } from "./env";
 import { sendEmail } from "./email";
 import { HttpError, json, parseJson, readBody } from "./http";
 import { safeLine } from "./phone";
+import { pushTo } from "./push";
 
 /**
  * Support tickets. A signed-in member of a brand raises one from the app's Support tab;
@@ -33,11 +34,12 @@ type Ticket = {
   closed_at: string | null;
   last_from: "customer" | "krasis";
   last_message_at: string;
+  customer_seen_at: string | null;
   created_at: string;
 };
 type Message = { id: string; author_id: string | null; from_krasis: boolean; body: string; created_at: string };
 
-const TICKET_COLS = "id, business_id, opened_by, subject, status, accepted_by, accepted_at, closed_at, last_from, last_message_at, created_at";
+const TICKET_COLS = "id, business_id, opened_by, subject, status, accepted_by, accepted_at, closed_at, last_from, last_message_at, customer_seen_at, created_at";
 
 /** Names to show for a set of users (display name, else username). Never their login address. */
 async function namesOf(ids: (string | null)[]): Promise<Map<string, string>> {
@@ -89,6 +91,22 @@ async function notifyKrasis(t: Pick<Ticket, "id" | "business_id" | "subject">, w
   }
 }
 
+/** Krasis wrote and nobody on the brand has opened the ticket since. */
+function unreadByCustomer(t: Ticket): boolean {
+  return t.status !== "closed" && t.last_from === "krasis" && (!t.customer_seen_at || t.customer_seen_at < t.last_message_at);
+}
+
+/** Tell the person who raised the ticket, and the brand's owners, that Krasis replied. */
+async function notifyCustomer(t: Ticket) {
+  const owners = check(await db().from("members").select("user_id").eq("business_id", t.business_id).eq("role", "owner").eq("status", "active"), "members") as { user_id: string }[];
+  await pushTo([...(t.opened_by ? [t.opened_by] : []), ...owners.map((o) => o.user_id)], {
+    title: "Krasis replied",
+    body: t.subject,
+    url: `/app/help?ticket=${t.id}`,
+    tag: `support-${t.id}`,
+  });
+}
+
 async function brandName(businessId: string): Promise<string> {
   const b = check(await db().from("businesses").select("name").eq("id", businessId).maybeSingle(), "business") as { name: string } | null;
   return b?.name ?? "a brand";
@@ -107,11 +125,13 @@ export async function supportList(req: Request) {
   const names = await namesOf(rows.map((r) => r.opened_by));
   return json(req, {
     email: SUPPORT_EMAIL,
+    pushKey: env().VAPID_PUBLIC_KEY ?? null,
+    unread: rows.filter(unreadByCustomer).length,
     tickets: rows.map((t) => ({
       id: t.id,
       subject: t.subject,
       status: t.status,
-      waiting: t.status !== "closed" && t.last_from === "krasis",
+      waiting: unreadByCustomer(t),
       lastMessageAt: t.last_message_at,
       createdAt: t.created_at,
       openedBy: t.opened_by === user.id ? "You" : (names.get(t.opened_by ?? "") ?? "Someone on your team"),
@@ -167,6 +187,8 @@ function threadView(t: Ticket, msgs: Message[], names: Map<string, string>, me: 
 export async function supportThread(req: Request) {
   const id = uuid.parse(new URL(req.url).searchParams.get("id"));
   const { user, t } = await customerTicket(req, id);
+  // Opening the ticket reads Krasis's replies.
+  if (unreadByCustomer(t)) check(await db().from("support_tickets").update({ customer_seen_at: new Date().toISOString() }).eq("id", t.id), "ticket");
   const msgs = await messagesOf(t.id);
   const names = await namesOf(msgs.filter((m) => !m.from_krasis).map((m) => m.author_id));
   return json(req, threadView(t, msgs, names, user.id, "customer"));
@@ -254,6 +276,7 @@ export async function adminSupportAction(req: Request) {
       if (t.status === "open") throw new HttpError(409, "not_accepted", "Accept the ticket before you reply.");
       if (t.status === "closed") throw new HttpError(409, "closed", "This ticket is closed. Reopen it first.");
       await addMessage(t, admin.user_id, true, b.body);
+      await notifyCustomer(t);
       break;
     case "close":
       if (t.status !== "closed") check(await db().from("support_tickets").update({ status: "closed", closed_at: now }).eq("id", t.id), "ticket");

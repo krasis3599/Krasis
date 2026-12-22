@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { AlertTriangle, Check, Copy, Mail, MessageSquarePlus, Send, X } from "lucide-react";
+import { AlertTriangle, Bell, BellOff, Check, Copy, Mail, MessageSquarePlus, Send, X } from "lucide-react";
 import { Card, CardHead, Reveal } from "@/components/app/ui";
 import { Chip, type Tone } from "@/components/glass/Chip";
 import { GlassButton } from "@/components/glass/GlassButton";
@@ -9,6 +9,7 @@ import { Sheet } from "@/components/glass/Sheet";
 import { TextArea, TextField } from "@/components/glass/Field";
 import { useToast } from "@/components/glass/Toast";
 import { api } from "@/lib/live/client";
+import { needsHomeScreen, pushState, turnOffPush, turnOnPush, type PushState } from "@/lib/live/push";
 import { cn } from "@/lib/cn";
 
 export const SUPPORT_EMAIL = "contact@krasis.in";
@@ -20,6 +21,103 @@ export type Thread = {
   messages: ThreadMessage[];
 };
 type TicketRow = { id: string; subject: string; status: TicketStatus; waiting: boolean; lastMessageAt: string; createdAt: string; openedBy: string };
+type SupportList = { email: string; pushKey: string | null; unread: number; tickets: TicketRow[] };
+
+/** Fired after the Support screen loads or changes tickets, so the unread badge refreshes. */
+const CHANGED = "k1-support-changed";
+
+/**
+ * How many tickets have a Krasis reply nobody on the brand has read, checked every minute
+ * (and when the window comes back into view). Pops up a note when a new reply arrives.
+ */
+export function useSupportUnread(businessId: string | null, onNewReply?: (subject: string) => void): number {
+  const [unread, setUnread] = useState(0);
+  const seen = useRef<Map<string, string> | null>(null);
+  const cb = useRef(onNewReply);
+  useEffect(() => {
+    cb.current = onNewReply;
+  }, [onNewReply]);
+  useEffect(() => {
+    if (!businessId) return;
+    let stop = false;
+    const check = async () => {
+      try {
+        const r = await api<SupportList>(`/api/support?businessId=${businessId}`);
+        if (stop) return;
+        const now = new Map(r.tickets.filter((t) => t.waiting).map((t) => [t.id, t.lastMessageAt]));
+        // Only pop up for replies that arrived while the app was open, not ones already waiting.
+        if (seen.current) for (const t of r.tickets) if (t.waiting && seen.current.get(t.id) !== t.lastMessageAt) cb.current?.(t.subject);
+        seen.current = now;
+        setUnread(r.unread);
+      } catch {
+        /* offline or signed out: keep the last count */
+      }
+    };
+    void check();
+    const t = setInterval(() => void check(), 60_000);
+    const onVis = () => document.visibilityState === "visible" && void check();
+    const onChanged = () => void check();
+    document.addEventListener("visibilitychange", onVis);
+    window.addEventListener(CHANGED, onChanged);
+    return () => {
+      stop = true;
+      clearInterval(t);
+      document.removeEventListener("visibilitychange", onVis);
+      window.removeEventListener(CHANGED, onChanged);
+    };
+  }, [businessId]);
+  return businessId ? unread : 0;
+}
+
+/** Turn phone/computer notifications on or off for this browser. */
+function NotifyCard({ pushKey }: { pushKey: string | null }) {
+  const toast = useToast();
+  const [state, setState] = useState<PushState | null>(null);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    let live = true;
+    void pushState().then((s) => live && setState(s));
+    return () => {
+      live = false;
+    };
+  }, []);
+  if (!pushKey || !state) return null;
+  const toggle = async () => {
+    setBusy(true);
+    try {
+      const next = state === "on" ? await turnOffPush() : await turnOnPush(pushKey);
+      setState(next);
+      if (next === "on") toast.show({ title: "Notifications on", detail: "You’ll get one on this device when Krasis replies.", tone: "success" });
+      if (next === "blocked") toast.show({ title: "Notifications are blocked", detail: "Allow them for this site in your browser settings, then try again.", tone: "warning" });
+    } catch {
+      toast.show({ title: "Couldn’t turn on notifications", detail: "Try again in a moment.", tone: "warning" });
+    } finally {
+      setBusy(false);
+    }
+  };
+  const iphone = needsHomeScreen();
+  return (
+    <div className="mt-3 rounded-[10px] bg-white/[0.04] p-3">
+      <p className="flex items-center gap-2 text-13 font-medium text-ink">
+        <Bell className="size-4 text-accent-text" strokeWidth={1.7} /> Notify me when Krasis replies
+      </p>
+      {state === "unsupported" ? (
+        <p className="mt-1 text-12 text-ink-3">
+          {iphone ? "On iPhone and iPad, add Krasis One to your Home Screen first (Share → Add to Home Screen), then open it from there." : "This browser can’t show notifications. You’ll still see a dot here when Krasis replies."}
+        </p>
+      ) : state === "blocked" ? (
+        <p className="mt-1 text-12 text-ink-3">Notifications are blocked for this site. Allow them in your browser’s site settings, then reload.</p>
+      ) : (
+        <>
+          <p className="mt-1 text-12 text-ink-3">{state === "on" ? "On for this device. You’ll get a notification even when the app is closed." : "Get a notification on this phone or computer, even when the app is closed."}</p>
+          <GlassButton className="mt-2" variant={state === "on" ? "ghost" : "secondary"} size="sm" disabled={busy} leading={state === "on" ? <BellOff /> : <Bell />} onClick={() => void toggle()}>
+            {state === "on" ? "Turn off on this device" : "Turn on notifications"}
+          </GlassButton>
+        </>
+      )}
+    </div>
+  );
+}
 
 export const when = (iso: string) => new Date(iso).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" });
 
@@ -209,11 +307,15 @@ export function LiveSupport({ businessId }: { businessId: string | null }) {
   const [adding, setAdding] = useState(false);
   const [openId, setOpenId] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const [pushKey, setPushKey] = useState<string | null>(null);
   const load = useCallback(async () => {
     if (!businessId) return;
     try {
-      setTickets((await api<{ tickets: TicketRow[] }>(`/api/support?businessId=${businessId}`)).tickets);
+      const r = await api<SupportList>(`/api/support?businessId=${businessId}`);
+      setTickets(r.tickets);
+      setPushKey(r.pushKey);
       setError(null);
+      window.dispatchEvent(new Event(CHANGED));
     } catch (e) {
       setError(e instanceof Error ? e.message : "Couldn't load your tickets.");
     }
@@ -225,6 +327,14 @@ export function LiveSupport({ businessId }: { businessId: string | null }) {
     const t = setInterval(() => void load(), 60_000);
     return () => clearInterval(t);
   }, [load]);
+  // A tapped notification opens /app/help?ticket=…: show that ticket.
+  useEffect(() => {
+    const id = new URLSearchParams(window.location.search).get("ticket");
+    if (!id || !/^[0-9a-f-]{36}$/i.test(id)) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setOpenId(id);
+    window.history.replaceState(null, "", window.location.pathname);
+  }, []);
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(SUPPORT_EMAIL);
@@ -304,10 +414,11 @@ export function LiveSupport({ businessId }: { businessId: string | null }) {
             </GlassButton>
           </div>
           <p className="mt-3 text-12 text-ink-3">Krasis will never ask for your password, by email or in a ticket.</p>
+          {businessId && <NotifyCard pushKey={pushKey} />}
         </Card>
       </Reveal>
       {businessId && <NewTicket open={adding} onOpenChange={setAdding} businessId={businessId} onDone={(id) => (void load(), setOpenId(id))} />}
-      <TicketSheet id={openId} onClose={() => setOpenId(null)} onChanged={() => void load()} />
+      <TicketSheet id={openId} onClose={() => (setOpenId(null), void load())} onChanged={() => void load()} />
     </div>
   );
 }

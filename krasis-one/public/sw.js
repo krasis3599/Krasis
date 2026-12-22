@@ -31,3 +31,37 @@ self.addEventListener("fetch", (e) => {
     }),
   );
 });
+
+/* Notifications (Web Push): "Krasis replied" on a support ticket. The note carries only a
+   title, the ticket subject and a link inside this app. */
+self.addEventListener("push", (e) => {
+  let n = {};
+  try {
+    n = e.data ? e.data.json() : {};
+  } catch {
+    n = {};
+  }
+  const base = self.registration.scope.replace(/\/$/, "");
+  const url = typeof n.url === "string" && n.url.startsWith("/") && !n.url.startsWith("//") ? base + n.url : base + "/app/help";
+  e.waitUntil(
+    self.registration.showNotification(typeof n.title === "string" ? n.title.slice(0, 80) : "Krasis One", {
+      body: typeof n.body === "string" ? n.body.slice(0, 160) : "",
+      tag: typeof n.tag === "string" ? n.tag : "krasis",
+      renotify: true,
+      icon: base + "/icon-192.png",
+      badge: base + "/icon-192.png",
+      data: { url },
+    }),
+  );
+});
+self.addEventListener("notificationclick", (e) => {
+  e.notification.close();
+  const url = (e.notification.data && e.notification.data.url) || self.registration.scope;
+  e.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((wins) => {
+      const here = wins.find((w) => new URL(w.url).origin === self.location.origin);
+      if (here) return here.focus().then((w) => (w && "navigate" in w ? w.navigate(url) : w));
+      return self.clients.openWindow(url);
+    }),
+  );
+});

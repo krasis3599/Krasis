@@ -17,6 +17,8 @@ import { LiveCustomers } from "@/components/account/LiveCustomers";
 import { LiveAutomations, LiveApprovals } from "@/components/account/LiveAutomations";
 import { AccountSettings } from "@/components/account/AccountSettings";
 import { AccountHelp } from "@/components/account/AccountHelp";
+import { useSupportUnread } from "@/components/account/LiveSupport";
+import { useToast } from "@/components/glass/Toast";
 import { useAccount, type AccountInfo, type BrandInfo, type Seat } from "@/lib/live/account";
 import { makePerms, PermsContext, type Perms } from "@/lib/live/seat";
 import type { Area, Feature } from "@/lib/plans";
@@ -166,6 +168,10 @@ function AccountShell({ account, business, seat }: { account: AccountInfo; busin
   const approvalsOpen = perms.has("automations") && perms.can("automations");
   const runs = useRuns(approvalsOpen ? (business?.id ?? null) : null, 200);
   const waiting = (runs ?? []).filter((r) => r.status === "waiting").length;
+  const toast = useToast();
+  const supportUnread = useSupportUnread(business?.id ?? null, (subject) =>
+    toast.show({ title: "Krasis replied", detail: `${subject} · open Support to read it`, tone: "info", durationMs: 8000 }),
+  );
   const brand = business?.name ?? "Krasis";
 
   // Unknown addresses (old demo links) land on Home.
@@ -218,7 +224,7 @@ function AccountShell({ account, business, seat }: { account: AccountInfo; busin
       screen = <AccountHelp businessId={business?.id ?? null} />;
       break;
     case "more":
-      screen = <AccountMore brand={brand} username={account.username} onSignOut={() => void signOut()} perms={perms} />;
+      screen = <AccountMore brand={brand} username={account.username} onSignOut={() => void signOut()} perms={perms} supportUnread={supportUnread} />;
       break;
     default:
       screen = <LiveHome account={account} biz={business} />;
@@ -254,7 +260,7 @@ function AccountShell({ account, business, seat }: { account: AccountInfo; busin
                 const on = n.id === section;
                 const locked = blockedFor(n, perms) === "plan";
                 const Icon = n.icon;
-                const badge = n.id === "approvals" && waiting ? waiting : undefined;
+                const badge = n.id === "approvals" && waiting ? waiting : n.id === "help" && supportUnread ? supportUnread : undefined;
                 return (
                   <li key={n.id} className="relative">
                     {on && <motion.span layoutId="acct-nav" className="absolute inset-0 rounded-[9px] bg-white/[0.08]" transition={spring.snappy} />}
@@ -333,7 +339,7 @@ function AccountShell({ account, business, seat }: { account: AccountInfo; busin
               { value: "inbox", label: "Inbox", icon: <Inbox /> },
               { value: "approvals", label: "Approvals", icon: <CheckCircle2 />, badge: waiting || undefined },
               { value: "customers", label: "Customers", icon: <Users /> },
-              { value: "more", label: "More", icon: <MoreHorizontal /> },
+              { value: "more", label: "More", icon: <MoreHorizontal />, badge: supportUnread || undefined },
             ].filter((t) => t.value === "more" || mobileTabs.includes(t.value))}
           />
         </div>
@@ -361,7 +367,7 @@ function Locked({ why, label }: { why: "plan" | "access"; label: string }) {
 }
 
 /** Phone "More" tab: the sections that don't fit in the tab bar. */
-function AccountMore({ brand, username, onSignOut, perms }: { brand: string; username: string; onSignOut: () => void; perms: Perms }) {
+function AccountMore({ brand, username, onSignOut, perms, supportUnread }: { brand: string; username: string; onSignOut: () => void; perms: Perms; supportUnread: number }) {
   return (
     <div className="mx-auto w-full max-w-[640px] px-4 pt-5 pb-44">
       <div className="mb-5 flex items-center gap-3">
@@ -384,6 +390,11 @@ function AccountMore({ brand, username, onSignOut, perms }: { brand: string; use
                     <span className="block text-14 text-ink">{n.label}</span>
                     <span className="block text-12 text-ink-3">{n.blurb}</span>
                   </span>
+                  {n.id === "help" && supportUnread > 0 && (
+                    <span className="k1-num grid h-5 min-w-5 place-items-center rounded-full bg-accent px-1.5 text-11 font-semibold text-accent-ink" aria-label={`${supportUnread} new ${supportUnread === 1 ? "reply" : "replies"} from Krasis`}>
+                      {supportUnread}
+                    </span>
+                  )}
                   <ChevronRight className="size-4 text-ink-3" />
                 </Link>
               </li>

@@ -22,7 +22,7 @@ const when = (iso: string | null) => (iso ? new Date(iso).toLocaleString("en-IN"
 
 const RESULTS: Record<string, { title: string; detail?: string; tone: "success" | "warning" }> = {
   linked: { title: "Mailbox linked", detail: "New mail will show up in your inbox.", tone: "success" },
-  failed: { title: "Couldn't link that mailbox", detail: "Try again. If it keeps failing, Outlook or Titan Mail may work better.", tone: "warning" },
+  failed: { title: "Couldn't link that mailbox", detail: "Try again. If it keeps failing, Outlook or GoDaddy / Titan email may work better.", tone: "warning" },
   expired: { title: "That sign-in took too long", detail: "Start again from Settings.", tone: "warning" },
   cancelled: { title: "Linking cancelled", tone: "warning" },
   taken: { title: "That address is already linked", tone: "warning" },
@@ -36,7 +36,7 @@ export function GmailNote({ className }: { className?: string }) {
       <Info className="mt-px size-3.5 shrink-0 text-warning" aria-hidden />
       <span>
         <span className="text-ink">Gmail depends on Google&apos;s approval.</span> Google reviews every app that reads email. Until it approves Krasis One, Gmail may show a warning or refuse to link, and the review can take weeks or be turned down.{" "}
-        <span className="text-ink">Outlook and Titan Mail link straight away and are more reliable, so we recommend them.</span>
+        <span className="text-ink">Outlook, GoDaddy and Titan email link straight away and are more reliable, so we recommend them.</span>
       </span>
     </p>
   );
@@ -44,7 +44,7 @@ export function GmailNote({ className }: { className?: string }) {
 
 function ImapSheet({ open, onOpenChange, businessId, onLinked }: { open: boolean; onOpenChange: (o: boolean) => void; businessId: string; onLinked: () => void }) {
   const toast = useToast();
-  const [preset, setPreset] = useState<"titan" | "zoho" | "other">("titan");
+  const [preset, setPreset] = useState<"titan" | "godaddy" | "zoho" | "other">("godaddy");
   const [address, setAddress] = useState("");
   const [password, setPassword] = useState("");
   const [smtpHost, setSmtpHost] = useState("");
@@ -53,7 +53,7 @@ function ImapSheet({ open, onOpenChange, businessId, onLinked }: { open: boolean
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const reset = () => (setAddress(""), setPassword(""), setSmtpHost(""), setImapHost(""), setError(null), setPreset("titan"));
+  const reset = () => (setAddress(""), setPassword(""), setSmtpHost(""), setImapHost(""), setError(null), setPreset("godaddy"));
   const save = async () => {
     setBusy(true);
     setError(null);
@@ -76,12 +76,13 @@ function ImapSheet({ open, onOpenChange, businessId, onLinked }: { open: boolean
   };
 
   return (
-    <Sheet open={open} onOpenChange={(o) => (onOpenChange(o), !o && setTimeout(reset, 300))} title="Link Titan Mail or another mailbox" description="We check that the login works for sending and receiving before saving it. It's stored encrypted, and nobody at Krasis can read it.">
+    <Sheet open={open} onOpenChange={(o) => (onOpenChange(o), !o && setTimeout(reset, 300))} title="Link GoDaddy, Titan or another mailbox" description="We check that the login works for sending and receiving before saving it. It's stored encrypted, and nobody at Krasis can read it.">
       <form className="space-y-4" onSubmit={(e) => (e.preventDefault(), void save())}>
-        <Segmented ariaLabel="Email provider" value={preset} onChange={setPreset} options={[{ value: "titan", label: "Titan Mail" }, { value: "zoho", label: "Zoho Mail" }, { value: "other", label: "Other" }]} />
+        <Segmented ariaLabel="Email provider" value={preset} onChange={setPreset} options={[{ value: "godaddy", label: "GoDaddy" }, { value: "titan", label: "Titan" }, { value: "zoho", label: "Zoho" }, { value: "other", label: "Other" }]} />
         <TextField label="Email address" type="email" autoComplete="off" required value={address} onChange={(e) => setAddress(e.target.value)} placeholder="hello@yourbrand.in" />
         <TextField label={preset === "zoho" ? "App password" : "Mailbox password"} type="password" autoComplete="new-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
         {preset === "zoho" && <p className="text-12 text-ink-3">Zoho needs an app password: Zoho Mail → Settings → Security → App passwords. Also switch IMAP on in Zoho&apos;s mail settings.</p>}
+        {preset === "godaddy" && <p className="text-12 text-ink-3">Use the password you sign in to GoDaddy webmail (email.secureserver.net) with. We find your mailbox&apos;s servers for you, and switch to Titan automatically if your address is on Titan.</p>}
         {preset === "titan" && <p className="text-12 text-ink-3">Use the password you sign in to Titan webmail with. If your admin turned on two-step sign-in, make an app password in Titan instead.</p>}
         <AnimatePresence initial={false}>
           {preset === "other" && (
@@ -156,7 +157,7 @@ export function MailboxesCard({ businessId }: { businessId: string }) {
       <Card id="mailboxes">
         <CardHead title="Your own mailboxes" />
         <p className="flex items-center gap-2 text-13 text-ink-2">
-          <Lock className="size-4 text-ink-3" /> Linking your own Gmail, Outlook or Titan Mail isn&apos;t in your plan. Ask Krasis to add it.
+          <Lock className="size-4 text-ink-3" /> Linking your own Gmail, Outlook, GoDaddy or Titan email isn&apos;t in your plan. Ask Krasis to add it.
         </p>
       </Card>
     );
@@ -297,7 +298,7 @@ export function MailboxesCard({ businessId }: { businessId: string }) {
                   Outlook
                 </GlassButton>
                 <GlassButton variant="secondary" leading={<Plus />} disabled={!data.providers.imap} onClick={() => setImapOpen(true)}>
-                  Titan Mail / other
+                  GoDaddy, Titan or other
                 </GlassButton>
                 <GlassButton variant="secondary" leading={<Plus />} disabled={!data.providers.gmail} loading={busy === "gmail"} onClick={() => void connect("gmail")}>
                   Gmail
