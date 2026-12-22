@@ -390,6 +390,7 @@ function Console({ username }: { username: string }) {
         </div>
 
         <div className="mt-5 flex flex-wrap items-center gap-3">
+          <div className="-mx-1 max-w-full overflow-x-auto px-1 pb-1">
           <Segmented
             ariaLabel="Section"
             value={tab}
@@ -401,6 +402,7 @@ function Console({ username }: { username: string }) {
               { value: "activity", label: <span className="flex items-center gap-1.5"><Activity className="size-3.5" /> Activity</span> },
             ]}
           />
+          </div>
           {tab === "accounts" && (
             <label className="flex h-8 min-w-[220px] flex-1 items-center gap-2 rounded-[10px] bg-white/[0.05] px-3 shadow-[inset_0_0_0_1px_rgb(var(--k1-fg)/0.08)] sm:max-w-xs">
               <Search className="size-3.5 text-ink-3" />
