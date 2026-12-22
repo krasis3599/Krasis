@@ -8,6 +8,8 @@ import { supabase } from "@/lib/live/client";
 import { contactLabel, useAutomations, useConversations, useCustomers, useMe, useRuns } from "@/lib/live/data";
 import { useAccount, type AccountInfo } from "@/lib/live/account";
 import { cn } from "@/lib/cn";
+import { EarningsCard } from "@/components/account/LiveEarnings";
+import { usePerms } from "@/lib/live/seat";
 
 const greeting = () => {
   const h = Number(new Intl.DateTimeFormat("en-IN", { hour: "numeric", hour12: false, timeZone: "Asia/Kolkata" }).format(new Date()));
@@ -63,6 +65,8 @@ export function LiveHome({ account, biz }: { account: AccountInfo; biz: { id: st
   const { me } = useMe(true);
   const state = useAccount((s) => s.state);
   const twoStep = state.phase === "ready" && state.twoStep;
+  const perms = usePerms();
+  const showEarnings = perms.owner && perms.has("earnings");
 
   const unread = conversations ? conversations.reduce((n, c) => n + c.unread, 0) : null;
   const waiting = runs ? runs.filter((r) => r.status === "waiting").length : null;
@@ -94,7 +98,13 @@ export function LiveHome({ account, biz }: { account: AccountInfo; biz: { id: st
         <Stat label="Sent this week" value={sent} href="/app/inbox" icon={Send} />
       </Reveal>
 
-      <div className="mt-3 grid gap-3 lg:grid-cols-[1.4fr_1fr]">
+      {showEarnings && (
+        <Reveal i={1} className="mt-3">
+          <EarningsCard businessId={biz.id} />
+        </Reveal>
+      )}
+
+      <div className="mt-3 grid grid-cols-[minmax(0,1fr)] gap-3 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         <Reveal i={1}>
           <Card className="h-full">
             <CardHead title="Latest conversations" action={<Link href="/app/inbox" className="flex items-center gap-1 text-12 text-accent-text hover:underline">Inbox <ArrowRight className="size-3" /></Link>} />

@@ -12,14 +12,9 @@ Windows app builds.
 
 ## Must do (about 10 minutes)
 
-### 1. Vercel and GitHub: done, with one optional extra
-The full app is live (deployed on 22 Dec from the latest code, commit 5776d6e): the sign-in
-screen, `/admin` and the legal pages all load on desktop and phone with no errors.
-
-That deploy was sent by hand from the command line. The project isn't set to rebuild by itself
-when GitHub changes. If you want every saved update to go live automatically:
-Vercel → **krasis-one-agent** → **Settings** → **Git** → **Connect Git Repository** → pick
-**krasis3599/krasis-one**, branch **main**. If it already shows that repository, nothing to do.
+### 1. Vercel and GitHub: done
+Vercel is connected to **krasis3599/krasis-one** (branch **main**), so every update saved to
+GitHub goes live by itself in a couple of minutes.
 
 ### 2. Vercel settings: done
 `APP_URL` is set, and Claude added a random `ADMIN_SETUP_CODE` (32 characters) and redeployed.
@@ -89,6 +84,23 @@ Until Google verifies the app, only 100 test users you list can link Gmail, and 
 Public use needs Google's review plus a paid yearly security check (CASA).
 
 ---
+
+## Earnings: connecting a client's orders
+Earnings is in every plan except Starter (switch it per brand in the admin panel). The owner opens
+**Earnings** in the app; staff never see it.
+- **Order emails** work with nothing to set up: payment receipts (Razorpay, PhonePe, Paytm…),
+  store order emails (Shopify, Wix, Dukaan) and Swiggy/Zomato orders count as they reach the
+  brand's Krasis address or a linked mailbox. Other emails that look like payments wait for the
+  owner to tap "Count it".
+- **Sites you build:** in Earnings → Your website → "Make a link and key". Put both in the
+  site's server settings (never in the page's code) and send each paid order there. Example:
+  `POST <link>`, header `Authorization: Bearer <key>`, body `{"id":"A-102","amount":1250,"customer":{"name":"Riya"}}`.
+- **Shopify:** the owner copies the signing secret from Shopify → Settings → Notifications →
+  Webhooks into Earnings → Shopify, then adds webhooks (Order creation, Order payment, Order
+  cancellation, Refund create; JSON) pointing at the link Earnings gives.
+- **Razorpay:** Razorpay → Account & Settings → Webhooks → Add: the link from Earnings,
+  the same secret in both places, events payment.captured and refund.processed.
+- Counter and phone sales: **Add a sale**.
 
 ## Mac and Windows apps
 - Download: GitHub → **krasis3599/krasis-one** → **Actions** → "Desktop apps" → newest run →

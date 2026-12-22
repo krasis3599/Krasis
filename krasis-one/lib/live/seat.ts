@@ -29,6 +29,6 @@ export function makePerms(seat: Seat, features: readonly string[]): Perms {
   };
 }
 
-const everything: Perms = makePerms({ role: "owner", access: {}, session: null, deviceLimit: null }, ["email", "whatsapp", "automations", "mailboxes", "team"]);
+const everything: Perms = makePerms({ role: "owner", access: {}, session: null, deviceLimit: null }, ["email", "whatsapp", "automations", "mailboxes", "team", "earnings"]);
 export const PermsContext = createContext<Perms>(everything);
 export const usePerms = () => useContext(PermsContext);

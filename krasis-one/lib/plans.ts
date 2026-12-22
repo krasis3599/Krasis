@@ -5,7 +5,7 @@
  * of the app an owner can open up to each staff member. The server and the database enforce
  * both; the app only mirrors them.
  */
-export const FEATURES = ["email", "whatsapp", "automations", "mailboxes", "team"] as const;
+export const FEATURES = ["email", "whatsapp", "automations", "mailboxes", "team", "earnings"] as const;
 export type Feature = (typeof FEATURES)[number];
 
 export const featureInfo: Record<Feature, { label: string; detail: string }> = {
@@ -14,11 +14,12 @@ export const featureInfo: Record<Feature, { label: string; detail: string }> = {
   automations: { label: "Automations", detail: "Messages that send themselves, with approvals" },
   mailboxes: { label: "Linked mailboxes", detail: "Send and receive from Gmail, Outlook, Titan and others" },
   team: { label: "Staff accounts", detail: "Owner invites staff and controls their access" },
+  earnings: { label: "Earnings", detail: "Orders and payments from their website, Shopify, Razorpay and order emails" },
 };
 
 export const PRESETS: { id: string; label: string; features: Feature[] }[] = [
   { id: "starter", label: "Starter", features: ["email"] },
-  { id: "pro", label: "Pro", features: ["email", "whatsapp", "automations"] },
+  { id: "pro", label: "Pro", features: ["email", "whatsapp", "automations", "earnings"] },
   { id: "full", label: "Full", features: [...FEATURES] },
 ];
 

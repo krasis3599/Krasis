@@ -21,13 +21,17 @@ const ok = (cond, what, extra) => {
   console.log(`${cond ? "PASS" : "FAIL"}  ${what}${!cond && extra !== undefined ? `  → ${JSON.stringify(extra).slice(0, 400)}` : ""}`);
   if (!cond) failed++;
 };
+// The sign-in cookie the connect step sets, sent back on the callback like a browser would.
+let linkCookie = "";
 const call = async (path, { token, body, raw } = {}) => {
   const r = await fetch(`${E.API}${path}`, {
     method: body === undefined ? "GET" : "POST",
     redirect: "manual",
-    headers: { ...(token ? { authorization: `Bearer ${token}` } : {}), ...(body === undefined ? {} : { "content-type": "application/json" }) },
+    headers: { ...(token ? { authorization: `Bearer ${token}` } : {}), ...(body === undefined ? {} : { "content-type": "application/json" }), ...(linkCookie && path.startsWith("/api/mailboxes/callback") ? { cookie: linkCookie } : {}) },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
+  const set = /k1_mbx=[A-Za-z0-9_-]+/.exec(r.headers.get("set-cookie") ?? "")?.[0];
+  if (set) linkCookie = set;
   if (raw) return r;
   return { status: r.status, data: await r.json().catch(() => ({})) };
 };

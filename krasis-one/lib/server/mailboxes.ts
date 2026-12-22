@@ -9,7 +9,8 @@ import { simpleParser, type AddressObject } from "mailparser";
 import { z } from "zod";
 import { audit, brandFeatures, membership, rateLimit, requireFeature, requireOwner, requireUser } from "./auth";
 import { check, db } from "./db";
-import { isAutomatic, stripQuoted, textToHtml } from "./email";
+import { failedSenderCheck, isAutomatic, stripQuoted, textToHtml } from "./email";
+import { orderFromEmail } from "./orders";
 export { isAutomatic };
 import { env, ready } from "./env";
 import { HttpError, json, parseJson, readBody } from "./http";
@@ -508,7 +509,7 @@ export async function sendViaMailbox(
 
 /* ── Receiving ───────────────────────────────────────────────────────────────────── */
 
-type Incoming = { id: string; from: string; name: string | null; subject: string | null; text: string; at: Date; auto?: boolean };
+type Incoming = { id: string; from: string; name: string | null; subject: string | null; text: string; at: Date; auto?: boolean; forged?: boolean };
 
 
 const firstAddress = (a: AddressObject | AddressObject[] | undefined) => {
@@ -525,7 +526,7 @@ async function parseRaw(id: string, raw: Buffer | string): Promise<Incoming | nu
     const v = p.headers.get(name);
     return v === undefined || v === null ? undefined : typeof v === "string" ? v : JSON.stringify(v);
   };
-  return { id, from: f.email, name: f.name, subject: p.subject ?? null, text, at: p.date ?? new Date(), auto: isAutomatic(f.email, header) };
+  return { id, from: f.email, name: f.name, subject: p.subject ?? null, text, at: p.date ?? new Date(), auto: isAutomatic(f.email, header), forged: failedSenderCheck(header) };
 }
 
 async function fetchGmail(mb: Mailbox): Promise<{ items: Incoming[]; cursor: string }> {
@@ -574,7 +575,7 @@ async function fetchOutlook(mb: Mailbox): Promise<{ items: Incoming[]; cursor: s
     const from = m.from?.emailAddress?.address;
     if (!from) continue;
     const hdr = (name: string) => m.internetMessageHeaders?.find((h) => h.name.toLowerCase() === name)?.value;
-    items.push({ id: m.id, from, name: m.from?.emailAddress?.name || null, subject: m.subject ?? null, text: stripQuoted(m.body?.content ?? "").slice(0, 19_000) || "(no text)", at: new Date(m.receivedDateTime), auto: isAutomatic(from, hdr) });
+    items.push({ id: m.id, from, name: m.from?.emailAddress?.name || null, subject: m.subject ?? null, text: stripQuoted(m.body?.content ?? "").slice(0, 19_000) || "(no text)", at: new Date(m.receivedDateTime), auto: isAutomatic(from, hdr), forged: failedSenderCheck(hdr) });
   }
   return { items, cursor: max };
 }
@@ -632,6 +633,8 @@ export async function syncMailbox(mb: Mailbox): Promise<number> {
     const stored = await addMessage({ businessId: mb.business_id, conversationId: conv.id, channel: "email", direction: "in", body: m.text, subject, providerId: `mbx:${mb.id}:${m.id}`.slice(0, 200), status: "received", at: m.at, mailboxId: mb.id });
     if (!stored) continue;
     added++;
+    // Order and payment emails count towards earnings, unless the sender looks forged.
+    if (!m.forged) await orderFromEmail({ businessId: mb.business_id, from, subject, text: m.text, messageId: stored.id, at: m.at, ownAddresses: [mb.address] });
     if (isStop(m.text) || isStop(subject ?? "")) await setStopped(contact.id, "email");
     else if (!firstSync && !m.auto) await onInbound(mb.business_id, contact, Boolean(contact.created));
   }
@@ -644,7 +647,7 @@ export async function syncAllMailboxes(budgetMs = 120_000): Promise<number> {
   if (!ready.mailboxes()) return 0;
   // Least recently synced first, so a run that stops for time picks up the rest next time.
   const rows = check(
-    await db().from("mailboxes").select(`${COLS}, businesses!inner(features)`).contains("businesses.features", ["mailboxes"]).order("last_sync_at", { ascending: true, nullsFirst: true }).limit(500),
+    await db().from("mailboxes").select(`${COLS}, businesses!mailboxes_business_id_fkey!inner(features)`).contains("businesses.features", ["mailboxes"]).order("last_sync_at", { ascending: true, nullsFirst: true }).limit(500),
     "mailboxes",
   ) as Mailbox[];
   const started = Date.now();

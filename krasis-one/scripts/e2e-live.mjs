@@ -298,5 +298,17 @@ ok(r.status === 200, "…and the owner can sign in with the password again");
 r = await call("/api/admin/overview", { token: adminToken });
 ok(r.status === 200 && r.data.channels.some((c) => c.kind === "whatsapp" && c.business_id === asha.id) && Array.isArray(r.data.twoStep) && r.data.twoStep.includes(asha.userId) === false, "admin overview shows channels and two-step status", r.data.checks);
 
+// 16. Earnings from email: a payment receipt counts; an unknown sender's payment waits for the owner.
+asha.token = (await call("/api/auth/sign-in", { body: { username: "asha", password: asha.password } })).data.session.access_token;
+r = await emailHook(ashaInbound, "Razorpay <no-reply@razorpay.com>", "Payment of ₹1,250.00 received", "You've received a payment\nAmount: ₹1,250.00\nPayment ID: pay_MAILTEST12345\nPaid by: Riya");
+r = await emailHook(ashaInbound, "Swiggy <partner@swiggy.in>", "Your weekly payout of Rs. 24,000 is processed", "Settlement");
+r = await emailHook(ashaInbound, "Client Co <accounts@clientco.in>", "Payment received for invoice 22", "Hi, we have paid INR 15,000 today.");
+r = await call(`/api/orders?businessId=${asha.id}`, { token: asha.token });
+ok(r.status === 200 && r.data.summary.today.paise === 125000 && r.data.recent.some((o) => o.channel === "Razorpay" && o.ref === "pay_MAILTEST12345"), "a Razorpay receipt email is counted in earnings (a payout email isn't)", r.data.summary?.today);
+ok(r.data.toCheck.length === 1 && r.data.toCheck[0].amountPaise === 1500000, "a payment email from an unknown sender waits for the owner to confirm", r.data.toCheck);
+r = await call("/api/orders/update", { token: asha.token, body: { businessId: asha.id, id: r.data.toCheck[0].id, action: "confirm" } });
+r = await call(`/api/orders?businessId=${asha.id}`, { token: asha.token });
+ok(r.data.summary.today.paise === 1625000 && r.data.toCheck.length === 0, "once confirmed it counts");
+
 console.log(failed ? `\n${failed} check(s) FAILED` : "\nAll checks passed.");
 process.exit(failed ? 1 : 0);

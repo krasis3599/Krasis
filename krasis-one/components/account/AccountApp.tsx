@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { CheckCircle2, ChevronRight, Eye, Home, Inbox, LifeBuoy, Lock, LogOut, MoreHorizontal, Repeat, Settings, Users, type LucideIcon } from "lucide-react";
+import { CheckCircle2, ChevronRight, Coins, Eye, Home, Inbox, LifeBuoy, Lock, LogOut, MoreHorizontal, Repeat, Settings, Users, type LucideIcon } from "lucide-react";
 import { Logo } from "@/components/brand/Logo";
 import { Glass } from "@/components/glass/Glass";
 import { GlassButton } from "@/components/glass/GlassButton";
@@ -12,6 +12,7 @@ import { TabBar } from "@/components/glass/TabBar";
 import { AcceptStep, AuthFrame, CodeStep, JoinStep, NoteStep, SetPasswordStep, SignInStep } from "@/components/account/AuthScreens";
 import { LiveInbox } from "@/components/app/live/LiveInbox";
 import { LiveHome } from "@/components/account/LiveHome";
+import { LiveEarnings } from "@/components/account/LiveEarnings";
 import { LiveCustomers } from "@/components/account/LiveCustomers";
 import { LiveAutomations, LiveApprovals } from "@/components/account/LiveAutomations";
 import { AccountSettings } from "@/components/account/AccountSettings";
@@ -29,9 +30,10 @@ import { cn } from "@/lib/cn";
 /** Signed out after this long with no taps, clicks or keys (the session is dropped on this device). */
 const IDLE_MS = 30 * 60_000;
 
-type Item = { id: string; label: string; icon: LucideIcon; blurb: string; area?: Area; needs?: Feature[] };
+type Item = { id: string; label: string; icon: LucideIcon; blurb: string; area?: Area; needs?: Feature[]; ownerOnly?: boolean };
 export const accountNav: Item[] = [
   { id: "home", label: "Home", icon: Home, blurb: "Your brand at a glance" },
+  { id: "revenue", label: "Earnings", icon: Coins, blurb: "Orders and payments coming in", needs: ["earnings"], ownerOnly: true },
   { id: "inbox", label: "Inbox", icon: Inbox, blurb: "Email and WhatsApp conversations", area: "inbox", needs: ["email", "whatsapp", "mailboxes"] },
   { id: "approvals", label: "Approvals", icon: CheckCircle2, blurb: "Messages waiting for your OK", area: "automations", needs: ["automations"] },
   { id: "customers", label: "Customers", icon: Users, blurb: "Everyone who's been in touch", area: "customers" },
@@ -147,6 +149,7 @@ function BrandMark({ name, size = 28 }: { name: string; size?: number }) {
 export function blockedFor(n: Item, p: Perms): "plan" | "access" | null {
   if (n.needs && !n.needs.some((f) => p.has(f))) return "plan";
   if (n.area && !p.can(n.area)) return "access";
+  if (n.ownerOnly && !p.owner) return "access";
   return null;
 }
 
@@ -204,6 +207,9 @@ function AccountShell({ account, business, seat }: { account: AccountInfo; busin
       break;
     case "automations":
       screen = <LiveAutomations biz={business} />;
+      break;
+    case "revenue":
+      screen = <LiveEarnings biz={business} />;
       break;
     case "settings":
       screen = <AccountSettings account={account} business={business} />;

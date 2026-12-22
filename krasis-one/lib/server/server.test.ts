@@ -182,7 +182,7 @@ describe("setup helpers", () => {
   it("embedded schema matches the migration file", async () => {
     const { readFileSync } = await import("node:fs");
     const { MIGRATIONS } = await import("./schema");
-    expect(MIGRATIONS.map((m) => m.name)).toEqual(["0001_messaging.sql", "0002_accounts.sql", "0003_automations.sql", "0004_team.sql", "0005_mailboxes.sql", "0006_safeguards.sql"]);
+    expect(MIGRATIONS.map((m) => m.name)).toEqual(["0001_messaging.sql", "0002_accounts.sql", "0003_automations.sql", "0004_team.sql", "0005_mailboxes.sql", "0006_safeguards.sql", "0007_orders.sql"]);
     for (const m of MIGRATIONS) expect(m.sql).toBe(readFileSync(`supabase/migrations/${m.name}`, "utf8"));
   });
 });

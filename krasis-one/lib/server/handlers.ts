@@ -11,6 +11,7 @@ import { receivedEmailText, verifyEmailWebhook } from "./email";
 import { parseWebhook, safeEqual, verifyMetaSignature } from "./whatsapp";
 import { deliverEmail, deliverWhatsApp, whatsappNumber } from "./deliver";
 import { onInbound } from "./automations";
+import { orderFromEmail } from "./orders";
 import { addMessage, applyStatus, contactOfMessage, conversationFor, getContact, getConversation, isStop, setOptIn, setStopped, upsertContact, type Contact, type Conversation } from "./store";
 
 const uuid = z.uuid();
@@ -248,6 +249,8 @@ export async function emailEvent(req: Request) {
     const conv = await conversationFor(chan.business_id, contact.id, "email", subject);
     const stored = await addMessage({ businessId: chan.business_id, conversationId: conv.id, channel: "email", direction: "in", body: content.text, subject, providerId: emailId, status: "received" });
     if (!stored) return new Response("OK", { status: 200 });
+    // Order and payment emails count towards earnings, unless the sender looks forged.
+    if (!content.forged) await orderFromEmail({ businessId: chan.business_id, from: from.email, subject, text: content.text, messageId: stored.id, ownAddresses: addresses });
     // Mail whose sender failed the receiving server's checks is kept, but it can't unsubscribe
     // a customer or get an automatic answer; neither can mail no person wrote.
     if (content.forged) await audit(chan.business_id, null, "email_sender_unverified", { contact: contact.id });

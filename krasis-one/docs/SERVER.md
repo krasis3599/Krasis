@@ -77,6 +77,26 @@ Vercel schedule (daily) ──▶ /api/cron/automations (mailbox check + "quiet 
 - **Receiving:** new mail is checked every minute while the inbox is open, from Settings → Check
   now, and once a day by the schedule.
 
+## Earnings (orders and payments)
+Owner-only (staff never see money). Migration 0007: `orders` (owners read through RLS, server
+writes) and `order_hooks` (server only). `lib/server/orders.ts`, `lib/server/order-mail.ts`,
+screen `components/account/LiveEarnings.tsx` (`/app/revenue`, card on Home). Plan feature `earnings`.
+Orders come in four ways; the same order (source + number) is counted once:
+- **Order emails**, read as they reach the built-in address or a linked mailbox. Known senders
+  (Razorpay, PhonePe, Paytm, Instamojo, Cashfree, PayU, Shopify, Wix, Dukaan, Swiggy, Zomato)
+  count at once; payouts, reminders, failed payments and offers are skipped. Any other email
+  that looks like an order or payment waits under "Check this email" until the owner counts it.
+  Mail whose sender fails the receiving server's checks (forged) never counts.
+- **Website** (sites Krasis builds): the owner makes a link + key in Earnings; the site's server
+  POSTs `{id, amount | amountPaise, currency?, status?, customer?{name,email,phone}, summary?,
+  placedAt?}` with `Authorization: Bearer <key>`. Only the key's SHA-256 is stored.
+- **Shopify / Razorpay** webhooks, checked against the signing secret the owner pastes in
+  (sealed with `MAILBOX_KEY`). Shopify: orders/create, paid, cancelled, refunds/create.
+  Razorpay: payment.captured, refund.processed.
+- **By hand**: "Add a sale" (counter, phone, WhatsApp). Only these can be deleted; others are
+  marked refunded or "not an order".
+Totals use India days (midnight IST).
+
 ## Automations (how they really run)
 - **Triggers:** a new customer, a customer message, or a customer quiet for N days
   (checked daily by the Vercel schedule).
@@ -168,6 +188,8 @@ Forgot password? Admin panel → ⋯ → New one-time password. Lost phone (two-
 | `/api/team`, `/team/invite`, `/team/invite/revoke`, `/team/update` | owner | staff and invite codes |
 | `POST /api/team/join` | invite code (rate limited) | staff create their login |
 | `/api/mailboxes`, `/connect`, `/callback`, `/imap`, `/remove`, `/sender`, `/sync` | owner (list/sync: inbox or settings access) | linked mailboxes |
+| `GET /api/orders`, `POST /api/orders/add`, `/update`, `/hooks` | owner, plan with Earnings | earnings dashboard, sales by hand, connections |
+| `POST /api/orders/hook?h=…` | the brand's website (key) / Shopify / Razorpay (signed) | orders in |
 | `/api/webhooks/whatsapp`, `/api/webhooks/email` | Meta / Resend (signed) | inbound + receipts |
 
 ## Deploying
