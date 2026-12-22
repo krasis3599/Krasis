@@ -11,7 +11,8 @@ never needs updating when the web app changes.
   Run workflow, with a version filled in.
 - Local: `cd desktop && npm install && npm start` (set `K1_URL` to point at another server).
 
-Unsigned builds work but show a warning the first time: Mac (right-click → Open, or System
+The Mac app is ad-hoc signed (`identity: "-"`; a fully unsigned app shows "is damaged" on Apple-chip Macs). It
+still shows a warning the first time: Mac (right-click → Open, or System
 Settings → Privacy & Security → Open Anyway) and Windows SmartScreen (More info → Run anyway).
 Removing the warnings needs an Apple Developer account (US$99/year, for signing and
 notarisation) and a Windows code-signing certificate (roughly US$200–400/year, or Azure

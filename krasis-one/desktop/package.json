@@ -1,7 +1,7 @@
 {
   "name": "krasis-one-desktop",
   "productName": "Krasis One",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Krasis One for Mac and Windows",
   "author": "Krasis",
   "private": true,
@@ -15,7 +15,7 @@
   "build": {
     "appId": "in.krasis.one",
     "productName": "Krasis One",
-    "copyright": "© Krasis",
+    "copyright": "\u00a9 Krasis",
     "files": [
       "main.js",
       "offline.html",
@@ -36,7 +36,8 @@
           ]
         }
       ],
-      "hardenedRuntime": true
+      "hardenedRuntime": false,
+      "identity": "-"
     },
     "dmg": {
       "title": "Krasis One"
