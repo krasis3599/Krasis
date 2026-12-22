@@ -39,7 +39,7 @@ export const accountNav: Item[] = [
   { id: "customers", label: "Customers", icon: Users, blurb: "Everyone who's been in touch", area: "customers" },
   { id: "automations", label: "Automations", icon: Repeat, blurb: "Messages that send themselves", area: "automations", needs: ["automations"] },
   { id: "settings", label: "Settings", icon: Settings, blurb: "Account, security and channels" },
-  { id: "help", label: "Help", icon: LifeBuoy, blurb: "How it works, and who to ask" },
+  { id: "help", label: "Support", icon: LifeBuoy, blurb: "Talk to Krasis, and how it works" },
 ];
 
 /**
@@ -215,7 +215,7 @@ function AccountShell({ account, business, seat }: { account: AccountInfo; busin
       screen = <AccountSettings account={account} business={business} />;
       break;
     case "help":
-      screen = <AccountHelp />;
+      screen = <AccountHelp businessId={business?.id ?? null} />;
       break;
     case "more":
       screen = <AccountMore brand={brand} username={account.username} onSignOut={() => void signOut()} perms={perms} />;

@@ -77,6 +77,24 @@ Vercel schedule (daily) ──▶ /api/cron/automations (mailbox check + "quiet 
 - **Receiving:** new mail is checked every minute while the inbox is open, from Settings → Check
   now, and once a day by the schedule.
 
+## Support tickets
+
+Clients open **Support** in the app (`/app/help`): the Krasis email (contact@krasis.in) and their
+tickets. A ticket is a subject and a first message; Krasis admins see every ticket in the admin
+panel under **Support**, **accept** it, then reply until either side closes it (admins can reopen).
+Owners see all of their brand's tickets, staff only the ones they raised. Clients see every admin
+as "Krasis". New tickets and customer replies are also emailed to contact@krasis.in when email is
+set up. Tables `support_tickets` / `support_messages` (migration 0009) have no browser access:
+everything goes through `lib/server/support.ts`.
+
+| Endpoint | Who | What |
+|---|---|---|
+| `GET /api/support?businessId=` | member | the tickets they may see, plus the support email |
+| `POST /api/support` | member | raise a ticket `{businessId, subject, body}` |
+| `GET /api/support/thread?id=` · `POST /api/support/reply` · `POST /api/support/close` | raiser or owner | read, reply, close |
+| `GET /api/admin/support` · `GET /api/admin/support/thread?id=` | admin | all tickets, one thread |
+| `POST /api/admin/support/action` | admin | `{action: accept \| reply \| close \| reopen, id, body?}` (reply needs accept first) |
+
 ## Earnings (orders and payments)
 Owner-only (staff never see money). Migration 0007: `orders` (owners read through RLS, server
 writes) and `order_hooks` (server only). `lib/server/orders.ts`, `lib/server/order-mail.ts`,

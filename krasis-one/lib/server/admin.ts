@@ -30,7 +30,7 @@ async function clearLocks(name: string) {
   await db().from("sign_in_attempts").delete().in("username", keys);
 }
 
-async function requireAdmin(req: Request): Promise<Account> {
+export async function requireAdmin(req: Request): Promise<Account> {
   const t = await tokenUser(req);
   const acct = await getAccount(t.user.id);
   if (!acct?.is_admin || acct.status !== "active") throw new HttpError(403, "not_admin", "This page is for Krasis admins only.");

@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import {
   Activity,
+  LifeBuoy,
   Building2,
   Check,
   CircleAlert,
@@ -33,6 +34,7 @@ import { Glass } from "@/components/glass/Glass";
 import { GlassButton } from "@/components/glass/GlassButton";
 import { Popover } from "@/components/glass/Popover";
 import { Segmented } from "@/components/glass/Segmented";
+import { AdminSupport, needsYou, useSupportTickets } from "@/components/admin/AdminSupport";
 import { Sheet } from "@/components/glass/Sheet";
 import { Switch } from "@/components/glass/Switch";
 import { TextArea, TextField } from "@/components/glass/Field";
@@ -311,7 +313,9 @@ function Console({ username }: { username: string }) {
   const toast = useToast();
   const signOut = useAdminAccount((s) => s.signOut);
   const [data, setData] = useState<Overview | null>(null);
-  const [tab, setTab] = useState<"accounts" | "brands" | "activity">("accounts");
+  const [tab, setTab] = useState<"accounts" | "brands" | "support" | "activity">("accounts");
+  const support = useSupportTickets();
+  const supportWaiting = (support.rows ?? []).filter(needsYou).length;
   const [creating, setCreating] = useState(false);
   const [addingAdmin, setAddingAdmin] = useState(false);
   const [q, setQ] = useState("");
@@ -393,6 +397,7 @@ function Console({ username }: { username: string }) {
             options={[
               { value: "accounts", label: <span className="flex items-center gap-1.5"><Users className="size-3.5" /> Accounts {data ? `· ${data.accounts.length}` : ""}</span> },
               { value: "brands", label: <span className="flex items-center gap-1.5"><Building2 className="size-3.5" /> Brands {data ? `· ${data.businesses.length}` : ""}</span> },
+              { value: "support", label: <span className="flex items-center gap-1.5"><LifeBuoy className="size-3.5" /> Support {supportWaiting ? <span className="rounded-full bg-accent px-1.5 text-[10px] font-semibold text-accent-ink">{supportWaiting}</span> : null}</span> },
               { value: "activity", label: <span className="flex items-center gap-1.5"><Activity className="size-3.5" /> Activity</span> },
             ]}
           />
@@ -436,6 +441,8 @@ function Console({ username }: { username: string }) {
               </div>
             ) : tab === "brands" ? (
               <Brands data={data} onChanged={load} />
+            ) : tab === "support" ? (
+              <AdminSupport rows={support.rows} error={support.error} reload={support.reload} />
             ) : (
               <div className="k1-surface p-0">
                 <ul className="divide-y divide-white/[0.06]">

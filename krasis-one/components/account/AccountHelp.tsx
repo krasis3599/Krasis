@@ -1,7 +1,8 @@
 "use client";
 
-import { CheckCircle2, Inbox, LifeBuoy, Lock, Repeat, Users } from "lucide-react";
+import { CheckCircle2, Inbox, Lock, Repeat, Users } from "lucide-react";
 import { Card, Page, Reveal, ScreenHeader } from "@/components/app/ui";
+import { LiveSupport } from "@/components/account/LiveSupport";
 
 const topics = [
   { icon: Inbox, title: "Inbox", text: "Emails and WhatsApp messages from your customers land here. Reply from the same screen. On WhatsApp you can reply freely for 24 hours after a customer writes; after that, WhatsApp only allows approved templates." },
@@ -11,10 +12,12 @@ const topics = [
   { icon: Lock, title: "Your account", text: "Krasis created your account; only you know your password. Turn on two-step sign-in in Settings for extra safety. Forgot your password or lost your phone? Ask Krasis to reset it." },
 ];
 
-export function AccountHelp() {
+export function AccountHelp({ businessId }: { businessId: string | null }) {
   return (
     <Page>
-      <ScreenHeader label="Help" title="How Krasis One works" sub="The short version. Anything else, ask Krasis." />
+      <ScreenHeader label="Support" title="We’re here to help" sub="Raise a ticket and talk to the Krasis team right here, or email us." />
+      <LiveSupport businessId={businessId} />
+      <h2 className="k1-label mt-6 mb-2">How Krasis One works</h2>
       <div className="grid gap-3 md:grid-cols-2">
         {topics.map((t, i) => (
           <Reveal key={t.title} i={i}>
@@ -25,19 +28,6 @@ export function AccountHelp() {
             </Card>
           </Reveal>
         ))}
-        <Reveal i={topics.length}>
-          <Card className="h-full">
-            <LifeBuoy className="size-5 text-accent-text" strokeWidth={1.7} />
-            <p className="mt-2 text-14 font-medium text-ink">Talk to Krasis</p>
-            <p className="mt-1 text-13 text-ink-2">
-              For a new user, a password reset, connecting WhatsApp or anything that looks wrong, contact the Krasis team at{" "}
-              <a href="https://krasis.in" target="_blank" rel="noopener noreferrer" className="text-accent-text hover:underline">
-                krasis.in
-              </a>
-              . Krasis will never ask for your password.
-            </p>
-          </Card>
-        </Reveal>
       </div>
     </Page>
   );
