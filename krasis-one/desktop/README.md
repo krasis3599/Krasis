@@ -4,8 +4,11 @@ A small, locked-down Electron window onto the hosted app (https://krasis-one-age
 Nothing is stored in the app itself; sign-in, data and updates come from the server, so the app
 never needs updating when the web app changes.
 
-- Builds: GitHub → Actions → **Desktop apps** → Run workflow. Download the `.dmg` (Mac, Apple
-  silicon and Intel) and the `Setup.exe` (Windows) from the run's artifacts.
+- Download: the repository's **Releases** page (latest "Krasis One desktop"): the `.dmg` (Mac, Apple
+  silicon and Intel) and the `Setup.exe` (Windows).
+- New release: push a tag `desktop-v<version>` (e.g. `git tag desktop-v1.0.1 && git push origin desktop-v1.0.1`);
+  the **Desktop apps** workflow builds both and publishes the release. Or: Actions → **Desktop apps** →
+  Run workflow, with a version filled in.
 - Local: `cd desktop && npm install && npm start` (set `K1_URL` to point at another server).
 
 Unsigned builds work but show a warning the first time: Mac (right-click → Open, or System

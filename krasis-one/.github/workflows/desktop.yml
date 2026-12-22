@@ -2,11 +2,20 @@ name: Desktop apps
 
 on:
   workflow_dispatch:
+    inputs:
+      version:
+        description: "Publish as a release with this version (e.g. 1.0.1). Leave empty to only build."
+        required: false
+        default: ""
   push:
     tags: ["desktop-v*"]
 
 permissions:
   contents: read
+
+# A tag like desktop-v1.0.1 builds both apps and publishes them on the repository's
+# Releases page, with permanent download links. So does "Run workflow" with a version filled
+# in; left empty it only keeps the files as run artifacts (deleted after 90 days).
 
 jobs:
   build:
@@ -41,3 +50,34 @@ jobs:
             desktop/dist/*.dmg
             desktop/dist/*.exe
           if-no-files-found: error
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/desktop-v') || inputs.version != ''
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: files
+          merge-multiple: true
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.version != '' && format('desktop-v{0}', inputs.version) || github.ref_name }}
+        run: |
+          ls -la files
+          cat > notes.md <<'NOTES'
+          **Download Krasis One**
+
+          - **Mac (Apple silicon: M1, M2, M3, M4)**: the `.dmg` ending in `arm64`
+          - **Mac (older, Intel)**: the `.dmg` without `arm64`
+          - **Windows (most PCs)**: `Krasis-One-Setup-…-x64.exe`
+          - **Windows on ARM**: `Krasis-One-Setup-…-arm64.exe`
+
+          First open on Mac: right-click the app → **Open** (or System Settings → Privacy & Security → **Open Anyway**).
+          First open on Windows: if SmartScreen appears, **More info** → **Run anyway**.
+          The app opens https://krasis-one-agent.vercel.app, so it never needs updating when the web app changes.
+          NOTES
+          gh release create "$TAG" files/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Krasis One desktop ${TAG#desktop-v}" --notes-file notes.md --latest
