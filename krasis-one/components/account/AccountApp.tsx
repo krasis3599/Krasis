@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { CheckCircle2, ChevronRight, Coins, Eye, Home, Inbox, LifeBuoy, Lock, LogOut, MoreHorizontal, Repeat, Settings, Users, type LucideIcon } from "lucide-react";
+import { CheckCircle2, ChevronRight, Coins, Download, Eye, Home, Inbox, LifeBuoy, Lock, LogOut, MoreHorizontal, Repeat, Settings, Users, type LucideIcon } from "lucide-react";
 import { Logo } from "@/components/brand/Logo";
 import { Glass } from "@/components/glass/Glass";
 import { GlassButton } from "@/components/glass/GlassButton";
@@ -19,6 +19,7 @@ import { AccountSettings } from "@/components/account/AccountSettings";
 import { AccountHelp } from "@/components/account/AccountHelp";
 import { useSupportUnread } from "@/components/account/LiveSupport";
 import { useToast } from "@/components/glass/Toast";
+import { useInstall } from "@/lib/install";
 import { useAccount, type AccountInfo, type BrandInfo, type Seat } from "@/lib/live/account";
 import { makePerms, PermsContext, type Perms } from "@/lib/live/seat";
 import type { Area, Feature } from "@/lib/plans";
@@ -169,6 +170,7 @@ function AccountShell({ account, business, seat }: { account: AccountInfo; busin
   const runs = useRuns(approvalsOpen ? (business?.id ?? null) : null, 200);
   const waiting = (runs ?? []).filter((r) => r.status === "waiting").length;
   const toast = useToast();
+  const { installed } = useInstall();
   const supportUnread = useSupportUnread(business?.id ?? null, (subject) =>
     toast.show({ title: "Krasis replied", detail: `${subject} · open Support to read it`, tone: "info", durationMs: 8000 }),
   );
@@ -279,6 +281,12 @@ function AccountShell({ account, business, seat }: { account: AccountInfo; busin
               })}
             </ul>
             <div className="mt-auto">
+              {!installed && (
+                <Link href="/download" className="mb-1 flex h-8 w-full items-center gap-2.5 rounded-[9px] px-2.5 text-13 text-ink-2 hover:bg-white/[0.04] hover:text-ink">
+                  <Download className="size-4" strokeWidth={1.7} />
+                  Install the app
+                </Link>
+              )}
               <button type="button" onClick={() => void signOut()} className="flex h-8 w-full items-center gap-2.5 rounded-[9px] px-2.5 text-13 text-ink-2 hover:bg-white/[0.04] hover:text-ink">
                 <LogOut className="size-4" strokeWidth={1.7} />
                 Sign out
@@ -368,6 +376,7 @@ function Locked({ why, label }: { why: "plan" | "access"; label: string }) {
 
 /** Phone "More" tab: the sections that don't fit in the tab bar. */
 function AccountMore({ brand, username, onSignOut, perms, supportUnread }: { brand: string; username: string; onSignOut: () => void; perms: Perms; supportUnread: number }) {
+  const { installed } = useInstall();
   return (
     <div className="mx-auto w-full max-w-[640px] px-4 pt-5 pb-44">
       <div className="mb-5 flex items-center gap-3">
@@ -400,6 +409,18 @@ function AccountMore({ brand, username, onSignOut, perms, supportUnread }: { bra
               </li>
             );
           })}
+        {!installed && (
+          <li>
+            <Link href="/download" className="flex items-center gap-3 px-4 py-3.5 hover:bg-white/[0.04]">
+              <Download className="size-[18px] text-ink-2" strokeWidth={1.7} />
+              <span className="flex-1">
+                <span className="block text-14 text-ink">Install the app</span>
+                <span className="block text-12 text-ink-3">Your own Krasis One icon on this phone</span>
+              </span>
+              <ChevronRight className="size-4 text-ink-3" />
+            </Link>
+          </li>
+        )}
         <li>
           <button type="button" onClick={onSignOut} className="flex w-full items-center gap-3 px-4 py-3.5 text-left hover:bg-white/[0.04]">
             <LogOut className="size-[18px] text-ink-2" strokeWidth={1.7} />

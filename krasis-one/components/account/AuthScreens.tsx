@@ -54,6 +54,10 @@ export function AuthFrame({ children, badge, footer }: { children: ReactNode; ba
                 <a href="/legal/privacy" target="_blank" rel="noopener" className="hover:text-ink-2 hover:underline">
                   Privacy policy
                 </a>
+                {" · "}
+                <a href="/download" className="hover:text-ink-2 hover:underline">
+                  Get the app
+                </a>
               </span>
             </>
           )}
