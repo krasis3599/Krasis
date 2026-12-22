@@ -114,12 +114,18 @@ Totals use India days (midnight IST).
 ### 1. Supabase (project `iupbqcvzhtcykbidhcba`)
 1. **SQL Editor** → run each file from `supabase/migrations/` in order, one at a time:
    `0001_messaging.sql` (skip if the `messages` table already exists), then
-   `0002_accounts.sql`, `0003_automations.sql`, `0004_team.sql`, `0005_mailboxes.sql`, `0006_safeguards.sql`.
+   `0002_accounts.sql`, `0003_automations.sql`, `0004_team.sql`, `0005_mailboxes.sql`, `0006_safeguards.sql`,
+   `0007_orders.sql`, `0008_private_helpers.sql`. (On the live project all eight are already applied.)
+   From 0008 on, the permission helpers live in the `private` schema: new policies call
+   `private.is_member`, `private.is_owner` and `private.can_see`, never `public.…`.
 2. **Authentication → Sign In / Providers**: turn **off** "Allow new users to sign up".
    Leave Email on. Turn off any Google/Apple/other providers.
 3. Same page → Email: **Minimum password length 12**.
 4. **Authentication → Multi-Factor**: make sure **TOTP (authenticator app)** is enabled.
-5. Nothing else: no sign-in links are used, so URL settings don't matter.
+5. **Authentication → Attack Protection** (or Sign In / Providers → Email): turn on
+   **Prevent use of leaked passwords**. Supabase offers it on the Pro plan and above only;
+   the Krasis org is on Free, so it stays off until the plan is upgraded (Supabase's advisor will keep flagging it).
+6. Nothing else: no sign-in links are used, so URL settings don't matter.
 
 ### 2. Vercel env vars (project `krasis-one-agent` → Settings → Environment Variables)
 Already set: `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, and three
