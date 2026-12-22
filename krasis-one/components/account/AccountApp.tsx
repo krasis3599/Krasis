@@ -290,10 +290,6 @@ function AccountShell({ account, business, seat }: { account: AccountInfo; busin
                 <Eye className="size-3" /> View only
               </span>
             )}
-            <span className="ml-auto flex items-center gap-1.5 text-12 text-ink-2">
-              <span className="k1-live-dot" aria-hidden="true" />
-              Live
-            </span>
           </header>
           {!immersive && (
             <header className="flex shrink-0 items-center gap-2 border-b border-white/[0.06] px-4 pt-[max(10px,env(safe-area-inset-top))] pb-2.5 lg:hidden">

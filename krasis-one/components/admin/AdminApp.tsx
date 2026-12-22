@@ -508,7 +508,7 @@ function AccountRow({
       <span className="min-w-[200px] flex-1">
         <span className="flex items-center gap-2">
           <span className="text-13 font-medium text-ink">@{a.username}</span>
-          {a.is_admin && <span className="rounded-full bg-accent/15 px-1.5 text-[10px] font-semibold text-accent-text uppercase">{main ? "Main admin" : "Admin"}</span>}
+          {a.is_admin && !main && <span className="rounded-full bg-accent/15 px-1.5 text-[10px] font-semibold text-accent-text uppercase">Admin</span>}
           {!a.is_admin && a.role && <span className={cn("rounded-full px-1.5 text-[10px] font-semibold uppercase", a.role === "owner" ? "bg-white/[0.08] text-ink" : "bg-white/[0.05] text-ink-2")}>{a.role}</span>}
           {a.paused && <span className="rounded-full bg-warning/15 px-1.5 text-[10px] font-semibold text-warning uppercase">Paused</span>}
           {twoStep && <ShieldCheck className="size-3.5 text-success" aria-label="Two-step on" />}
