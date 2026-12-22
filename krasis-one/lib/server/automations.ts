@@ -7,7 +7,7 @@ import { deliverEmail, deliverWhatsApp } from "./deliver";
 import { env, ready } from "./env";
 import { HttpError, json, parseJson, readBody } from "./http";
 import { normalizeEmail, normalizePhone, safeLine } from "./phone";
-import { conversationFor, getContact, setOptIn, upsertContact, type Contact } from "./store";
+import { conversationFor, getContact, isStop, setOptIn, upsertContact, type Contact } from "./store";
 import { safeEqual } from "./whatsapp";
 
 /**
@@ -63,7 +63,7 @@ async function blocker(a: Automation, c: Contact): Promise<{ reason: string; win
     const biz = check(await db().from("businesses").select("email_sender").eq("id", a.business_id).single(), "business") as { email_sender: string | null };
     if (biz.email_sender) {
       if (!plan.includes("mailboxes")) return { reason: "Linked mailboxes aren't in this brand's plan." };
-      const mb = check(await db().from("mailboxes").select("status, address").eq("id", biz.email_sender).maybeSingle(), "mailbox") as { status: string; address: string } | null;
+      const mb = check(await db().from("mailboxes").select("status, address").eq("id", biz.email_sender).eq("business_id", a.business_id).maybeSingle(), "mailbox") as { status: string; address: string } | null;
       if (!mb) return { reason: "The chosen mailbox isn't linked any more." };
       if (mb.status !== "active") return { reason: `${mb.address} needs to be linked again.` };
       if (!a.body.trim()) return { reason: "The automation has no message." };
@@ -83,10 +83,19 @@ async function blocker(a: Automation, c: Contact): Promise<{ reason: string; win
     whatsapp_phone_number_id: string | null;
   } | null;
   if (!ch?.active || !ch.whatsapp_phone_number_id) return { reason: "This brand's WhatsApp number isn't connected." };
-  const conv = check(await db().from("conversations").select("last_inbound_at").eq("business_id", a.business_id).eq("contact_id", c.id).eq("channel", "whatsapp").maybeSingle(), "conversation") as {
+  const conv = check(await db().from("conversations").select("id, last_inbound_at").eq("business_id", a.business_id).eq("contact_id", c.id).eq("channel", "whatsapp").maybeSingle(), "conversation") as {
+    id: string;
     last_inbound_at: string | null;
   } | null;
   const open = Boolean(conv?.last_inbound_at && Date.now() - new Date(conv.last_inbound_at).getTime() < WINDOW_MS - 5 * 60_000);
+  if (open && conv && !c.whatsapp_opt_in) {
+    // Their last message opened the 24-hour window, but if that message was "stop", say nothing.
+    const last = check(
+      await db().from("messages").select("body").eq("conversation_id", conv.id).eq("direction", "in").order("created_at", { ascending: false }).limit(1).maybeSingle(),
+      "message",
+    ) as { body: string } | null;
+    if (last && isStop(last.body)) return { reason: "The customer said stop." };
+  }
   if (open) return a.body.trim() || a.template_name ? null : { reason: "The automation has no message." };
   // Outside the window: WhatsApp needs both the customer's permission and an approved template.
   if (!c.whatsapp_opt_in) return { reason: "This customer hasn't agreed to WhatsApp messages." };
@@ -142,12 +151,16 @@ export async function runFor(a: Automation, c: Contact): Promise<"sent" | "waiti
     if (!count) await db().from("automation_runs").insert({ automation_id: a.id, business_id: a.business_id, contact_id: c.id, status: "skipped", reason: no.reason });
     return "skipped";
   }
-  if (a.ask_first) {
-    const ins = await db().from("automation_runs").insert({ automation_id: a.id, business_id: a.business_id, contact_id: c.id, status: "waiting" });
-    if (ins.error && ins.error.code !== "23505") throw new HttpError(500, "server_error", "Couldn't queue the approval.");
-    return "waiting";
+  // The cool-down check and the record happen together in the database, so two webhooks
+  // arriving at once can't both send (see claim_automation_run in migration 0006).
+  const claim = await db().rpc("claim_automation_run", { p_automation: a.id, p_business: a.business_id, p_contact: c.id, p_status: a.ask_first ? "waiting" : "sent", p_cooldown_days: a.cooldown_days });
+  if (claim.error) {
+    if (claim.error.code === "23505") return "cooldown";
+    throw new HttpError(500, "server_error", "Couldn't record the automation.");
   }
-  const run = check(await db().from("automation_runs").insert({ automation_id: a.id, business_id: a.business_id, contact_id: c.id, status: "sent" }).select("id").single(), "run") as { id: string };
+  if (!claim.data) return "cooldown";
+  if (a.ask_first) return "waiting";
+  const run = { id: claim.data as string };
   try {
     const r = await sendNow(a, c, null, `auto:${run.id}`);
     await db().from("automation_runs").update({ message_id: r.messageId, decided_at: new Date().toISOString() }).eq("id", run.id);
@@ -180,13 +193,14 @@ export async function cronAutomations(req: Request) {
   const got = (req.headers.get("authorization") ?? "").replace(/^Bearer /, "");
   if (!secret || !got || !safeEqual(got, secret)) return new Response("Forbidden", { status: 403, headers: { "cache-control": "no-store" } });
   // New mail in linked mailboxes first, so inbound automations see it.
-  const mail = await syncAllMailboxes().catch(() => 0);
-  const list = check(await db().from("automations").select(AUTOMATION).eq("trigger", "quiet_days").eq("active", true).limit(500), "automations") as Automation[];
-  const tally = { mail, automations: list.length, sent: 0, waiting: 0, skipped: 0, failed: 0 };
   const started = Date.now();
+  // The whole run has about 240 seconds: up to half for new mail, the rest for quiet customers.
+  const mail = await syncAllMailboxes(120_000).catch(() => 0);
+  const list = check(await db().from("automations").select(AUTOMATION).eq("trigger", "quiet_days").eq("active", true).order("updated_at", { ascending: true }).limit(500), "automations") as Automation[];
+  const tally = { mail, automations: list.length, sent: 0, waiting: 0, skipped: 0, failed: 0 };
   for (const a of list) {
     if (Date.now() - started > 240_000) break; // leave time to answer; the next run picks up the rest
-    const { data, error } = await db().rpc("quiet_contacts", { p_business: a.business_id, p_days: a.quiet_days ?? 30, p_limit: 100 });
+    const { data, error } = await db().rpc("quiet_contacts_for", { p_automation: a.id, p_days: a.quiet_days ?? 30, p_cooldown_days: a.cooldown_days, p_limit: 100 });
     if (error) continue;
     for (const id of (data ?? []) as string[]) {
       const c = await getContact(a.business_id, id).catch(() => null);
@@ -286,8 +300,12 @@ export async function decide(req: Request) {
     await audit(b.businessId, user.id, "automation_declined", { run: run.id });
     return json(req, { ok: true, status: "declined" });
   }
-  const a = check(await db().from("automations").select(AUTOMATION).eq("id", run.automation_id).single(), "automation") as Automation;
+  const a = check(await db().from("automations").select(AUTOMATION).eq("id", run.automation_id).eq("business_id", b.businessId).single(), "automation") as Automation;
   const c = await getContact(b.businessId, run.contact_id);
+  if (!a.active) {
+    await db().from("automation_runs").update({ status: "skipped", reason: "The automation was switched off." }).eq("id", run.id);
+    throw new HttpError(409, "not_allowed_now", "Not sent: this automation was switched off.");
+  }
   // The rules may have changed since it was queued (the 24-hour window, a "stop").
   const no = await blocker(a, c);
   if (no) {
@@ -352,8 +370,10 @@ export async function contactPrefs(req: Request) {
   const user = await requireUser(req);
   await rateLimit(`contact:${user.id}`, 120, 3600);
   const b = prefsBody.parse(parseJson(await readBody(req, 2048)));
-  await requireArea(user.id, b.businessId, "customers", "edit");
+  const m = await requireArea(user.id, b.businessId, "customers", "edit");
   const c = await getContact(b.businessId, b.contactId);
+  // A customer who said stop to email gets email again only if the owner says so.
+  if (b.emailOptOut === false && c.email_opt_out && m.role !== "owner") throw new HttpError(403, "owner_only", "This customer asked for no more emails. Only the owner can switch email back on.");
   const patch: Record<string, unknown> = {};
   if (b.whatsappOptIn !== undefined) Object.assign(patch, b.whatsappOptIn ? { whatsapp_opt_in: true, opt_in_at: new Date().toISOString() } : { whatsapp_opt_in: false, opt_in_at: null });
   if (b.emailOptOut !== undefined) patch.email_opt_out = b.emailOptOut;

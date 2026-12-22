@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Check, Copy, KeyRound, LogOut, Mail, MessageCircle, MonitorSmartphone, ShieldCheck, ShieldOff } from "lucide-react";
 import { Card, CardHead, Page, Reveal, ScreenHeader } from "@/components/app/ui";
-import { Appearance } from "@/components/app/sections/SettingsScreen";
+import { Appearance } from "@/components/app/Appearance";
 import { CodeBoxes, SetPasswordStep } from "@/components/account/AuthScreens";
 import { GlassButton } from "@/components/glass/GlassButton";
 import { Sheet } from "@/components/glass/Sheet";
@@ -162,9 +162,14 @@ export function AccountSettings({ account, business }: { account: AccountInfo; b
     if (!confirm("Turn off two-step sign-in? Your account will only be protected by your password.")) return;
     const sb = await supabase();
     const list = await sb?.auth.mfa.listFactors();
-    for (const f of list?.data?.all ?? []) await sb?.auth.mfa.unenroll({ factorId: f.id });
+    let failed = !sb || Boolean(list?.error);
+    for (const f of list?.data?.all ?? []) {
+      const r = await sb!.auth.mfa.unenroll({ factorId: f.id });
+      if (r.error) failed = true;
+    }
     await sb?.auth.refreshSession();
-    toast.show({ title: "Two-step sign-in is off", tone: "info" });
+    if (failed) toast.show({ title: "Couldn't turn off two-step sign-in", detail: "Sign out and in again with your code, then try once more.", tone: "warning" });
+    else toast.show({ title: "Two-step sign-in is off", tone: "info" });
     await refresh();
   };
 

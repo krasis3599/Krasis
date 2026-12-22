@@ -12,12 +12,29 @@ export async function requireUser(req: Request): Promise<User> {
   const { data, error } = await db().auth.getUser(m[1]);
   if (error || !data.user) throw new HttpError(401, "signed_out", "Your session has ended. Sign in again.");
   await assertSecondStep(data.user.id, aalOf(m[1]!));
+  await assertSession(data.user.id, m[1]!);
   // Invite-only accounts: switched-off accounts, and ones still on their one-time password, get nothing.
   const acct = check(await db().from("accounts").select("status, must_change_password").eq("user_id", data.user.id).maybeSingle(), "account") as { status: string; must_change_password: boolean } | null;
   if (!acct || acct.status !== "active") throw new HttpError(403, "account_off", "This account isn't active. Ask Krasis.");
   if (acct.must_change_password) throw new HttpError(403, "set_password", "Set your own password first.");
   await assertAccepted(data.user.id);
   return data.user;
+}
+
+/** The session must still exist and, for an owner, be one of their newest 9 (the device limit),
+ *  even if it was made straight against Supabase Auth rather than through this server. */
+export async function assertSession(userId: string, token: string) {
+  let sid: string | null = null;
+  try {
+    sid = (JSON.parse(Buffer.from(token.split(".")[1] ?? "", "base64url").toString("utf8")) as { session_id?: string }).session_id ?? null;
+  } catch {}
+  if (!sid || !/^[0-9a-f-]{36}$/i.test(sid)) throw new HttpError(401, "signed_out", "Your session has ended. Sign in again.");
+  const { data, error } = await db().rpc("session_allowed", { p_user: userId, p_session: sid });
+  if (error) {
+    console.error("session check failed:", error.code ?? "");
+    throw new HttpError(503, "busy", "Please try again in a moment.");
+  }
+  if (data !== true) throw new HttpError(401, "device_limit", "This device was signed out. Sign in again (an owner can use up to 9 devices at once).");
 }
 
 /** The assurance level in an access token Supabase has already verified ("aal1" or "aal2"). */

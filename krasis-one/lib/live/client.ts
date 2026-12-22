@@ -51,7 +51,9 @@ export async function supabase(storageKey: "k1-auth" | "k1-admin-auth" = "k1-aut
   const c = await loadConfig();
   if (!c.live || !c.supabaseUrl || !c.supabaseAnonKey) return null;
   const made = createClient(c.supabaseUrl, c.supabaseAnonKey, {
-    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, flowType: "pkce", storageKey },
+    // The admin session lives only in this tab (sessionStorage), so a stolen or shared browser
+    // profile doesn't keep a Krasis admin signed in after the tab closes.
+    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, flowType: "pkce", storageKey, ...(storageKey === "k1-admin-auth" ? { storage: window.sessionStorage } : {}) },
   });
   clients.set(storageKey, made);
   return made;
@@ -84,7 +86,9 @@ export async function call<T>(path: string, body?: unknown, token?: string): Pro
       headers: { ...(token ? { authorization: `Bearer ${token}` } : {}), ...(body === undefined ? {} : { "content-type": "application/json" }) },
       body: body === undefined ? undefined : JSON.stringify(body),
       cache: "no-store",
-      credentials: "omit",
+      // Sign-in is by bearer token, never cookies. Same-origin cookies are allowed only so the
+      // server can set the short-lived cookie that ties a mailbox link to this browser.
+      credentials: API_BASE ? "omit" : "same-origin",
     });
   } catch {
     throw new ApiError(0, "offline", "Couldn't reach the server. Check your connection.");

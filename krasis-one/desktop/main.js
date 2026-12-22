@@ -3,15 +3,17 @@
 const { app, BrowserWindow, shell, session, Menu } = require("electron");
 const path = require("node:path");
 
-const APP = new URL(process.env.K1_URL || "https://krasis-one-agent.vercel.app");
+// K1_URL is for local testing only; installed copies always open the real app.
+const APP = new URL((!app.isPackaged && process.env.K1_URL) || "https://krasis-one-agent.vercel.app");
 // Pages the window itself may open: the app, and the Microsoft / Google sign-in pages used to
-// link a mailbox (they send the person straight back to the app).
-const SIGN_IN = [/(^|\.)microsoftonline\.com$/, /(^|\.)live\.com$/, /(^|\.)microsoft\.com$/, /^accounts\.google\.com$/, /(^|\.)google\.com$/];
+// link a mailbox (they send the person straight back to the app). Exact hosts only: wider
+// patterns like *.google.com would also let in pages anyone can publish (sites.google.com).
+const SIGN_IN = new Set(["login.microsoftonline.com", "login.microsoft.com", "login.live.com", "account.live.com", "accounts.google.com"]);
 const allowedInWindow = (raw) => {
   try {
     const u = new URL(raw);
     if (u.origin === APP.origin) return true;
-    return u.protocol === "https:" && SIGN_IN.some((r) => r.test(u.hostname));
+    return u.protocol === "https:" && SIGN_IN.has(u.hostname);
   } catch {
     return false;
   }
@@ -68,6 +70,7 @@ app.on("second-instance", () => {
 app.whenReady().then(() => {
   // No camera, microphone, location or notifications from the web page.
   session.defaultSession.setPermissionRequestHandler((_wc, permission, cb) => cb(permission === "clipboard-sanitized-write"));
+  session.defaultSession.setPermissionCheckHandler((_wc, permission) => permission === "clipboard-sanitized-write");
   app.on("web-contents-created", (_e, wc) => wc.on("will-attach-webview", (ev) => ev.preventDefault()));
   if (process.platform !== "darwin") Menu.setApplicationMenu(null);
   create();

@@ -2,7 +2,7 @@ import "server-only";
 import { createHash, createHmac } from "node:crypto";
 import { createClient, type Session, type User } from "@supabase/supabase-js";
 import { z } from "zod";
-import { aalOf, assertAccepted, assertSecondStep, audit, rateLimit } from "./auth";
+import { aalOf, assertAccepted, assertSecondStep, assertSession, audit, rateLimit } from "./auth";
 import { OWNER_DEVICE_LIMIT } from "@/lib/plans";
 import { deviceLabel } from "@/lib/ua";
 import { check, db } from "./db";
@@ -173,15 +173,21 @@ export async function signIn(req: Request) {
   const b = signInBody.parse(parseJson(await readBody(req, 2048)));
   const name = b.username;
 
-  // Locked out (counted per name typed, whether or not it exists)?
-  const att = check(await db().from("sign_in_attempts").select("locked_until").eq("username", name).maybeSingle(), "attempt") as { locked_until: string | null } | null;
-  if (att?.locked_until && new Date(att.locked_until).getTime() > Date.now()) {
-    const mins = Math.ceil((new Date(att.locked_until).getTime() - Date.now()) / 60000);
+  // Locked out? Wrong tries are counted per name typed (whether or not it exists) together with
+  // the address they come from, so a stranger can't lock the real owner out; a high backstop
+  // per name alone (migration 0006) still stops guessing spread over many addresses.
+  const pairKey = `${name.slice(0, 48)}#${createHash("sha256").update(ip).digest("hex").slice(0, 12)}`;
+  const atts = check(await db().from("sign_in_attempts").select("locked_until").in("username", [pairKey, name]), "attempt") as { locked_until: string | null }[];
+  const until = Math.max(0, ...atts.map((a) => (a.locked_until ? new Date(a.locked_until).getTime() : 0)));
+  if (until > Date.now()) {
+    const mins = Math.ceil((until - Date.now()) / 60000);
     throw await evenly(started, new HttpError(429, "locked", `Too many wrong tries. Try again in ${mins} minute${mins === 1 ? "" : "s"}, or ask Krasis to unlock it.`));
   }
 
   const fail = async () => {
-    const { data: lock } = await db().rpc("note_sign_in_failure", { p_username: name });
+    const { data: pairLock } = await db().rpc("note_sign_in_failure", { p_username: pairKey });
+    const { data: nameLock } = await db().rpc("note_sign_in_failure_backstop", { p_username: name });
+    const lock = [pairLock, nameLock].filter(Boolean).sort().at(-1);
     if (lock) {
       const mins = Math.ceil((new Date(lock as string).getTime() - Date.now()) / 60000);
       return evenly(started, new HttpError(429, "locked", `Too many wrong tries. Try again in ${mins} minute${mins === 1 ? "" : "s"}, or ask Krasis to unlock it.`));
@@ -205,7 +211,7 @@ export async function signIn(req: Request) {
   const endNew = async () => {
     if (newSession) await db().rpc("end_session", { p_user: acct.user_id, p_session: newSession });
   };
-  await db().from("sign_in_attempts").delete().eq("username", name);
+  await db().from("sign_in_attempts").delete().eq("username", pairKey);
   const r = await roleOf(acct);
   if (r.status === "suspended") {
     await endNew();
@@ -280,6 +286,7 @@ export async function changePassword(req: Request) {
 export async function whoAmI(req: Request) {
   const { user, aal, token } = await tokenUser(req);
   await assertSecondStep(user.id, aal);
+  await assertSession(user.id, token);
   const acct = await getAccount(user.id);
   if (!acct || acct.status !== "active") throw new HttpError(403, "account_off", "This account isn't active. Ask Krasis.");
   const biz = acct.business_id
@@ -371,6 +378,7 @@ export async function removeMyDevice(req: Request) {
 export async function requireAccount(req: Request): Promise<{ user: User; account: Account; aal: string }> {
   const t = await tokenUser(req);
   await assertSecondStep(t.user.id, t.aal);
+  await assertSession(t.user.id, t.token);
   const account = await getAccount(t.user.id);
   if (!account || account.status !== "active") throw new HttpError(403, "account_off", "This account isn't active. Ask Krasis.");
   if (account.must_change_password) throw new HttpError(403, "set_password", "Set your own password first.");

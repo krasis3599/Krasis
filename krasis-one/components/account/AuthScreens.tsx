@@ -46,6 +46,15 @@ export function AuthFrame({ children, badge, footer }: { children: ReactNode; ba
             <>
               <LockKeyhole className="mr-1 inline size-3 align-[-1px]" />
               Your password is sent only over an encrypted connection. Krasis will never ask you for it.
+              <span className="mt-2 block">
+                <a href="/legal/terms" target="_blank" rel="noopener" className="hover:text-ink-2 hover:underline">
+                  Terms
+                </a>
+                {" · "}
+                <a href="/legal/privacy" target="_blank" rel="noopener" className="hover:text-ink-2 hover:underline">
+                  Privacy policy
+                </a>
+              </span>
             </>
           )}
         </motion.div>

@@ -83,10 +83,11 @@ export function DevicesCard() {
   const load = useCallback(async () => {
     try {
       setData(await api<{ devices: Device[]; limit: number | null }>("/api/auth/devices"));
-    } catch {
+    } catch (e) {
       setData({ devices: [], limit: null });
+      toast.show({ title: "Couldn't load your devices", detail: e instanceof Error ? e.message : "Try again in a moment.", tone: "warning" });
     }
-  }, []);
+  }, [toast]);
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     void load();
@@ -272,10 +273,11 @@ export function TeamCard({ businessId }: { businessId: string }) {
   const load = useCallback(async () => {
     try {
       setData(await api(`/api/team?businessId=${businessId}`));
-    } catch {
+    } catch (e) {
       setData({ staff: [], invites: [], max: 50 });
+      toast.show({ title: "Couldn't load your team", detail: e instanceof Error ? e.message : "Try again in a moment.", tone: "warning" });
     }
-  }, [businessId]);
+  }, [businessId, toast]);
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     if (on) void load();
@@ -309,7 +311,9 @@ export function TeamCard({ businessId }: { businessId: string }) {
     try {
       await api("/api/team/invite/revoke", { businessId, id: i.id });
       await load();
-    } catch {}
+    } catch (e) {
+      toast.show({ title: "Couldn't cancel that invite", detail: e instanceof Error ? e.message : undefined, tone: "warning" });
+    }
     setBusy(null);
   };
 

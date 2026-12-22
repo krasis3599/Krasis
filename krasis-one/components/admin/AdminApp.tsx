@@ -82,6 +82,7 @@ type Overview = {
   twoStep: string[];
   locks: { username: string; failures: number; locked_until: string }[];
   log: { action: string; business_id: string | null; user_id: string | null; created_at: string; detail: Record<string, unknown> }[];
+  mainAdminId: string | null;
   checks: { signupsOff: boolean | null; pepper: boolean; cron: boolean; email: boolean; emailTestMode: boolean; emailInbound: boolean; whatsapp: boolean };
 };
 
@@ -312,6 +313,7 @@ function Console({ username }: { username: string }) {
   const [data, setData] = useState<Overview | null>(null);
   const [tab, setTab] = useState<"accounts" | "brands" | "activity">("accounts");
   const [creating, setCreating] = useState(false);
+  const [addingAdmin, setAddingAdmin] = useState(false);
   const [q, setQ] = useState("");
 
   const load = useCallback(async () => {
@@ -334,6 +336,8 @@ function Console({ username }: { username: string }) {
     return !s || a.username.includes(s) || (a.display_name ?? "").toLowerCase().includes(s) || (brands.get(a.business_id ?? "")?.name ?? "").toLowerCase().includes(s);
   });
   const c = data?.checks;
+  const me = data?.accounts.find((a) => a.username === username);
+  const isMain = Boolean(me && data?.mainAdminId === me.user_id);
 
   return (
     <div className="k1-scroll fixed inset-0 overflow-y-auto">
@@ -369,9 +373,16 @@ function Console({ username }: { username: string }) {
             <p className="mt-2 text-13 text-ink-2">Register clients, choose their features, hand them a one-time password, and look after their access.</p>
             <p className="mt-1 text-12 text-ink-3">Passwords are never stored in a readable form, so nobody (you included) can see them. You can always set a new one-time password.</p>
           </div>
-          <GlassButton variant="primary" size="md" leading={<UserPlus />} onClick={() => setCreating(true)}>
-            New account
-          </GlassButton>
+          <span className="flex flex-wrap gap-2">
+            {isMain && (
+              <GlassButton variant="secondary" size="md" leading={<ShieldCheck />} onClick={() => setAddingAdmin(true)}>
+                Add admin
+              </GlassButton>
+            )}
+            <GlassButton variant="primary" size="md" leading={<UserPlus />} onClick={() => setCreating(true)}>
+              New account
+            </GlassButton>
+          </span>
         </div>
 
         <div className="mt-5 flex flex-wrap items-center gap-3">
@@ -413,6 +424,8 @@ function Console({ username }: { username: string }) {
                         twoStep={data.twoStep.includes(a.user_id)}
                         locked={locked.has(a.username)}
                         self={a.username === username}
+                        manageable={isMain && a.user_id !== data.mainAdminId}
+                        main={a.user_id === data.mainAdminId}
                         devices={data.devices[a.user_id] ?? []}
                         history={data.log.filter((l) => l.user_id === a.user_id && (l.action === "signed_in" || l.action === "device_limit_reached"))}
                         onChanged={load}
@@ -441,6 +454,7 @@ function Console({ username }: { username: string }) {
         </AnimatePresence>
       </motion.div>
       <NewAccount open={creating} onOpenChange={setCreating} brands={data?.businesses ?? []} onDone={load} />
+      <NewAdmin open={addingAdmin} onOpenChange={setAddingAdmin} onDone={load} />
     </div>
   );
 }
@@ -454,6 +468,8 @@ function AccountRow({
   twoStep,
   locked,
   self,
+  manageable,
+  main,
   devices,
   history,
   onChanged,
@@ -464,6 +480,8 @@ function AccountRow({
   twoStep: boolean;
   locked: boolean;
   self: boolean;
+  manageable: boolean;
+  main: boolean;
   devices: Device[];
   history: Overview["log"];
   onChanged: () => Promise<void>;
@@ -484,13 +502,13 @@ function AccountRow({
     }
   };
   const item = "flex w-full items-center gap-2.5 rounded-[8px] px-2.5 py-1.5 text-left text-13 text-ink hover:bg-white/[0.07] disabled:opacity-40";
-  const locked2 = a.is_admin && !self;
+  const locked2 = a.is_admin && !self && !manageable;
   return (
     <li className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
       <span className="min-w-[200px] flex-1">
         <span className="flex items-center gap-2">
           <span className="text-13 font-medium text-ink">@{a.username}</span>
-          {a.is_admin && <span className="rounded-full bg-accent/15 px-1.5 text-[10px] font-semibold text-accent-text uppercase">Admin</span>}
+          {a.is_admin && <span className="rounded-full bg-accent/15 px-1.5 text-[10px] font-semibold text-accent-text uppercase">{main ? "Main admin" : "Admin"}</span>}
           {!a.is_admin && a.role && <span className={cn("rounded-full px-1.5 text-[10px] font-semibold uppercase", a.role === "owner" ? "bg-white/[0.08] text-ink" : "bg-white/[0.05] text-ink-2")}>{a.role}</span>}
           {a.paused && <span className="rounded-full bg-warning/15 px-1.5 text-[10px] font-semibold text-warning uppercase">Paused</span>}
           {twoStep && <ShieldCheck className="size-3.5 text-success" aria-label="Two-step on" />}
@@ -726,6 +744,48 @@ function NewAccount({ open, onOpenChange, brands, onDone }: { open: boolean; onO
         )}
         <TextArea label="Private note (only admins see it)" rows={2} maxLength={500} value={f.note} onChange={(e) => up({ note: e.target.value })} />
         <Switch checked={f.activate} onCheckedChange={(v) => up({ activate: v })} label="Activate now" description="Off: the account exists but can't sign in until you activate it." />
+      </div>
+    </Sheet>
+  );
+}
+
+function NewAdmin({ open, onOpenChange, onDone }: { open: boolean; onOpenChange: (o: boolean) => void; onDone: () => Promise<void> }) {
+  const toast = useToast();
+  const blank = { username: "", displayName: "", password: "" };
+  const [f, setF] = useState(blank);
+  const [busy, setBusy] = useState(false);
+  const ok = /^[a-z0-9][a-z0-9._-]{2,31}$/.test(f.username) && passwordHints(f.password, [f.username]).every((h) => h.ok);
+  const save = async () => {
+    setBusy(true);
+    try {
+      await adminApi("/api/admin/admins", { username: f.username, password: f.password, displayName: f.displayName.trim() || undefined });
+      toast.show({ title: `@${f.username} is now an admin`, detail: "Give them the username and one-time password in person.", tone: "success" });
+      setF(blank);
+      onOpenChange(false);
+      await onDone();
+    } catch (e) {
+      toast.show({ title: "Couldn't add the admin", detail: e instanceof Error ? e.message : undefined, tone: "warning" });
+    }
+    setBusy(false);
+  };
+  return (
+    <Sheet
+      open={open}
+      onOpenChange={(o) => (onOpenChange(o), !o && setF(blank))}
+      title="Add an admin"
+      description="They get the full admin panel. At their first sign-in at /admin they choose their own password and link their own authenticator app. Only you, the main admin, can switch them off or reset them."
+      footer={
+        <GlassButton variant="primary" size="lg" wide className="w-full" loading={busy} disabled={!ok} onClick={() => void save()}>
+          Add admin
+        </GlassButton>
+      }
+    >
+      <div className="space-y-3.5">
+        <div className="grid gap-3 sm:grid-cols-2">
+          <TextField label="Username" value={f.username} maxLength={32} autoComplete="off" onChange={(e) => setF({ ...f, username: e.target.value.toLowerCase().replace(/[^a-z0-9._-]/g, "") })} hint="3–32: letters, numbers, . _ -" />
+          <TextField label="Person's name" value={f.displayName} maxLength={120} onChange={(e) => setF({ ...f, displayName: e.target.value })} />
+        </div>
+        <OneTimeField value={f.password} onChange={(v) => setF({ ...f, password: v })} avoid={[f.username]} />
       </div>
     </Sheet>
   );

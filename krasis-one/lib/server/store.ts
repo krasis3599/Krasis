@@ -41,6 +41,20 @@ export async function getContact(businessId: string, id: string): Promise<Contac
 export async function setStopped(contactId: string, channel: Channel) {
   const patch = channel === "email" ? { email_opt_out: true } : { whatsapp_opt_in: false, opt_in_at: null };
   check(await db().from("contacts").update(patch).eq("id", contactId), "contact");
+  // Anything an automation queued for them on that channel is dropped, so an approval made
+  // after the "stop" can't still send it.
+  const { data: autos } = await db().from("automations").select("id").eq("channel", channel);
+  const ids = ((autos ?? []) as { id: string }[]).map((a) => a.id);
+  if (ids.length)
+    await db().from("automation_runs").update({ status: "skipped", reason: "The customer said stop." }).eq("contact_id", contactId).eq("status", "waiting").in("automation_id", ids);
+}
+
+/** The contact behind an email we sent (for bounces and spam complaints). */
+export async function contactOfMessage(channel: Channel, providerId: string): Promise<string | null> {
+  const m = check(await db().from("messages").select("conversation_id").eq("channel", channel).eq("provider_id", providerId).maybeSingle(), "message") as { conversation_id: string } | null;
+  if (!m) return null;
+  const c = check(await db().from("conversations").select("contact_id").eq("id", m.conversation_id).maybeSingle(), "conversation") as { contact_id: string } | null;
+  return c?.contact_id ?? null;
 }
 
 /** True if a message is just the customer asking to stop (STOP, unsubscribe, …). */

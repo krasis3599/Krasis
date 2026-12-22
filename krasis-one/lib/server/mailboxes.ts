@@ -9,12 +9,14 @@ import { simpleParser, type AddressObject } from "mailparser";
 import { z } from "zod";
 import { audit, brandFeatures, membership, rateLimit, requireFeature, requireOwner, requireUser } from "./auth";
 import { check, db } from "./db";
-import { stripQuoted, textToHtml } from "./email";
+import { isAutomatic, stripQuoted, textToHtml } from "./email";
+export { isAutomatic };
 import { env, ready } from "./env";
 import { HttpError, json, parseJson, readBody } from "./http";
 import { normalizeEmail, safeLine } from "./phone";
 import { onInbound } from "./automations";
 import { addMessage, conversationFor, isStop, setStopped, upsertContact } from "./store";
+import { safeEqual } from "./whatsapp";
 import { atLeast, levelFor, type Access } from "@/lib/plans";
 
 /**
@@ -227,7 +229,9 @@ export async function mailboxList(req: Request) {
 /* ── POST /api/mailboxes/connect: start Gmail / Outlook sign-in ──────────────────── */
 
 const connectBody = z.object({ businessId: uuid, provider: z.enum(["gmail", "outlook"]) });
-type State = { b: string; u: string; p: "gmail" | "outlook"; v: string; r: string; x: number };
+type State = { b: string; u: string; p: "gmail" | "outlook"; v: string; r: string; x: number; n: string };
+/** Cookie that ties a mailbox sign-in to the browser that started it (see mailboxCallback). */
+const LINK_COOKIE = "k1_mbx";
 
 export async function mailboxConnect(req: Request) {
   const b = connectBody.parse(parseJson(await readBody(req, 1024)));
@@ -238,12 +242,19 @@ export async function mailboxConnect(req: Request) {
   const verifier = randomBytes(32).toString("base64url");
   const challenge = createHash("sha256").update(verifier).digest("base64url");
   const redirect = `${new URL(req.url).origin}/api/mailboxes/callback`;
-  const state = seal({ b: b.businessId, u: user.id, p: b.provider, v: verifier, r: redirect, x: Date.now() + 10 * 60_000 } satisfies State, "oauth-state");
+  const nonce = randomBytes(18).toString("base64url");
+  const state = seal({ b: b.businessId, u: user.id, p: b.provider, v: verifier, r: redirect, x: Date.now() + 10 * 60_000, n: nonce } satisfies State, "oauth-state");
   const q =
     b.provider === "gmail"
       ? new URLSearchParams({ client_id: env().GOOGLE_CLIENT_ID!, redirect_uri: redirect, response_type: "code", scope: GOOGLE_SCOPES, access_type: "offline", prompt: "consent", state, code_challenge: challenge, code_challenge_method: "S256" })
       : new URLSearchParams({ client_id: env().MS_CLIENT_ID!, redirect_uri: redirect, response_type: "code", response_mode: "query", scope: MS_SCOPES, prompt: "select_account", state, code_challenge: challenge, code_challenge_method: "S256" });
-  return json(req, { url: `${b.provider === "gmail" ? urls.googleAuth() : urls.msAuth()}?${q}` });
+  const res = json(req, { url: `${b.provider === "gmail" ? urls.googleAuth() : urls.msAuth()}?${q}` });
+  // Only this browser can finish the link: a sign-in link sent to someone else (who might
+  // then approve their own mailbox into this brand) fails at the callback.
+  const secure = new URL(req.url).protocol === "https:" ? "; Secure" : "";
+  const headers = new Headers(res.headers);
+  headers.append("set-cookie", `${LINK_COOKIE}=${nonce}; Path=/api/mailboxes/callback; Max-Age=600; HttpOnly; SameSite=Lax${secure}`);
+  return new Response(res.body, { status: res.status, headers });
 }
 
 /* ── GET /api/mailboxes/callback: the provider sends the browser back here ───────── */
@@ -261,6 +272,8 @@ export async function mailboxCallback(req: Request) {
   }
   const code = u.searchParams.get("code");
   if (!code || st.x < Date.now()) return back("expired");
+  const cookie = /(?:^|;\s*)k1_mbx=([A-Za-z0-9_-]+)/.exec(req.headers.get("cookie") ?? "")?.[1] ?? "";
+  if (!st.n || !cookie || !safeEqual(cookie, st.n)) return back("failed");
   try {
     // Still the owner, still on the plan, still an active account.
     const m = await membership(st.u, st.b);
@@ -495,7 +508,8 @@ export async function sendViaMailbox(
 
 /* ── Receiving ───────────────────────────────────────────────────────────────────── */
 
-type Incoming = { id: string; from: string; name: string | null; subject: string | null; text: string; at: Date };
+type Incoming = { id: string; from: string; name: string | null; subject: string | null; text: string; at: Date; auto?: boolean };
+
 
 const firstAddress = (a: AddressObject | AddressObject[] | undefined) => {
   const v = (Array.isArray(a) ? a[0] : a)?.value[0];
@@ -507,16 +521,31 @@ async function parseRaw(id: string, raw: Buffer | string): Promise<Incoming | nu
   const f = firstAddress(p.from);
   if (!f.email) return null;
   const text = stripQuoted(p.text ?? "").slice(0, 19_000) || "(no text)";
-  return { id, from: f.email, name: f.name, subject: p.subject ?? null, text, at: p.date ?? new Date() };
+  const header = (name: string) => {
+    const v = p.headers.get(name);
+    return v === undefined || v === null ? undefined : typeof v === "string" ? v : JSON.stringify(v);
+  };
+  return { id, from: f.email, name: f.name, subject: p.subject ?? null, text, at: p.date ?? new Date(), auto: isAutomatic(f.email, header) };
 }
 
 async function fetchGmail(mb: Mailbox): Promise<{ items: Incoming[]; cursor: string }> {
   const since = mb.sync_cursor ? Number(mb.sync_cursor) : Date.now() - FIRST_SYNC_MS;
-  const list = await withToken<{ messages?: { id: string }[] }>(mb, `${urls.gmail()}/messages?${new URLSearchParams({ q: `in:inbox after:${Math.floor(since / 1000)}`, maxResults: String(PER_SYNC) })}`);
-  if (list.status === 401 || list.status === 403) throw new HttpError(502, "mailbox_auth", "Gmail turned down the login. Link it again.");
+  // Gmail lists newest first. Collect every new id (up to a cap), then read the oldest first
+  // and stop after PER_SYNC, so the cursor only moves past mail that was really read and a
+  // busy inbox never skips the older half of its new mail.
+  const ids: string[] = [];
+  let page: string | undefined;
+  for (let n = 0; n < 10; n++) {
+    const q = new URLSearchParams({ q: `in:inbox after:${Math.floor(since / 1000)}`, maxResults: "100", ...(page ? { pageToken: page } : {}) });
+    const list = await withToken<{ messages?: { id: string }[]; nextPageToken?: string }>(mb, `${urls.gmail()}/messages?${q}`);
+    if (list.status === 401 || list.status === 403) throw new HttpError(502, "mailbox_auth", "Gmail turned down the login. Link it again.");
+    ids.push(...(list.data.messages ?? []).map((m) => m.id));
+    page = list.data.nextPageToken;
+    if (!page) break;
+  }
   let max = since;
   const items: Incoming[] = [];
-  for (const { id } of list.data.messages ?? []) {
+  for (const id of ids.reverse().slice(0, PER_SYNC)) {
     const r = await withToken<{ raw?: string; internalDate?: string }>(mb, `${urls.gmail()}/messages/${encodeURIComponent(id)}?format=raw`);
     const when = Number(r.data.internalDate ?? 0);
     if (!r.data.raw || when <= since) continue;
@@ -529,8 +558,10 @@ async function fetchGmail(mb: Mailbox): Promise<{ items: Incoming[]; cursor: str
 
 async function fetchOutlook(mb: Mailbox): Promise<{ items: Incoming[]; cursor: string }> {
   const since = mb.sync_cursor ?? new Date(Date.now() - FIRST_SYNC_MS).toISOString();
-  const q = new URLSearchParams({ $filter: `receivedDateTime gt ${since}`, $orderby: "receivedDateTime asc", $top: String(PER_SYNC), $select: "id,subject,from,body,receivedDateTime" });
-  const r = await withToken<{ value?: { id: string; subject?: string; from?: { emailAddress?: { address?: string; name?: string } }; body?: { content?: string }; receivedDateTime: string }[] }>(
+  const q = new URLSearchParams({ $filter: `receivedDateTime gt ${since}`, $orderby: "receivedDateTime asc", $top: String(PER_SYNC), $select: "id,subject,from,body,receivedDateTime,internetMessageHeaders" });
+  const r = await withToken<{
+    value?: { id: string; subject?: string; from?: { emailAddress?: { address?: string; name?: string } }; body?: { content?: string }; receivedDateTime: string; internetMessageHeaders?: { name: string; value: string }[] }[];
+  }>(
     mb,
     `${urls.graph()}/me/mailFolders/inbox/messages?${q}`,
     { headers: { prefer: 'outlook.body-content-type="text"' } },
@@ -542,7 +573,8 @@ async function fetchOutlook(mb: Mailbox): Promise<{ items: Incoming[]; cursor: s
     if (m.receivedDateTime > max) max = m.receivedDateTime;
     const from = m.from?.emailAddress?.address;
     if (!from) continue;
-    items.push({ id: m.id, from, name: m.from?.emailAddress?.name || null, subject: m.subject ?? null, text: stripQuoted(m.body?.content ?? "").slice(0, 19_000) || "(no text)", at: new Date(m.receivedDateTime) });
+    const hdr = (name: string) => m.internetMessageHeaders?.find((h) => h.name.toLowerCase() === name)?.value;
+    items.push({ id: m.id, from, name: m.from?.emailAddress?.name || null, subject: m.subject ?? null, text: stripQuoted(m.body?.content ?? "").slice(0, 19_000) || "(no text)", at: new Date(m.receivedDateTime), auto: isAutomatic(from, hdr) });
   }
   return { items, cursor: max };
 }
@@ -588,6 +620,9 @@ export async function syncMailbox(mb: Mailbox): Promise<number> {
     return 0;
   }
   let added = 0;
+  // The first sync brings in the last two days of mail that arrived before the link: show it,
+  // but don't let automations answer it.
+  const firstSync = !mb.sync_cursor;
   for (const m of got.items) {
     const from = normalizeEmail(m.from);
     if (!from || from === mb.address.toLowerCase()) continue;
@@ -598,18 +633,26 @@ export async function syncMailbox(mb: Mailbox): Promise<number> {
     if (!stored) continue;
     added++;
     if (isStop(m.text) || isStop(subject ?? "")) await setStopped(contact.id, "email");
-    else await onInbound(mb.business_id, contact, Boolean(contact.created));
+    else if (!firstSync && !m.auto) await onInbound(mb.business_id, contact, Boolean(contact.created));
   }
   await db().from("mailboxes").update({ status: "active", last_error: null, last_sync_at: new Date().toISOString(), sync_cursor: got.cursor.slice(0, 200) }).eq("id", mb.id);
   return added;
 }
 
 /** Every linked mailbox of brands that still have the feature (the daily schedule). */
-export async function syncAllMailboxes(): Promise<number> {
+export async function syncAllMailboxes(budgetMs = 120_000): Promise<number> {
   if (!ready.mailboxes()) return 0;
-  const rows = check(await db().from("mailboxes").select(`${COLS}, businesses!inner(features)`).contains("businesses.features", ["mailboxes"]).limit(500), "mailboxes") as Mailbox[];
+  // Least recently synced first, so a run that stops for time picks up the rest next time.
+  const rows = check(
+    await db().from("mailboxes").select(`${COLS}, businesses!inner(features)`).contains("businesses.features", ["mailboxes"]).order("last_sync_at", { ascending: true, nullsFirst: true }).limit(500),
+    "mailboxes",
+  ) as Mailbox[];
+  const started = Date.now();
   let n = 0;
-  for (const mb of rows) n += await syncMailbox(mb).catch(() => 0);
+  for (const mb of rows) {
+    if (Date.now() - started > budgetMs) break;
+    n += await syncMailbox(mb).catch(() => 0);
+  }
   return n;
 }
 

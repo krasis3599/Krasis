@@ -6,7 +6,7 @@ import { GlassButton } from "@/components/glass/GlassButton";
 import { TextField } from "@/components/glass/Field";
 import { Popover } from "@/components/glass/Popover";
 import { useToast } from "@/components/glass/Toast";
-import { isGeminiKey, useAI, looksLikeKey } from "@/lib/ai/key";
+import { useAI, looksLikeKey } from "@/lib/ai/key";
 import { backendReady, onBackendChange, resetBrain } from "@/lib/ai/brain";
 import { useMounted } from "@/lib/hooks/useMounted";
 import { cn } from "@/lib/cn";
@@ -35,14 +35,14 @@ export function BrainForm({ compact, onSaved }: { compact?: boolean; onSaved?: (
   const toast = useToast();
   const connected = mounted && Boolean(apiKey) && !invalid;
   const server = useServerBrain();
-  const err = draft && !looksLikeKey(draft) ? "That doesn't look like a Gemini key (starts with AQ. or AIza) or an Anthropic key (starts with sk-ant-)." : undefined;
+  const err = draft && !looksLikeKey(draft) ? "That doesn't look like an Anthropic key (starts with sk-ant-)." : undefined;
 
   const save = () => {
     if (!looksLikeKey(draft)) return;
     setKey(draft);
     resetBrain();
     setDraft("");
-    toast.show({ title: "Live AI is on", detail: isGeminiKey(draft) ? "Krasis One now thinks with Gemini" : "Krasis One now thinks with Claude", tone: "success" });
+    toast.show({ title: "Live AI is on", detail: "Krasis One now thinks with Claude", tone: "success" });
     onSaved?.();
   };
 
@@ -50,12 +50,12 @@ export function BrainForm({ compact, onSaved }: { compact?: boolean; onSaved?: (
     <div className="space-y-3">
       <div className="flex items-center gap-2 text-12">
         <span className={cn("size-2 rounded-full", connected ? "bg-success" : mounted && invalid ? "bg-danger" : "bg-white/30")} />
-        <span className="text-ink">{connected ? `Live AI · your ${isGeminiKey(apiKey) ? "Gemini" : "Claude"} key ending ${apiKey.slice(-4)}` : mounted && invalid ? "Your key was rejected — add a new one or remove it" : server ? "Live AI · Krasis One server" : "Built-in brain (scripted demo)"}</span>
+        <span className="text-ink">{connected ? `Live AI · your Claude key ending ${apiKey.slice(-4)}` : mounted && invalid ? "Your key was rejected — add a new one or remove it" : server ? "Live AI · Krasis One server" : "Built-in brain (scripted demo)"}</span>
       </div>
       {!compact && (
         <p className="text-12 leading-relaxed text-ink-2">
           {server ? "Live AI is already on through the Krasis One server — no key needed. Optionally use your own key instead. " : "Add a key to turn on live AI. "}
-          The chat answers anything, in English, हिंदी, मराठी or Hinglish, and uses the app’s tools to read your numbers, hold tables, reply to chats and draft offers for your OK. Free, no card: a Gemini key from aistudio.google.com → Get API key. Or a Claude key from console.anthropic.com.
+          The chat answers anything, in English, हिंदी, मराठी or Hinglish, and uses the app’s tools to read your numbers, hold tables, reply to chats and draft offers for your OK. Use a Claude key from console.anthropic.com.
         </p>
       )}
       <form
@@ -66,7 +66,7 @@ export function BrainForm({ compact, onSaved }: { compact?: boolean; onSaved?: (
         className="space-y-2"
       >
         <TextField
-          label={connected ? "Replace key" : "Gemini or Claude API key"}
+          label={connected ? "Replace key" : "Claude API key"}
           type={show ? "text" : "password"}
           autoComplete="off"
           spellCheck={false}
@@ -101,7 +101,7 @@ export function BrainForm({ compact, onSaved }: { compact?: boolean; onSaved?: (
       </form>
       <p className="flex items-start gap-1.5 text-11 leading-relaxed text-ink-3">
         <ShieldCheck className="mt-px size-3.5 shrink-0" />
-        Stored only in this browser and sent only to Google’s or Anthropic’s API. A Gemini key on the free plan costs nothing; a Claude key bills your Anthropic account. Use a key you can revoke.
+        Stored only in this browser and sent only to Anthropic’s API. A Claude key bills your Anthropic account. Use a key you can revoke.
       </p>
     </div>
   );

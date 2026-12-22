@@ -5,9 +5,10 @@ import { usePrefs } from "@/lib/store/prefs";
 import { useEffect } from "react";
 import { defaultLightWallpaper, defaultWallpaper, isSolid, wallpaperById, wallpaperSrc } from "@/lib/wallpapers";
 import { useMounted } from "@/lib/hooks/useMounted";
-import { business } from "@/lib/mock/emberOak";
+// The wallpaper key stays the same as before, without pulling the demo data into every page.
+const DEFAULT_TENANT = "ember-oak";
 
-export function useWallpaperId(tenant = business.id) {
+export function useWallpaperId(tenant = DEFAULT_TENANT) {
   void tenant;
   // The background is fixed: pure black in dark mode, pure white in light mode.
   const light = usePrefs((s) => s.theme === "light");

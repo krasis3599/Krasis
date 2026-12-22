@@ -67,12 +67,41 @@ export function verifyEmailWebhook(raw: string, headers: Headers) {
   }
 }
 
-/** A received email's text (fetched from Resend; webhooks carry only its envelope). */
-export async function receivedEmailText(emailId: string): Promise<{ text: string; subject: string }> {
+/**
+ * Mail no person wrote: out-of-office and other auto-replies, newsletters and lists, bounces
+ * and no-reply senders. It still lands in the inbox, but automations never answer it, so a
+ * brand can't email every newsletter in a freshly linked mailbox or loop with an auto-responder.
+ */
+export function isAutomatic(from: string, headers: (name: string) => string | undefined): boolean {
+  const auto = (headers("auto-submitted") ?? "").trim().toLowerCase();
+  if (auto && auto !== "no") return true;
+  if (/^(bulk|list|junk|auto_reply)$/i.test((headers("precedence") ?? "").trim())) return true;
+  if (headers("list-id") || headers("list-unsubscribe") || headers("x-autoreply") || headers("x-autorespond")) return true;
+  return /^(no-?reply|do-?not-?reply|mailer-daemon|postmaster|bounces?|notifications?)([+.-].*)?@/i.test(from.trim());
+}
+
+
+/**
+ * True when the receiving server's checks say the sender's domain did NOT send this mail
+ * (a forged From). Missing results count as unknown, not forged.
+ */
+export function failedSenderCheck(headers: (name: string) => string | undefined): boolean {
+  const ar = (headers("authentication-results") ?? "").toLowerCase();
+  if (!ar) return false;
+  if (/\bdmarc=pass\b/.test(ar)) return false;
+  if (/\bdmarc=fail\b/.test(ar)) return true;
+  return /\bspf=(fail|softfail)\b/.test(ar) && !/\bdkim=pass\b/.test(ar);
+}
+
+/** A received email's text (fetched from Resend; webhooks carry only its envelope), and whether a
+ *  person wrote it (`auto`) and whether its sender failed the receiving server's checks (`forged`). */
+export async function receivedEmailText(emailId: string): Promise<{ text: string; subject: string; auto: boolean; forged: boolean }> {
   const { data, error } = await resend().emails.receiving.get(emailId);
   if (error || !data) throw new HttpError(502, "email_fetch_failed", "Couldn't fetch the received email.");
   const text = data.text ?? (data.html ? htmlToText(data.html) : "");
-  return { text: stripQuoted(text).slice(0, 20000) || "(no text)", subject: data.subject ?? "" };
+  const hdrs = Object.fromEntries(Object.entries(data.headers ?? {}).map(([k, v]) => [k.toLowerCase(), String(v)]));
+  const header = (name: string) => hdrs[name];
+  return { text: stripQuoted(text).slice(0, 20000) || "(no text)", subject: data.subject ?? "", auto: isAutomatic(/<([^>]+)>/.exec(data.from ?? "")?.[1] ?? data.from ?? "", header), forged: failedSenderCheck(header) };
 }
 
 function htmlToText(html: string): string {

@@ -11,7 +11,7 @@ import { receivedEmailText, verifyEmailWebhook } from "./email";
 import { parseWebhook, safeEqual, verifyMetaSignature } from "./whatsapp";
 import { deliverEmail, deliverWhatsApp, whatsappNumber } from "./deliver";
 import { onInbound } from "./automations";
-import { addMessage, applyStatus, conversationFor, getContact, getConversation, isStop, setOptIn, setStopped, upsertContact, type Contact, type Conversation } from "./store";
+import { addMessage, applyStatus, contactOfMessage, conversationFor, getContact, getConversation, isStop, setOptIn, setStopped, upsertContact, type Contact, type Conversation } from "./store";
 
 const uuid = z.uuid();
 const WINDOW_MS = 24 * 3600_000;
@@ -53,7 +53,8 @@ export async function me(req: Request) {
       }[])
     : [];
   return json(req, {
-    user: { id: user.id, email: user.email ?? null },
+    // No email: it's the hidden sign-in address, which nobody needs to see.
+    user: { id: user.id },
     businesses: rows.filter((r) => r.businesses).map((r) => ({ id: r.business_id, name: r.businesses!.name, role: r.role, channels: channels.filter((c) => c.business_id === r.business_id) })),
     server: serverState(),
   });
@@ -247,15 +248,26 @@ export async function emailEvent(req: Request) {
     const conv = await conversationFor(chan.business_id, contact.id, "email", subject);
     const stored = await addMessage({ businessId: chan.business_id, conversationId: conv.id, channel: "email", direction: "in", body: content.text, subject, providerId: emailId, status: "received" });
     if (!stored) return new Response("OK", { status: 200 });
-    if (isStop(content.text) || isStop(subject ?? "")) {
+    // Mail whose sender failed the receiving server's checks is kept, but it can't unsubscribe
+    // a customer or get an automatic answer; neither can mail no person wrote.
+    if (content.forged) await audit(chan.business_id, null, "email_sender_unverified", { contact: contact.id });
+    else if (isStop(content.text) || isStop(subject ?? "")) {
       await setStopped(contact.id, "email");
       await audit(chan.business_id, null, "email_stop", { contact: contact.id });
-    } else await onInbound(chan.business_id, contact, Boolean(contact.created));
+    } else if (!content.auto) await onInbound(chan.business_id, contact, Boolean(contact.created));
     return new Response("OK", { status: 200 });
   }
 
   const map: Record<string, "sent" | "delivered" | "failed"> = { "email.sent": "sent", "email.delivered": "delivered", "email.bounced": "failed", "email.failed": "failed", "email.complained": "failed", "email.suppressed": "failed" };
   const status = map[event.type];
   if (status) await applyStatus("email", emailId, status, status === "failed" ? event.type.replace("email.", "") : null);
+  // A spam complaint, or an address the email service has blocked, means no more emails to them.
+  if (event.type === "email.complained" || event.type === "email.suppressed") {
+    const contactId = await contactOfMessage("email", emailId);
+    if (contactId) {
+      await setStopped(contactId, "email");
+      await audit(null, null, event.type === "email.complained" ? "email_complaint_opt_out" : "email_suppressed_opt_out", { contact: contactId });
+    }
+  }
   return new Response("OK", { status: 200 });
 }

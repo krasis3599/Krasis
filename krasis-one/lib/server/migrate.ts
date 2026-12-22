@@ -30,7 +30,9 @@ async function run(): Promise<boolean> {
   u.search = "";
   const sql = postgres(u.toString(), { max: 1, prepare: false, idle_timeout: 5, connect_timeout: 10, ssl: noTls ? false : "require", onnotice: () => {} });
   try {
-    const has = async (q: typeof sql, table: string) => Boolean((await q`select to_regclass(${table}) is not null as ok`)[0]?.ok);
+    // A marker is a table, or a function when it has brackets: it shows its migration has run.
+    const has = async (q: typeof sql, marker: string) =>
+      Boolean((marker.includes("(") ? await q`select to_regprocedure(${marker}) is not null as ok` : await q`select to_regclass(${marker}) is not null as ok`)[0]?.ok);
     if (await has(sql, MIGRATIONS.at(-1)!.marker)) return true;
     await sql.begin(async (tx) => {
       await tx`select pg_advisory_xact_lock(7412093)`;

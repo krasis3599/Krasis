@@ -1,7 +1,7 @@
 import "server-only";
 import { z } from "zod";
 import { ACCOUNT_COLS, USERNAME, assertGoodPassword, getAccount, loginEmail, safeEqual, sessionsOf, tokenUser, type Account } from "./accounts";
-import { DEFAULT_STAFF_ACCESS, FEATURES, cleanAccess } from "@/lib/plans";
+import { AREAS, DEFAULT_STAFF_ACCESS, FEATURES, cleanAccess } from "@/lib/plans";
 import { deviceLabel } from "@/lib/ua";
 import { audit, rateLimit } from "./auth";
 import { check, db } from "./db";
@@ -23,6 +23,13 @@ const username = z.string().trim().toLowerCase().regex(USERNAME, "3–32 letters
 const oneTime = z.string().min(12).max(128);
 const features = z.array(z.enum(FEATURES)).max(FEATURES.length).transform((f) => [...new Set(f)]);
 
+/** Remove every lock on a username: its own row and its per-address rows ("name#hash"). */
+async function clearLocks(name: string) {
+  const rows = check(await db().from("sign_in_attempts").select("username").like("username", `${name}#%`), "attempts") as { username: string }[];
+  const keys = [name, ...rows.map((r) => r.username).filter((u) => u.startsWith(`${name}#`))];
+  await db().from("sign_in_attempts").delete().in("username", keys);
+}
+
 async function requireAdmin(req: Request): Promise<Account> {
   const t = await tokenUser(req);
   const acct = await getAccount(t.user.id);
@@ -31,6 +38,12 @@ async function requireAdmin(req: Request): Promise<Account> {
   if (t.aal !== "aal2") throw new HttpError(403, "needs_2fa", "Confirm with your authenticator app first.");
   await rateLimit(`admin:${acct.user_id}`, 120, 60);
   return acct;
+}
+
+/** The main admin: the one made at setup (the oldest admin). Only they add or change other admins. */
+async function mainAdminId(): Promise<string | null> {
+  const row = check(await db().from("accounts").select("user_id").eq("is_admin", true).order("created_at", { ascending: true }).limit(1).maybeSingle(), "account") as { user_id: string } | null;
+  return row?.user_id ?? null;
 }
 
 /* ── GET /api/admin/state: can the one-time setup still run? ─────────────────────── */
@@ -63,7 +76,8 @@ export async function adminOverview(req: Request) {
   await requireAdmin(req);
   const accounts = check(await db().from("accounts").select(ACCOUNT_COLS).order("created_at", { ascending: false }).limit(1000), "accounts") as Account[];
   const businesses = check(await db().from("businesses").select("id, name, city, plan, features, contact_email, contact_phone, created_at").order("created_at", { ascending: false }).limit(1000), "businesses") as { id: string; name: string }[];
-  const locks = check(await db().from("sign_in_attempts").select("username, failures, locked_until").gt("locked_until", new Date().toISOString()), "attempts") as { username: string; failures: number; locked_until: string }[];
+  // Lock rows are per username and address ("name#hash") or per name; the panel shows the name.
+  const locks = (check(await db().from("sign_in_attempts").select("username, failures, locked_until").gt("locked_until", new Date().toISOString()), "attempts") as { username: string; failures: number; locked_until: string }[]).map((l) => ({ ...l, username: l.username.split("#")[0]! }));
   const log = check(await db().from("audit_log").select("action, business_id, user_id, created_at, detail").order("created_at", { ascending: false }).limit(400), "audit") as unknown[];
   // Settings in Supabase that this setup relies on (read from its public settings endpoint).
   let signupsOff: boolean | null = null;
@@ -90,6 +104,7 @@ export async function adminOverview(req: Request) {
       return { ...a, role: m?.role ?? null, access: m?.access ?? {}, paused: m?.status === "suspended" };
     }),
     devices,
+    mainAdminId: await mainAdminId(),
     businesses,
     channels,
     twoStep,
@@ -158,6 +173,36 @@ export async function adminRegister(req: Request) {
   return json(req, { ok: true, userId: uid, businessId }, 201);
 }
 
+/* ── POST /api/admin/admins: the main admin adds another Krasis admin ─────────────── */
+const addAdminBody = z.object({ username, password: oneTime, displayName: z.string().trim().max(120).optional() });
+
+export async function adminAddAdmin(req: Request) {
+  const admin = await requireAdmin(req);
+  if ((await mainAdminId()) !== admin.user_id) throw new HttpError(403, "not_main_admin", "Only the main admin can add admins.");
+  const b = addAdminBody.parse(parseJson(await readBody(req, 2048)));
+  const taken = check(await db().from("accounts").select("user_id").eq("username", b.username).maybeSingle(), "account");
+  if (taken) throw new HttpError(409, "taken", "That username is already used.");
+  await assertGoodPassword(b.password, [b.username]);
+  const made = await db().auth.admin.createUser({ email: loginEmail(b.username), password: b.password, email_confirm: true, app_metadata: { krasis_admin: true } });
+  if (made.error || !made.data.user) {
+    console.error("create admin failed:", made.error?.status ?? "");
+    throw new HttpError(500, "server_error", "Couldn't create that login. Try again.");
+  }
+  const uid = made.data.user.id;
+  // A new admin signs in with the one-time password, sets their own, then links an authenticator app.
+  check(
+    await db().from("accounts").insert({ user_id: uid, username: b.username, display_name: b.displayName ? safeLine(b.displayName, 120) : null, business_id: admin.business_id, is_admin: true, status: "active", must_change_password: true }),
+    "account",
+  );
+  if (admin.business_id) {
+    const biz = check(await db().from("businesses").select("features").eq("id", admin.business_id).maybeSingle(), "business") as { features: string[] } | null;
+    const all = Object.fromEntries(AREAS.map((a) => [a, "edit"]));
+    check(await db().from("members").insert({ business_id: admin.business_id, user_id: uid, role: "staff", access: cleanAccess(all, biz?.features ?? [...FEATURES]) }), "membership");
+  }
+  await audit(admin.business_id ?? null, admin.user_id, "admin_added", { username: b.username });
+  return json(req, { ok: true, userId: uid }, 201);
+}
+
 /* ── POST /api/admin/accounts/update ─────────────────────────────────────────────── */
 const updateBody = z.discriminatedUnion("action", [
   z.object({ action: z.literal("activate"), userId: uuid }),
@@ -179,7 +224,11 @@ export async function adminUpdate(req: Request) {
   const b = updateBody.parse(parseJson(await readBody(req, 4096)));
   const acct = await getAccount(b.userId);
   if (!acct) throw new HttpError(404, "no_account", "That account doesn't exist.");
-  if (acct.is_admin && acct.user_id !== admin.user_id && b.action !== "edit") throw new HttpError(403, "admin_account", "Admin accounts can't be changed from here.");
+  if (acct.is_admin && acct.user_id !== admin.user_id && b.action !== "edit") {
+    // Only the main admin may change another admin, and nobody can change the main admin.
+    const main = await mainAdminId();
+    if (admin.user_id !== main || acct.user_id === main) throw new HttpError(403, "admin_account", "Only the main admin can change other admin accounts.");
+  }
   if (acct.user_id === admin.user_id && ["disable", "delete", "reset_password", "reset_2fa"].includes(b.action)) throw new HttpError(422, "self", "You can't do that to your own admin account.");
   const now = new Date().toISOString();
   const done = async (action: string, detail: Record<string, unknown> = {}) => {
@@ -203,7 +252,7 @@ export async function adminUpdate(req: Request) {
       return done("account_disabled");
     }
     case "unlock":
-      await db().from("sign_in_attempts").delete().eq("username", acct.username);
+      await clearLocks(acct.username);
       return done("account_unlocked");
     case "sign_out":
       await db().rpc("revoke_sessions", { p_user: acct.user_id });
@@ -222,7 +271,7 @@ export async function adminUpdate(req: Request) {
       if (r.error) throw new HttpError(500, "server_error", "Couldn't reset it. Try again.");
       check(await db().from("accounts").update({ must_change_password: true, updated_at: now }).eq("user_id", acct.user_id), "account");
       await db().rpc("revoke_sessions", { p_user: acct.user_id });
-      await db().from("sign_in_attempts").delete().eq("username", acct.username);
+      await clearLocks(acct.username);
       return done("password_reset");
     }
     case "edit": {

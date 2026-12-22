@@ -94,7 +94,7 @@ Vercel schedule (daily) ──▶ /api/cron/automations (mailbox check + "quiet 
 ### 1. Supabase (project `iupbqcvzhtcykbidhcba`)
 1. **SQL Editor** → run each file from `supabase/migrations/` in order, one at a time:
    `0001_messaging.sql` (skip if the `messages` table already exists), then
-   `0002_accounts.sql`, `0003_automations.sql`, `0004_team.sql`, `0005_mailboxes.sql`.
+   `0002_accounts.sql`, `0003_automations.sql`, `0004_team.sql`, `0005_mailboxes.sql`, `0006_safeguards.sql`.
 2. **Authentication → Sign In / Providers**: turn **off** "Allow new users to sign up".
    Leave Email on. Turn off any Google/Apple/other providers.
 3. Same page → Email: **Minimum password length 12**.
@@ -108,7 +108,7 @@ random server-only secrets set by Claude (values never shown anywhere, nobody ne
 | Name | What |
 |---|---|
 | `AUTH_PEPPER` | key for usernames — **never change it** (every sign-in would stop working) |
-| `CRON_SECRET` | lets the daily schedule run |
+| `CRON_SECRET` | lets the daily schedule run (24+ characters, or every route stops with a configuration error) |
 | `MAILBOX_KEY` | encrypts linked-mailbox logins — **never change it** while mailboxes are linked |
 
 **You add** (type: Sensitive):
@@ -159,9 +159,10 @@ Forgot password? Admin panel → ⋯ → New one-time password. Lost phone (two-
 | `GET /api/admin/state`, `POST /api/admin/setup` | anyone / setup code | first admin only |
 | `/api/admin/overview`, `accounts`, `accounts/update`, `brands`, `channels` | admin + code | the admin panel |
 | `POST /api/channels` | brand owner | switch email on/off (WhatsApp is connected by Krasis) |
-| `POST /api/messages/send`, `/read` | member | send email/WhatsApp, clear unread |
-| `/api/contacts`, `/contacts/prefs` | member | add customers, permissions |
-| `/api/automations`, `/delete`, `/decide` | owner | automations and approvals |
+| `POST /api/messages/send`, `/read` | Inbox "edit" / "view" | send email/WhatsApp, clear unread |
+| `GET\|POST /api/agent` | signed in (parked while `features.liveAI` is off) | live AI, Claude only |
+| `/api/contacts`, `/contacts/prefs` | Customers "edit" (switching email back on after a stop: owner only) | add customers, permissions |
+| `/api/automations`, `/delete`, `/decide` | owner, or staff with Automations "edit" | automations and approvals |
 | `GET /api/cron/automations` | Vercel schedule (`CRON_SECRET`) | daily mailbox check + quiet-customer run |
 | `POST /api/auth/accept`, `GET /api/auth/devices`, `/devices/remove` | signed in | terms; devices |
 | `/api/team`, `/team/invite`, `/team/invite/revoke`, `/team/update` | owner | staff and invite codes |

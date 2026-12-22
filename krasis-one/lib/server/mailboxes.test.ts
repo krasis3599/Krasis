@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { randomBytes } from "node:crypto";
 import { resetEnv } from "./env";
-import { pinned, seal, unseal } from "./mailboxes";
+import { isAutomatic, pinned, seal, unseal } from "./mailboxes";
 
 beforeEach(() => {
   process.env.MAILBOX_KEY = randomBytes(32).toString("base64");
@@ -46,5 +46,34 @@ describe("mail server addresses", () => {
     await expect(pinned({ host: "localhost", port: 993 }, "imap")).rejects.toMatchObject({ code: "bad_host" });
     await expect(pinned({ host: "imap.titan.email", port: 143 }, "imap")).rejects.toMatchObject({ code: "bad_port" });
     await expect(pinned({ host: "smtp.titan.email", port: 25 }, "smtp")).rejects.toMatchObject({ code: "bad_port" });
+  });
+});
+
+describe("mail no person wrote", () => {
+  const h = (m: Record<string, string>) => (name: string) => m[name];
+  it("flags auto-replies, lists and no-reply senders", () => {
+    expect(isAutomatic("a@b.com", h({ "auto-submitted": "auto-replied" }))).toBe(true);
+    expect(isAutomatic("a@b.com", h({ precedence: "bulk" }))).toBe(true);
+    expect(isAutomatic("a@b.com", h({ "list-unsubscribe": "<mailto:x@y.com>" }))).toBe(true);
+    expect(isAutomatic("no-reply@bank.com", h({}))).toBe(true);
+    expect(isAutomatic("MAILER-DAEMON@mx.example.com", h({}))).toBe(true);
+  });
+  it("leaves a customer's own email alone", () => {
+    expect(isAutomatic("priya@gmail.com", h({ "auto-submitted": "no" }))).toBe(false);
+    expect(isAutomatic("noreen@example.com", h({}))).toBe(false);
+  });
+});
+
+describe("forged senders", async () => {
+  const { failedSenderCheck } = await import("./email");
+  const h = (ar?: string) => (name: string) => (name === "authentication-results" ? ar : undefined);
+  it("trusts a pass and treats missing results as unknown", () => {
+    expect(failedSenderCheck(h("mx.resend.com; spf=pass smtp.mailfrom=a.com; dkim=pass; dmarc=pass"))).toBe(false);
+    expect(failedSenderCheck(h())).toBe(false);
+  });
+  it("flags a failed check", () => {
+    expect(failedSenderCheck(h("mx; spf=fail smtp.mailfrom=bank.com; dkim=none; dmarc=fail"))).toBe(true);
+    expect(failedSenderCheck(h("mx; spf=softfail; dkim=none"))).toBe(true);
+    expect(failedSenderCheck(h("mx; spf=softfail; dkim=pass"))).toBe(false);
   });
 });

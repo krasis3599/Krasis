@@ -10,7 +10,7 @@ export type LiveBusiness = {
   role: "owner" | "staff";
   channels: { kind: Channel; display_phone: string | null; email_reply_to: string | null; email_inbound: string | null; active: boolean }[];
 };
-export type Me = { user: { id: string; email: string | null }; businesses: LiveBusiness[]; server: { email: boolean; emailTestMode?: boolean; emailInbound: boolean; whatsapp: boolean } };
+export type Me = { user: { id: string }; businesses: LiveBusiness[]; server: { email: boolean; emailTestMode?: boolean; emailInbound: boolean; whatsapp: boolean } };
 
 export type LiveContact = { id: string; name: string | null; email: string | null; phone: string | null; whatsapp_opt_in: boolean };
 export type LiveConversation = {
@@ -68,7 +68,23 @@ function useLiveQuery<T>(key: string | null, table: string, filter: string, load
     if (!key) return;
     let on = true;
     let timer: ReturnType<typeof setTimeout> | undefined;
-    const run = () => loadRef.current().then((d) => on && setData(d)).catch(() => undefined);
+    let tries = 0;
+    // A failed load (network, a server hiccup) tries again after 2, 5, 15, 30, then every 60
+    // seconds, so the screen recovers by itself instead of showing "Loading…" for good.
+    const run = (): Promise<void> =>
+      loadRef.current().then(
+        (d) => {
+          tries = 0;
+          if (on) setData(d);
+        },
+        () => {
+          if (!on) return;
+          clearTimeout(timer);
+          const wait = [2, 5, 15, 30][tries] ?? 60;
+          tries++;
+          timer = setTimeout(run, wait * 1000);
+        },
+      );
     void run();
     let cleanup: (() => void) | undefined;
     supabase().then((sb) => {

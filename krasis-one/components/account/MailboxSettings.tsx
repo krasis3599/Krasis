@@ -128,10 +128,11 @@ export function MailboxesCard({ businessId }: { businessId: string }) {
   const load = useCallback(async () => {
     try {
       setData(await api<MailboxInfo>(`/api/mailboxes?businessId=${businessId}`));
-    } catch {
+    } catch (e) {
       setData(null);
+      toast.show({ title: "Couldn't load your mailboxes", detail: e instanceof Error ? e.message : "Try again in a moment.", tone: "warning" });
     }
-  }, [businessId]);
+  }, [businessId, toast]);
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     if (on) void load();

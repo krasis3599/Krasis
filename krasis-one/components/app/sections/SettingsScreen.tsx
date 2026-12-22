@@ -1,5 +1,7 @@
 "use client";
 
+import { Appearance } from "@/components/app/Appearance";
+
 import { useState } from "react";
 import { Clock, RotateCcw } from "lucide-react";
 import { GlassButton } from "@/components/glass/GlassButton";
@@ -7,9 +9,6 @@ import { TextField } from "@/components/glass/Field";
 import { Switch } from "@/components/glass/Switch";
 import { useToast } from "@/components/glass/Toast";
 import { Card, CardHead, Page, ScreenHeader } from "@/components/app/ui";
-import { Segmented } from "@/components/glass/Segmented";
-import { usePrefs } from "@/lib/store/prefs";
-import { Moon, Sun } from "lucide-react";
 import { useDemo } from "@/lib/store/demo";
 import { resetBrain } from "@/lib/ai/brain";
 import { business } from "@/lib/mock/emberOak";
@@ -45,30 +44,6 @@ function Hours() {
 }
 
 /** Dark (default) or light glass. Light starts on the White background unless one was picked. */
-export function Appearance() {
-  const mounted = useMounted();
-  const theme = usePrefs((s) => s.theme);
-  const set = usePrefs((s) => s.set);
-  return (
-    <div className="flex flex-wrap items-center justify-between gap-3">
-      <div>
-        <p className="text-13 font-medium text-ink">Appearance</p>
-        <p className="text-12 text-ink-2">{(mounted ? theme : "dark") === "light" ? "Light glass on white" : "Dark glass on black"}</p>
-      </div>
-      <Segmented
-        size="sm"
-        ariaLabel="Appearance"
-        value={mounted ? theme : "dark"}
-        onChange={(v) => set({ theme: v })}
-        options={[
-          { value: "dark", label: <span className="flex items-center gap-1.5"><Moon className="size-3.5" /> Dark</span> },
-          { value: "light", label: <span className="flex items-center gap-1.5"><Sun className="size-3.5" /> Light</span> },
-        ]}
-      />
-    </div>
-  );
-}
-
 export function SettingsScreen() {
   const toast = useToast();
   const [rules, setRules] = useState({ reviews: true, chats: true, spend: true, quiet: true });
