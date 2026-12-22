@@ -1,7 +1,7 @@
 {
   "name": "krasis-one-desktop",
   "productName": "Krasis One",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Krasis One for Mac and Windows",
   "author": "Krasis",
   "private": true,
@@ -17,9 +17,9 @@
     "productName": "Krasis One",
     "copyright": "\u00a9 Krasis",
     "files": [
+      "build/icon.png",
       "main.js",
-      "offline.html",
-      "build/icon.png"
+      "offline.html"
     ],
     "directories": {
       "output": "dist",
@@ -36,8 +36,10 @@
           ]
         }
       ],
-      "hardenedRuntime": false,
-      "identity": "-"
+      "hardenedRuntime": true,
+      "gatekeeperAssess": false,
+      "entitlements": "build/entitlements.mac.plist",
+      "entitlementsInherit": "build/entitlements.mac.plist"
     },
     "dmg": {
       "title": "Krasis One"

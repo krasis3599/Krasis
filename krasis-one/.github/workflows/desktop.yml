@@ -39,10 +39,36 @@ jobs:
           cache: npm
           cache-dependency-path: desktop/package-lock.json
       - run: npm ci
-      - run: npm run ${{ matrix.script }}
+      - name: Build
+        shell: bash
         env:
-          # Unsigned until signing certificates are added as repository secrets.
-          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+          # Apple signing (repository secrets; see desktop/SIGNING.md). Without them the Mac
+          # app is only ad-hoc signed and macOS shows a warning the first time it opens.
+          MAC_CERT_P12_BASE64: ${{ secrets.MAC_CERT_P12_BASE64 }}
+          MAC_CERT_PASSWORD: ${{ secrets.MAC_CERT_PASSWORD }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          set_mac() { node -e 'const f="package.json",p=JSON.parse(require("fs").readFileSync(f,"utf8"));Object.assign(p.build.mac,JSON.parse(process.argv[1]));require("fs").writeFileSync(f,JSON.stringify(p,null,2))' "$1"; }
+          if [ "$RUNNER_OS" = "macOS" ]; then
+            if [ -n "$MAC_CERT_P12_BASE64" ] && [ -n "$MAC_CERT_PASSWORD" ] && [ -n "$APPLE_ID" ] && [ -n "$APPLE_APP_SPECIFIC_PASSWORD" ] && [ -n "$APPLE_TEAM_ID" ]; then
+              echo "Signing with the Developer ID certificate and sending to Apple for notarisation"
+              set_mac '{"notarize":true}'
+              CSC_LINK="$MAC_CERT_P12_BASE64" CSC_KEY_PASSWORD="$MAC_CERT_PASSWORD" npm run dist:mac
+              for app in dist/mac*/*.app; do
+                echo "Gatekeeper check: $app"
+                spctl --assess --type execute -vv "$app"
+                xcrun stapler validate "$app"
+              done
+            else
+              echo "::warning::Apple signing secrets are not set: the Mac app is ad-hoc signed and will show a warning when opened. See desktop/SIGNING.md."
+              set_mac '{"identity":"-","hardenedRuntime":false}'
+              CSC_IDENTITY_AUTO_DISCOVERY=false npm run dist:mac
+            fi
+          else
+            CSC_IDENTITY_AUTO_DISCOVERY=false npm run ${{ matrix.script }}
+          fi
       - uses: actions/upload-artifact@v4
         with:
           name: krasis-one-${{ runner.os }}
